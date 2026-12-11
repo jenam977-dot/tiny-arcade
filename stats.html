@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site Stats — Tiny Arcade</title>
+<meta name="description" content="Tiny Arcade visitor stats: total page visits, visits today, and the most visited pages. Anonymous counts only — no cookies, no personal data.">
+<link rel="canonical" href="https://arcade.manasonroads.cv/stats.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tiny Arcade">
+<meta property="og:title" content="Site Stats — Tiny Arcade">
+<meta property="og:description" content="How many people are playing on Tiny Arcade: total visits, visits today, and the most visited pages.">
+<meta property="og:url" content="https://arcade.manasonroads.cv/stats.html">
+<meta property="og:image" content="https://arcade.manasonroads.cv/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Site Stats — Tiny Arcade">
+<meta name="twitter:description" content="How many people are playing on Tiny Arcade: total visits, visits today, and the most visited pages.">
+<meta name="twitter:image" content="https://arcade.manasonroads.cv/og-image.png">
+<script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<link rel="stylesheet" href="styles.css?v=20261113-6">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3175371468463396"
+       crossorigin="anonymous"></script>
+<style>
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:18px 0 26px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow-sm)}
+.stat-card .num{font-size:2.2rem;font-weight:800;line-height:1.1;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat-card .lbl{color:var(--muted);font-size:.92rem;margin-top:4px}
+.bar-row{display:grid;grid-template-columns:92px 1fr 44px;align-items:center;gap:10px;margin:7px 0;font-size:.92rem}
+.bar-track{background:var(--surface-2);border-radius:999px;height:14px;overflow:hidden}
+.bar-fill{height:100%;background:var(--grad);border-radius:999px;min-width:2px}
+.bar-row .day{color:var(--ink-soft)}
+.bar-row .cnt{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.stats-table{width:100%;border-collapse:collapse;margin:8px 0 4px}
+.stats-table th,.stats-table td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--border);font-size:.95rem}
+.stats-table th{color:var(--muted);font-weight:600}
+.stats-table td:last-child,.stats-table th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.stats-note{color:var(--muted);font-size:.9rem}
+.stats-error{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="nav">
+<div class="nav-inner">
+<a class="brand" href="index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l8-4.5Z" fill="#fff"/></svg></span>Tiny <em>Arcade</em></a>
+<nav class="nav-links" id="navLinks" aria-label="Main">
+<a href="index.html">Home</a>
+<a href="index.html#games">All Games</a>
+<a href="about.html">About</a>
+<a href="contact.html">Contact</a>
+</nav>
+<div class="nav-actions">
+<button class="icon-btn" id="themeBtn" type="button" aria-label="Switch theme">
+<svg class="theme-icon-moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 13.5A8 8 0 1 1 10.5 4 6.5 6.5 0 0 0 20 13.5Z"/></svg>
+<svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4 19 19M19 5l-1.6 1.6M6.6 17.4 5 19"/></svg>
+</button>
+<button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navLinks">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+</button>
+</div>
+</div>
+</header>
+<main id="main" class="wrap">
+<article class="page-article">
+<h1>Site Stats</h1>
+<p>How many people are visiting Tiny Arcade. These are anonymous page-visit counts from our own server — one count per page load, no cookies, no personal data, no tracking of who you are.</p>
+<div id="statsLoading" class="stats-error">Loading stats…</div>
+<div id="statsBody" hidden>
+<div class="stats-grid">
+<div class="stat-card"><div class="num" id="statTotal">–</div><div class="lbl">Total visits (all time)</div></div>
+<div class="stat-card"><div class="num" id="statToday">–</div><div class="lbl">Visits today</div></div>
+<div class="stat-card"><div class="num" id="statBest">–</div><div class="lbl">Best day</div></div>
+</div>
+<h2>Visits per day</h2>
+<div id="statsBars"></div>
+<h2>Most visited pages</h2>
+<table class="stats-table">
+<thead><tr><th>Page</th><th>Visits</th></tr></thead>
+<tbody id="statsPages"></tbody>
+</table>
+<p class="stats-note" id="statsUpdated"></p>
+</div>
+</article>
+</main>
+<footer class="site">
+<div class="footer-grid">
+<div class="footer-brand">
+<a class="brand" href="index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l8-4.5Z" fill="#fff"/></svg></span>Tiny <em>Arcade</em></a>
+<p>Free mini games in your browser. No downloads, no sign-up — just play.</p>
+<div class="share-row"><span style="color:var(--muted);font-size:.85rem;font-weight:600">Share:</span><a data-share="whatsapp" href="#" target="_blank" rel="noopener">WhatsApp</a><a data-share="telegram" href="#" target="_blank" rel="noopener">Telegram</a><a data-share="facebook" href="#" target="_blank" rel="noopener">Facebook</a></div>
+</div>
+<div class="footer-col">
+<h4>Games</h4>
+<ul>
+<li><a href="games/fruit-slice.html">Fruit Slice</a></li>
+<li><a href="games/snake.html">Snake</a></li>
+<li><a href="games/breaker.html">Brick Breaker</a></li>
+<li><a href="games/memory.html">Memory Match</a></li>
+</ul>
+</div>
+<div class="footer-col">
+<h4>Site</h4>
+<ul>
+<li><a href="about.html">About</a></li>
+<li><a href="privacy.html">Privacy Policy</a></li>
+<li><a href="terms.html">Terms</a></li>
+<li><a href="contact.html">Contact</a></li>
+<li><a href="stats.html" aria-current="page">Site Stats</a></li>
+</ul>
+</div>
+</div>
+<div class="footer-bottom">
+<span>© 2026 Tiny Arcade. All games are original and free to play.</span>
+<span>Made for players, in the browser.</span>
+</div>
+</footer>
+<script>
+(function () {
+  'use strict';
+  // Theme + menu toggles (this page does not load arcade.js).
+  var themeBtn = document.getElementById('themeBtn');
+  if (themeBtn) themeBtn.addEventListener('click', function () {
+    var cur = document.documentElement.getAttribute('data-theme');
+    var next = cur === 'light' ? '' : 'light';
+    if (next) document.documentElement.setAttribute('data-theme', next);
+    else document.documentElement.removeAttribute('data-theme');
+    try { localStorage.setItem('tinyarcade_theme', next); } catch (e) {}
+  });
+  var menuBtn = document.getElementById('menuBtn');
+  var navLinks = document.getElementById('navLinks');
+  if (menuBtn && navLinks) menuBtn.addEventListener('click', function () {
+    var open = navLinks.classList.toggle('open');
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+
+  var PAGE_NAMES = {
+    '/': 'Home',
+    '/games/fruit-slice.html': 'Fruit Slice',
+    '/games/snake.html': 'Snake',
+    '/games/breaker.html': 'Brick Breaker',
+    '/games/memory.html': 'Memory Match',
+    '/extra/': 'More Games',
+    '/about.html': 'About',
+    '/privacy.html': 'Privacy Policy',
+    '/terms.html': 'Terms',
+    '/contact.html': 'Contact'
+  };
+  var loading = document.getElementById('statsLoading');
+  var body = document.getElementById('statsBody');
+  function fail(msg) {
+    loading.textContent = msg || 'Stats are unavailable right now. Please try again later.';
+  }
+  fetch('https://llm.manasonroads.cv/arcade/v1/visits')
+    .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+    .then(function (d) {
+      if (typeof d.total !== 'number' || !d.byDay || !d.byPage) throw new Error('bad data');
+      document.getElementById('statTotal').textContent = d.total.toLocaleString('en-IN');
+      document.getElementById('statToday').textContent = d.today.toLocaleString('en-IN');
+      var days = Object.keys(d.byDay).sort();
+      var best = 0, bestDay = '—';
+      days.forEach(function (day) { if (d.byDay[day] > best) { best = d.byDay[day]; bestDay = day; } });
+      document.getElementById('statBest').textContent = best ? best.toLocaleString('en-IN') + ' (' + bestDay + ')' : '—';
+      // Last 7 days, oldest first.
+      var last7 = days.slice(-7);
+      var max = 1;
+      last7.forEach(function (day) { if (d.byDay[day] > max) max = d.byDay[day]; });
+      var bars = document.getElementById('statsBars');
+      bars.innerHTML = '';
+      last7.forEach(function (day) {
+        var row = document.createElement('div');
+        row.className = 'bar-row';
+        var pct = Math.max(2, Math.round(d.byDay[day] / max * 100));
+        row.innerHTML = '<span class="day"></span><div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div><span class="cnt"></span>';
+        row.querySelector('.day').textContent = day;
+        row.querySelector('.cnt').textContent = d.byDay[day];
+        bars.appendChild(row);
+      });
+      if (!last7.length) bars.innerHTML = '<p class="stats-note">No visits recorded yet.</p>';
+      // Pages, most visited first.
+      var pages = Object.keys(d.byPage).sort(function (a, b) { return d.byPage[b] - d.byPage[a]; });
+      var tbody = document.getElementById('statsPages');
+      tbody.innerHTML = '';
+      pages.forEach(function (page) {
+        var tr = document.createElement('tr');
+        var name = PAGE_NAMES[page] || page;
+        var td1 = document.createElement('td');
+        var a = document.createElement('a');
+        a.href = page === '/' ? 'index.html' : page.replace(/^\//, '');
+        a.textContent = name;
+        td1.appendChild(a);
+        var td2 = document.createElement('td');
+        td2.textContent = d.byPage[page].toLocaleString('en-IN');
+        tr.appendChild(td1);
+        tr.appendChild(td2);
+        tbody.appendChild(tr);
+      });
+      document.getElementById('statsUpdated').textContent = 'Updated just now · Days are in UTC · Counts are page loads, not unique people.';
+      loading.hidden = true;
+      body.hidden = false;
+    })
+    .catch(function () { fail(); });
+})();
+</script>
+</body>
+</html>
