@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lamp Grid — Play Free Online | Tiny Arcade</title>
+<meta name="description" content="Lamp Grid: a lights puzzle where every lamp flips its own pattern of neighbours (plus, diagonal X, bar, corner or long cross), drawn right on the lamp. Light every lamp within the move limit. A built-in solver finds the true fewest taps for every board. Later boards bring 3-step lamps and dark plates. Endless boards or today's 5-board run, free in your browser.">
+<link rel="canonical" href="https://arcade.manasonroads.cv/games/lamp-grid.html">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tiny Arcade">
+<meta property="og:title" content="Lamp Grid — Play Free Online | Tiny Arcade">
+<meta property="og:description" content="Lamp Grid: a lights puzzle where every lamp flips its own pattern of neighbours (plus, diagonal X, bar, corner or long cross), drawn right on the lamp. Light every lamp within the move limit. A built-in solver finds the true fewest taps for every board. Later boards bring 3-step lamps and dark plates. Endless boards or today's 5-board run, free in your browser.">
+<meta property="og:url" content="https://arcade.manasonroads.cv/games/lamp-grid.html">
+<meta property="og:image" content="https://arcade.manasonroads.cv/img/share/lamp-grid.png">
+<meta property="og:image:alt" content="Lamp Grid">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lamp Grid — Play Free Online | Tiny Arcade">
+<meta name="twitter:description" content="Lamp Grid: a lights puzzle where every lamp flips its own pattern of neighbours (plus, diagonal X, bar, corner or long cross), drawn right on the lamp. Light every lamp within the move limit. A built-in solver finds the true fewest taps for every board. Later boards bring 3-step lamps and dark plates. Endless boards or today's 5-board run, free in your browser.">
+<meta name="twitter:image" content="https://arcade.manasonroads.cv/img/share/lamp-grid.png">
+<script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../styles.css?v=20261212-6">
+<link rel="stylesheet" href="../css/game.css?v=20261212-6">
+<!-- gp:ld -->
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://arcade.manasonroads.cv/"},{"@type":"ListItem","position":2,"name":"Explore games","item":"https://arcade.manasonroads.cv/#explore"},{"@type":"ListItem","position":3,"name":"Lamp Grid","item":"https://arcade.manasonroads.cv/games/lamp-grid.html"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Lamp Grid","url":"https://arcade.manasonroads.cv/games/lamp-grid.html","description":"Lamp Grid: a lights puzzle where every lamp flips its own pattern of neighbours (plus, diagonal X, bar, corner or long cross), drawn right on the lamp. Light every lamp within the move limit. A built-in solver finds the true fewest taps for every board. Later boards bring 3-step lamps and dark plates. Endless boards or today's 5-board run, free in your browser.","genre":["Puzzle","Brain"],"gamePlatform":"Web browser","applicationCategory":"Game","isAccessibleForFree":true,"image":"https://arcade.manasonroads.cv/img/share/lamp-grid.png"}</script>
+<!-- /gp:ld -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3175371468463396"
+       crossorigin="anonymous"></script>
+<!-- ta-head -->
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#070812">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tiny Arcade">
+<script src="/js/pwa.js" defer></script>
+<!-- /ta-head -->
+</head>
+<body>
+<div class="ambient" aria-hidden="true"><div class="grid-lines"></div><div class="noise"></div></div>
+<a class="skip-link" href="#main">Skip to game</a>
+<header class="nav">
+<div class="nav-inner">
+<a class="brand" href="../index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l8-4.5Z" fill="#fff"/></svg></span>Tiny <em>Arcade</em></a>
+<nav class="nav-links" id="navLinks" aria-label="Main">
+<a href="../index.html">Home</a>
+<a href="../index.html#explore" aria-current="page">Explore Games</a>
+<a href="../index.html#challenge">Daily Challenge</a>
+<a href="../me.html">Your Arcade</a>
+<a href="../stats.html">Statistics</a>
+</nav>
+<div class="nav-actions">
+<button class="search-trigger" type="button" aria-label="Search games" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><span class="st-label">Search games</span><kbd>/</kbd></button>
+<button class="icon-btn" id="themeBtn" type="button" aria-label="Switch to light theme">
+<svg class="theme-icon-moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 13.5A8 8 0 1 1 10.5 4 6.5 6.5 0 0 0 20 13.5Z"/></svg>
+<svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4 19 19M19 5l-1.6 1.6M6.6 17.4 5 19"/></svg>
+</button>
+<button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navLinks">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+</button>
+</div>
+</div>
+</header>
+<main id="main" class="wrap game-page gp" data-game="lamp-grid" style="--game-accent:#ffb347;--game-accent-2:#f472b6">
+<!-- gp:head -->
+<nav class="gp-crumbs" aria-label="Breadcrumb"><ol>
+<li><a href="../index.html">Home</a></li>
+<li><a href="../index.html#explore">Explore games</a></li>
+<li><span aria-current="page">Lamp Grid</span></li>
+</ol></nav>
+<div class="game-head gp-head">
+<div class="gp-head-main">
+<div class="game-title"><h1>Lamp Grid</h1></div>
+<p class="gp-desc">Tap a lamp and it flips itself plus the pattern drawn on it. Every lamp has its own pattern. Light them all within par.</p>
+<ul class="gp-meta" aria-label="Game details"><li class="gp-cat">Puzzle</li><li class="gp-cat">Brain</li><li class="gp-best is-empty" data-best-key="tinyarcade_lamp-grid_best"><span>Your best</span> <b>—</b></li></ul>
+</div>
+<div class="game-actions"><button class="fav-btn" type="button" data-fav="lamp-grid" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button></div>
+</div>
+<!-- /gp:head -->
+<div class="gp-arena gp-arena--narrow">
+<div class="hud gp-hud">
+<div class="gp-stats">
+<span class="stat">Score<b id="score">0</b></span>
+<span class="stat">Best<b id="best">0</b></span>
+<span class="stat">Board<b id="board">1</b></span>
+<span class="stat">Moves left<b id="moves">0</b></span>
+</div>
+<div class="gp-controls" role="group" aria-label="Game controls">
+<button class="hud-btn" id="muteBtn" type="button" aria-pressed="false">🔊 Sound on</button>
+<button class="hud-btn" id="pauseBtn" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>Pause</button>
+<button class="hud-btn gp-fs" type="button" data-fullscreen aria-label="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg><span class="fs-label">Fullscreen</span></button>
+</div>
+</div>
+<div class="stage kit-stage narrow" id="stage" tabindex="0" aria-label="Lamp Grid game area">
+<button class="fs-exit" type="button" data-fs-exit aria-label="Exit fullscreen">✕ Exit</button>
+<canvas id="game"></canvas>
+<div class="overlay gp-ov-start" id="overlay">
+<div class="overlay-card">
+<p class="gp-ov-kicker">Ready to play</p>
+<h2>Lamp Grid</h2>
+<p>Tap a lamp: it flips <strong>itself and the lamps its pattern points at</strong>. The pattern is drawn on the lamp, and lamps on one board can all differ. <strong>Light every lamp</strong> before your moves run out.</p>
+<div class="chips mode-row" id="modeRow" role="group" aria-label="Game mode"></div>
+<p class="mode-hint" id="modeHint"></p>
+<button class="btn btn-primary btn-lg" id="startBtn" type="button">▶ Start Game</button>
+<p class="keys-hint">Phone: tap a lamp (hold to see what it flips, slide off the board to cancel). Mouse: hover to preview, click to tap. Keys: arrows and Space, R to retry.</p>
+</div>
+</div>
+<div class="overlay hidden gp-ov-pause" id="pauseOverlay">
+<div class="overlay-card">
+<h2>Paused</h2>
+<p>Take a breath. Ready when you are.</p>
+<div class="overlay-actions">
+<button class="btn btn-primary" id="resumeBtn" type="button">Resume</button>
+<button class="btn btn-ghost" id="pauseRestartBtn" type="button">Restart</button>
+</div>
+</div>
+</div>
+<div class="overlay hidden gp-ov-over" id="gameover">
+<div class="overlay-card">
+<h2 id="overTitle">Game Over</h2>
+<p id="overMsg"></p>
+<div class="ov-stats"><span>Score<b id="finalScore">0</b></span><span>Your Best<b id="finalBest">0</b></span></div>
+<div class="ov-stats ov-extra" id="overStats"></div>
+<div class="overlay-actions">
+<button class="btn btn-primary" id="restartBtn" type="button">↻ Play Again</button>
+<a class="btn btn-ghost" href="../index.html#explore">More Games</a>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- /gp-arena -->
+<details class="panel gp-how" open>
+<summary>How to play</summary>
+<div class="panel-body">
+<p>Every board is a grid of hanging glass lamps, some lit and some dark. Each lamp carries a little picture of what it flips. A built-in solver plays every board before you see it, so par is the true fewest taps, never a guess.</p>
+<ul>
+<li><strong>Tap</strong> a lamp: it flips itself and every lamp its pattern points at. Lit lamps go dark and dark lamps light up.</li>
+<li><strong>Patterns:</strong> a <strong>plus</strong> flips the 4 lamps beside it, an <strong>X</strong> its 4 diagonals, a <strong>bar</strong> the 2 lamps along it, a <strong>corner</strong> the 2 lamps it points at, and a <strong>long cross</strong> (arrows) its whole row and column.</li>
+<li><strong>Preview:</strong> hover with the mouse, or hold a lamp on a phone, to see what it would flip. A gold outline means that lamp gets brighter, blue means it goes dark. Slide off the board to cancel a touch.</li>
+<li><strong>Order never matters</strong>, and tapping a lamp twice undoes it. Think in sets of taps, not sequences.</li>
+<li><strong>3-step boards:</strong> from board 7 some boards are made of 3-step lamps. They wear a two-part ring and go off, dim, bright, then off again, so every lamp has to end bright and a tap only undoes itself after three. <strong>Dark plates</strong> hold no lamp and never flip.</li>
+<li><strong>Par</strong> is the fewest taps that can solve the board, found by the solver. The gold tick on the move bar marks it. If the board can no longer be finished in the moves you have left, it ends at once.</li>
+<li><strong>Hearts:</strong> running out of moves, or pressing Retry, costs one of 3 hearts and resets the board. Each failed try rings about a third more of the lamps in a best answer as a hint. Solving at par wins a heart back.</li>
+<li><strong>Score:</strong> each board scores more the further you get, plus 30 for every move left and 100 for hitting par. Par clears in a row build a chain multiplier up to x5.</li>
+<li><strong>Today's run</strong> gives everyone the same 5 boards for the day. Hearts left at the end are worth 150 each.</li>
+<li><strong>Keyboard:</strong> arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move the cursor (it previews too), <kbd>Space</kbd> or <kbd>Enter</kbd> taps, <kbd>R</kbd> retries.</li>
+<li>Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause. Your best score is saved on this device only.</li>
+</ul>
+</div>
+</details>
+<!-- gp:related -->
+<section class="gp-related" aria-labelledby="gpRelatedTitle" data-reveal>
+<div class="gp-related-head"><h2 id="gpRelatedTitle">More games like this</h2><a class="gp-back" href="../index.html#explore"><span aria-hidden="true">←</span> Back to the arcade</a></div>
+<ul class="gp-related-grid">
+<li><a class="gp-rel" href="../extra/maze.html"><span class="gp-rel-art"><img src="../img/thumb/extra-maze.jpg" alt="" width="320" height="168" loading="lazy" decoding="async"></span><span class="gp-rel-body"><span class="gp-rel-name">Maze Dash</span><span class="gp-rel-cat">Puzzle</span></span></a></li>
+<li><a class="gp-rel" href="ricochet.html"><span class="gp-rel-art"><img src="../img/thumb/ricochet.jpg" alt="" width="320" height="168" loading="lazy" decoding="async"></span><span class="gp-rel-body"><span class="gp-rel-name">Ricochet Lab</span><span class="gp-rel-cat">Puzzle</span></span></a></li>
+<li><a class="gp-rel" href="pipe-spin.html"><span class="gp-rel-art"><img src="../img/thumb/pipe-spin.jpg" alt="" width="320" height="168" loading="lazy" decoding="async"></span><span class="gp-rel-body"><span class="gp-rel-name">Pipe Spin</span><span class="gp-rel-cat">Puzzle</span></span></a></li>
+<li><a class="gp-rel" href="crate-glow.html"><span class="gp-rel-art"><img src="../img/thumb/crate-glow.jpg" alt="" width="320" height="168" loading="lazy" decoding="async"></span><span class="gp-rel-body"><span class="gp-rel-name">Crate Glow</span><span class="gp-rel-cat">Puzzle</span></span></a></li>
+</ul>
+</section>
+<!-- /gp:related -->
+<!-- gp:script -->
+<script>(function(){var P=window.TAGamePage={};
+P.paintBest=function(){var els=document.querySelectorAll('[data-best-key]');for(var i=0;i<els.length;i++){var el=els[i],v=0;try{v=parseFloat(localStorage.getItem(el.getAttribute('data-best-key')))||0;}catch(e){}var b=el.querySelector('b');if(b)b.textContent=v>0?String(v):'\u2014';el.classList.toggle('is-empty',!(v>0));}};
+P.over=function(ov,isBest){if(!ov)return;ov.classList.toggle('is-best',!!isBest);var b=ov.querySelector('.ov-stats b:not(.gp-count)'),M=window.TAMotion,t=b?b.textContent.trim():'',box=b&&b.parentNode,c=box&&box.querySelector('.gp-count');
+if(b&&M&&M.countTo&&!M.reduced()&&/^\d+$/.test(t)&&+t>0){if(!c){c=document.createElement('b');c.className='gp-count';c.setAttribute('aria-hidden','true');box.insertBefore(c,b);}box.classList.add('gp-has-count');c.textContent='0';M.countTo(c,+t,Math.min(1100,420+(+t)*4));}
+else if(c){box.classList.remove('gp-has-count');c.parentNode.removeChild(c);}P.paintBest();};
+P.paintBest();})();</script>
+<!-- /gp:script -->
+</main>
+<footer class="site">
+<div class="footer-grid">
+<div class="footer-brand">
+<a class="brand" href="../index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l8-4.5Z" fill="#fff"/></svg></span>Tiny <em>Arcade</em></a>
+<p>64 original mini games that play in your browser. No downloads, no sign-up, free to play.</p>
+<div class="share-row"><span style="color:var(--muted);font-size:.85rem;font-weight:600">Share:</span><a data-share="whatsapp" href="#" target="_blank" rel="noopener">WhatsApp</a><a data-share="telegram" href="#" target="_blank" rel="noopener">Telegram</a><a data-share="facebook" href="#" target="_blank" rel="noopener">Facebook</a></div>
+</div>
+<div class="footer-col">
+<h4>Games</h4>
+<ul>
+<li><a href="../games/nova-rush.html">Nova Rush</a></li>
+<li><a href="../games/fruit-slice.html">Fruit Slice</a></li>
+<li><a href="../games/snake.html">Snake</a></li>
+<li><a href="../games/beat-lanes.html">Beat Lanes</a></li>
+<li><a href="../extra/stack.html">Stack Snap</a></li>
+<li><a href="../index.html#explore">All 64 games</a></li>
+</ul>
+</div>
+<div class="footer-col">
+<h4>Play</h4>
+<ul>
+<li><a href="../index.html#challenge">Daily Challenge</a></li>
+<li><a href="../me.html">Your Arcade</a></li>
+<li><a href="../stats.html">Statistics</a></li>
+<li><a href="../extra/index.html">More games</a></li>
+</ul>
+</div>
+<div class="footer-col">
+<h4>Site</h4>
+<ul>
+<li><a href="../about.html">About</a></li>
+<li><a href="../contact.html">Contact</a></li>
+<li><a href="../privacy.html">Privacy Policy</a></li>
+<li><a href="../terms.html">Terms</a></li>
+</ul>
+</div>
+</div>
+<div class="footer-bottom">
+<span>© 2026 Tiny Arcade. All games are original and free to play.</span>
+<button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false">Motion: full</button>
+</div>
+<span class="footer-signature" aria-hidden="true">TINY ARCADE</span>
+</footer>
+<script src="../js/arcade.js?v=20261212-6"></script>
+<script src="../js/kit.js?v=20261212-6"></script>
+<script src="../js/lamp-grid.js?v=20261212-b5"></script>
+<script src="../js/games-data.js?v=20261212-6" defer></script>
+<script src="../js/motion.js?v=20261212-6" defer></script>
+<script src="../js/achievements.js?v=20261212-6" defer></script>
+</body>
+</html>
