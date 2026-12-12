@@ -10,7 +10,8 @@
    ORDER sets the order of cards on the home page. */
 'use strict';
 const ORDER = [
-  'nova-rush'
+  'nova-rush', 'cave-glider', 'beat-lanes', 'chain-pop', 'sky-hopper',
+  'ricochet', 'putt-planet', 'rail-switch', 'pipe-spin', 'sum-grid'
 ];
 module.exports = ORDER.map(slug => {
   const e = require('./entries/' + slug + '.js');

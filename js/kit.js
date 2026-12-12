@@ -192,7 +192,7 @@
       var age = 1 - p.life / p.max;
       ctx.globalAlpha = TA.clamp(p.life / 0.35, 0, 1);
       var sc = age < 0.12 ? 0.6 + age / 0.12 * 0.5 : 1.1 - Math.min(0.1, (age - 0.12));
-      ctx.font = '800 ' + Math.round(p.size * sc) + 'px system-ui, -apple-system, Segoe UI, sans-serif';
+      ctx.font = '800 ' + Math.round(p.size * sc) + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
       ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.55)';
       ctx.strokeText(p.str, p.x, p.y);
       ctx.fillStyle = p.color; ctx.fillText(p.str, p.x, p.y);
@@ -471,7 +471,7 @@
     else { ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   };
   TA.text = function (ctx, str, x, y, size, color, align, weight) {
-    ctx.font = (weight || '800') + ' ' + size + 'px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.font = (weight || '800') + ' ' + size + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
     ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = color || '#fff'; ctx.fillText(str, x, y);
   };
