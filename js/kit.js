@@ -287,7 +287,7 @@
     }
 
     function resize() {
-      var fs = document.fullscreenElement === stage || document.webkitFullscreenElement === stage;
+      var fs = document.fullscreenElement === stage || document.webkitFullscreenElement === stage || stage.classList.contains('is-pseudo-fs');
       var availW = stage.clientWidth || window.innerWidth;
       var availH = fs ? (stage.clientHeight || window.innerHeight) : Math.max(320, window.innerHeight * 0.86);
       scale = Math.min(availW / W, availH / H);

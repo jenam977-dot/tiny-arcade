@@ -51,7 +51,7 @@
 
   function resize() {
     var wrap = canvas.parentElement;
-    var fs = document.fullscreenElement === wrap || document.webkitFullscreenElement === wrap;
+    var fs = document.fullscreenElement === wrap || document.webkitFullscreenElement === wrap || wrap.classList.contains('is-pseudo-fs');
     W = wrap.clientWidth || window.innerWidth;
     if (fs) {
       H = wrap.clientHeight || window.innerHeight;

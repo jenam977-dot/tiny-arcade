@@ -7,7 +7,7 @@
  */
 'use strict';
 
-const VERSION = '20261212-1';
+const VERSION = '20261212-2';
 const SHELL = 'ta-shell-' + VERSION;
 const RUNTIME = 'ta-runtime-v1'; // pages/assets saved on visit; survives version bumps
 const KEEP = [SHELL, RUNTIME];
@@ -129,7 +129,22 @@ async function handleNavigation(event) {
 
 async function handleAsset(event) {
   const request = event.request;
-  const cached = await fromCache(request);
+  // A new ?v= the cache has never seen means the site was updated: fetch it
+  // first so a fresh page never runs with old CSS/JS, and only fall back to
+  // an older copy of the same file when offline.
+  const exact = await caches.match(request);
+  if (!exact && new URL(request.url).search) {
+    try {
+      const res = await fetch(request);
+      if (cacheable(res)) event.waitUntil(putRuntime(request, res.clone()));
+      return res;
+    } catch (e) {
+      const older = await caches.match(request, { ignoreSearch: true });
+      if (older) return older;
+      throw e;
+    }
+  }
+  const cached = exact || await fromCache(request);
   const network = fetch(request).then((res) => {
     if (cacheable(res)) {
       const copy = res.clone();

@@ -146,3 +146,7 @@ function main() {
 }
 
 main();
+
+// Shared head block and share pictures (see tools/apply-heads.js).
+try { require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'apply-heads.js')], { stdio: 'ignore', cwd: ROOT }); }
+catch (e) { console.warn('apply-heads.js failed: run `node tools/apply-heads.js` by hand'); }
