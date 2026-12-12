@@ -13,55 +13,121 @@
 <meta property="og:title" content="Perfect Pour — Play Free Online | Tiny Arcade">
 <meta property="og:description" content="Perfect Pour: hold to fill the glass and release inside the green target band. Too early or too late ends the round. Free in your browser.">
 <meta property="og:url" content="https://arcade.manasonroads.cv/extra/pour.html">
-<meta property="og:image" content="https://arcade.manasonroads.cv/og-image.png">
+<meta property="og:image" content="https://arcade.manasonroads.cv/img/share/extra-pour.png">
+<meta property="og:image:alt" content="Perfect Pour">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Perfect Pour — Play Free Online | Tiny Arcade">
 <meta name="twitter:description" content="Perfect Pour: hold to fill the glass and release inside the green target band. Too early or too late ends the round. Free in your browser.">
-<meta name="twitter:image" content="https://arcade.manasonroads.cv/og-image.png">
+<meta name="twitter:image" content="https://arcade.manasonroads.cv/img/share/extra-pour.png">
   <title>Perfect Pour — Play Free Online | Tiny Arcade</title>
-  <link rel="stylesheet" href="style.css?v=20261212-1">
+<script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../styles.css?v=20261212-5">
+  <link rel="stylesheet" href="style.css?v=20261212-5">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3175371468463396"
        crossorigin="anonymous"></script>
+<!-- ta-head -->
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tiny Arcade">
+<script src="/js/pwa.js" defer></script>
+<!-- /ta-head -->
 </head>
 <body data-game="pour">
-  <div class="site-shell">
-    <header class="topbar">
-      <a class="brand" href="../" aria-label="Tiny Arcade home"><span class="brand-mark">✦</span><span>TINY ARCADE <small>EXTRA</small></span></a>
-      <div class="top-actions">
-        <a class="back-btn" style="text-decoration:none" href="../">← Tiny Arcade</a>
-        <a id="backBtn" class="back-btn" href="./">← All games</a>
-        <button id="fsBtn" class="back-btn" type="button" aria-label="Full screen" title="Full screen">⛶</button>
-        <span class="best-chip" id="bestChip" hidden>BEST <b id="bestValue">0</b></span>
-      </div>
-    </header>
-
-    <main id="app" class="app-main">
-
-      <section id="gameView">
-        <div class="game-heading">
-          <div><div class="eyebrow" id="gameCategory">PRECISION · GAME 05</div><h1 id="gameTitle">Perfect Pour</h1><p id="gameDescription">Hold to fill. Release inside the target zone without overflowing.</p></div>
-          <div class="score-card"><span id="scoreLabel">SCORE</span><strong id="scoreValue">0</strong><small id="levelValue">LEVEL 1</small></div>
-        </div>
-        <div class="game-panel">
-          <div id="gameMessage" class="game-message" aria-live="polite">Ready?</div>
-          <div id="playfield" class="playfield"></div>
-          <div id="gameControls" class="game-controls"></div>
-        </div>
-        <p class="game-footnote">No sign-in. No purchases. Your best score is saved on this device.</p>
-        <section class="howto" aria-labelledby="howtoTitle">
-          <div class="eyebrow">HOW TO PLAY</div>
-          <h2 id="howtoTitle">How to play Perfect Pour</h2>
-          <p>Press and hold the Hold to pour button to fill the glass, and let go when the level is inside the green target band.</p>
-          <p>A pour that lands closer to the middle of the band scores more, up to 100 points, and every new glass has a new target.</p>
-          <p>Letting go below the band, past it, or holding until the glass overflows ends the round.</p>
-          <p class="more-games">More games: <a href="gate.html">Gatekeeper</a>, <a href="maze.html">Maze Dash</a>, <a href="echo.html">Echo Hunt</a>, or see <a href="./">all 10 Extra games</a>.</p>
-        </section>
-      </section>
-    </main>
-    <footer class="footer"><span>Made for short, satisfying play sessions.</span><span>PLAY FAIR · TAKE A BREAK</span></footer>
-  </div>
-  <script src="app.js?v=20261212-1"></script>
+<a class="skip-link" href="#main">Skip to game</a>
+<header class="nav">
+<div class="nav-inner">
+<a class="brand" href="../index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l8-4.5Z" fill="#fff"/></svg></span>Tiny <em>Arcade</em></a>
+<nav class="nav-links" id="navLinks" aria-label="Main">
+<a href="../index.html">Home</a>
+<a href="../index.html#games">All Games</a>
+<a href="../about.html">About</a>
+<a href="../contact.html">Contact</a>
+</nav>
+<div class="nav-actions">
+<button class="icon-btn" id="themeBtn" type="button" aria-label="Switch to light theme">
+<svg class="theme-icon-moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 13.5A8 8 0 1 1 10.5 4 6.5 6.5 0 0 0 20 13.5Z"/></svg>
+<svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4 19 19M19 5l-1.6 1.6M6.6 17.4 5 19"/></svg>
+</button>
+<button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navLinks">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+</button>
+</div>
+</div>
+</header>
+<main id="main" class="wrap extra-page" data-game="extra-pour">
+<section id="gameView" class="game-page">
+<div class="game-head">
+<a class="back-link" href="../index.html#more-games">← Arcade</a>
+<div class="game-title"><h1 id="gameTitle">Perfect Pour</h1><span class="tag blue" id="gameTag">Precision</span></div>
+<div class="game-actions">
+<button class="fav-btn" type="button" data-fav="extra-pour" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button>
+<button class="hud-btn" type="button" data-fullscreen aria-label="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg><span class="fs-label">Fullscreen</span></button>
+</div>
+</div>
+<div class="hud">
+<span class="stat">Score<b id="score">0</b></span>
+<span class="stat">Best<b id="best">0</b></span>
+<span class="stat" id="levelStat"><span id="levelName">Glass</span><b id="level">1</b></span>
+<span class="stat" id="timeStat" hidden>Time<b id="time">60s</b></span>
+<span class="spacer"></span>
+<button class="hud-btn" id="muteBtn" type="button" aria-pressed="false">🔊 Sound on</button>
+</div>
+<div class="stage extra-stage narrow" id="stage" tabindex="0" aria-label="Perfect Pour game area">
+<button class="fs-exit" type="button" data-fs-exit aria-label="Exit fullscreen">✕ Exit</button>
+<div class="extra-game" id="extraArea" data-extra="pour">
+<div id="gameMessage" class="game-message" aria-live="polite">Ready?</div>
+<div id="playfield" class="playfield"></div>
+<div id="gameControls" class="game-controls"></div>
+</div>
+</div>
+<details class="panel">
+<summary>How to play</summary>
+<div class="panel-body" id="howtoBody"><p>Press and hold the Hold to pour button to fill the glass, and let go when the level is inside the green target band.</p><p>A pour that lands closer to the middle of the band scores more, up to 100 points, and every new glass has a new target.</p><p>Letting go below the band, past it, or holding until the glass overflows ends the round.</p></div>
+</details>
+<section class="panel" aria-label="More games on Tiny Arcade">
+<div class="panel-body" style="padding-top:16px">
+<p id="relatedText">Perfect Pour is one of 10 Extra games on Tiny Arcade. Try <a href="gate.html">Gatekeeper</a>, <a href="maze.html">Maze Dash</a> or <a href="echo.html">Echo Hunt</a>, see <a href="./">all 10 Extra games</a>, or go back to the <a href="../index.html#games">full arcade</a>.</p>
+</div>
+</section>
+</section>
+</main>
+<footer class="site">
+<div class="footer-grid">
+<div class="footer-brand">
+<a class="brand" href="../index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l8-4.5Z" fill="#fff"/></svg></span>Tiny <em>Arcade</em></a>
+<p>Free mini games in your browser. No downloads, no sign-up — just play.</p>
+<div class="share-row"><span style="color:var(--muted);font-size:.85rem;font-weight:600">Share:</span><a data-share="whatsapp" href="#" target="_blank" rel="noopener">WhatsApp</a><a data-share="telegram" href="#" target="_blank" rel="noopener">Telegram</a><a data-share="facebook" href="#" target="_blank" rel="noopener">Facebook</a></div>
+</div>
+<div class="footer-col">
+<h4>Extra games</h4>
+<ul>
+<li><a href="stack.html">Stack Snap</a></li>
+<li><a href="memory.html">Memory Pulse</a></li>
+<li><a href="maze.html">Maze Dash</a></li>
+<li><a href="second.html">One-Second Hero</a></li>
+<li><a href="./">All 10 Extra games</a></li>
+</ul>
+</div>
+<div class="footer-col">
+<h4>Site</h4>
+<ul>
+<li><a href="../about.html">About</a></li>
+<li><a href="../privacy.html">Privacy Policy</a></li>
+<li><a href="../terms.html">Terms</a></li>
+<li><a href="../contact.html">Contact</a></li>
+</ul>
+</div>
+</div>
+<div class="footer-bottom">
+<span>© 2026 Tiny Arcade. All games are original and free to play.</span>
+<span>Made for players, in the browser.</span>
+</div>
+</footer>
+<script src="../js/arcade.js?v=20261212-5"></script>
+<script src="../js/kit.js?v=20261212-5"></script>
+<script src="app.js?v=20261212-5"></script>
 </body>
 </html>

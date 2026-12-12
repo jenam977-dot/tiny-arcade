@@ -20,7 +20,7 @@ const SITE = 'https://arcade.manasonroads.cv';
 const today = new Date().toISOString().slice(0, 10);
 // Cache version for the shared files (styles.css, arcade.js, kit.js). Bump it
 // whenever one of them changes; each game's own script uses its entry's v.
-const SHARED_V = '20261212-4';
+const SHARED_V = '20261212-5';
 const TOTAL = 14 + games.length;
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -241,3 +241,10 @@ const urls = games.map(g => `  <url><loc>${SITE}/games/${g.slug}.html</loc><last
 sm = sm.replace('</urlset>', `  <!-- new-games -->\n${urls}\n  <!-- /new-games -->\n</urlset>`);
 fs.writeFileSync(smPath, sm);
 console.log(`wrote ${games.length} game pages; arcade now lists ${TOTAL} games`);
+
+// Shared head block (manifest, theme colour, offline script) and each page's
+// own share picture: re-applied so regenerated pages keep them.
+{
+  try { require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'apply-heads.js')], { stdio: 'ignore', cwd: ROOT }); }
+  catch (e) { console.warn('apply-heads.js failed: run `node tools/apply-heads.js` by hand'); }
+}

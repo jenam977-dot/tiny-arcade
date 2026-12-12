@@ -131,30 +131,49 @@
     }
   }
 
-  /* Fullscreen for the game stage */
+  /* Fullscreen for the game stage. Where the browser has no Fullscreen API
+     for page elements (iPhone Safari), the stage fills the window instead. */
   var fsBtn = document.querySelector('[data-fullscreen]');
   var stageEl = document.getElementById('stage');
+  var realFs = function () { return !!(document.fullscreenElement || document.webkitFullscreenElement); };
+  var pseudoOn = function () { return !!(stageEl && stageEl.classList.contains('is-pseudo-fs')); };
+  var paintFs = function () {
+    if (!fsBtn) return;
+    var on = realFs() || pseudoOn();
+    fsBtn.setAttribute('aria-label', on ? 'Exit fullscreen' : 'Fullscreen');
+    var label = fsBtn.querySelector('.fs-label');
+    if (label) label.textContent = on ? 'Exit' : 'Fullscreen';
+  };
+  var setPseudo = function (on) {
+    if (!stageEl) return;
+    stageEl.classList.toggle('is-pseudo-fs', on);
+    document.documentElement.classList.toggle('ta-pseudo-fs', on);
+    paintFs();
+    /* the games re-measure on these */
+    try { document.dispatchEvent(new Event('fullscreenchange')); } catch (e) {}
+    try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+    if (on) { try { window.scrollTo(0, 0); } catch (e) {} }
+  };
+  var exitFs = function () {
+    if (pseudoOn()) { setPseudo(false); return; }
+    if (document.exitFullscreen) document.exitFullscreen();
+    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+  };
   if (fsBtn && stageEl) {
     var supported = !!(stageEl.requestFullscreen || stageEl.webkitRequestFullscreen);
-    if (!supported) {
-      fsBtn.style.display = 'none';
-    } else {
-      fsBtn.addEventListener('click', function () {
-        if (document.fullscreenElement || document.webkitFullscreenElement) {
-          if (document.exitFullscreen) document.exitFullscreen();
-          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-        } else if (stageEl.requestFullscreen) stageEl.requestFullscreen();
-        else stageEl.webkitRequestFullscreen();
-      });
-      var onFs = function () {
-        var on = !!(document.fullscreenElement || document.webkitFullscreenElement);
-        fsBtn.setAttribute('aria-label', on ? 'Exit fullscreen' : 'Fullscreen');
-        var label = fsBtn.querySelector('.fs-label');
-        if (label) label.textContent = on ? 'Exit' : 'Fullscreen';
-      };
-      document.addEventListener('fullscreenchange', onFs);
-      document.addEventListener('webkitfullscreenchange', onFs);
-    }
+    fsBtn.addEventListener('click', function () {
+      if (realFs() || pseudoOn()) { exitFs(); return; }
+      if (!supported) { setPseudo(true); return; }
+      try {
+        var pr = stageEl.requestFullscreen ? stageEl.requestFullscreen() : stageEl.webkitRequestFullscreen();
+        if (pr && pr.catch) pr.catch(function () { setPseudo(true); });
+      } catch (e) { setPseudo(true); }
+    });
+    document.addEventListener('fullscreenchange', paintFs);
+    document.addEventListener('webkitfullscreenchange', paintFs);
+    document.addEventListener('keydown', function (e) {
+      if (pseudoOn() && (e.key === 'Escape' || e.key === 'Esc')) setPseudo(false);
+    });
   }
 
   /* Exit button inside the stage (visible only while fullscreen) */
@@ -162,8 +181,7 @@
   if (fsExit) {
     fsExit.addEventListener('click', function (e) {
       e.stopPropagation();
-      if (document.exitFullscreen) document.exitFullscreen();
-      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      exitFs();
     });
   }
 
@@ -230,6 +248,104 @@
   renderRecent();
   renderFavourites();
   paintFavButtons();
+
+  /* Homepage: "Tap a game and play" rail, one tap from the first screen to
+     any game. Built from the cards below so it never drifts from them. */
+  var rail = document.getElementById('quickRail');
+  if (rail) {
+    var cards = document.querySelectorAll('#gameGrid .card, #newGrid .card, #moreGrid .card');
+    var bySlug = {}, order = [];
+    for (var qi = 0; qi < cards.length; qi++) {
+      var cs = cards[qi].getAttribute('data-slug');
+      if (cs && !bySlug[cs]) { bySlug[cs] = cards[qi]; order.push(cs); }
+    }
+    var plays = function (slug) {
+      var v = read('tinyarcade_plays_' + slug, 0);
+      return typeof v === 'number' && isFinite(v) ? v : 0;
+    };
+    var recentList = read(recentKey, []);
+    var last = Array.isArray(recentList) && recentList.length && bySlug[recentList[0]] ? recentList[0] : null;
+    /* the flagship first for newcomers, the last game played first for regulars,
+       then whatever this player plays most, then the page order */
+    var ranked = order.slice().sort(function (x, y) {
+      var px = plays(x), py = plays(y);
+      if (px !== py) return py - px;
+      return order.indexOf(x) - order.indexOf(y);
+    });
+    var lead = last || 'nova-rush';
+    ranked = [lead].concat(ranked.filter(function (x) { return x !== lead; })).filter(function (x) { return bySlug[x]; });
+    var uid = 0;
+    ranked.forEach(function (slug) {
+      var card = bySlug[slug];
+      var link = card.querySelector('.card-foot a[href], h3 a[href]');
+      if (!link) return;
+      var art = card.querySelector('.card-art svg');
+      var a = document.createElement('a');
+      a.className = 'quick-item';
+      a.setAttribute('role', 'listitem');
+      a.href = link.getAttribute('href');
+      var title = card.getAttribute('data-title') || slug;
+      a.setAttribute('aria-label', (slug === last ? 'Continue ' : 'Play ') + title);
+      var artBox = document.createElement('span');
+      artBox.className = 'quick-art';
+      if (art) {
+        /* fresh ids so gradients still draw if the source card is filtered out */
+        uid++;
+        var html = art.outerHTML.replace(/\bid="([^"]+)"/g, 'id="q' + uid + '-$1"')
+          .replace(/url\(#([^)]+)\)/g, 'url(#q' + uid + '-$1)')
+          .replace(/href="#([^"]+)"/g, 'href="#q' + uid + '-$1"');
+        artBox.innerHTML = html;
+        var svg = artBox.querySelector('svg');
+        if (svg) { svg.removeAttribute('role'); svg.setAttribute('aria-hidden', 'true'); svg.removeAttribute('aria-label'); }
+      }
+      a.appendChild(artBox);
+      if (slug === last) {
+        var badge = document.createElement('span');
+        badge.className = 'quick-badge';
+        badge.textContent = 'Continue';
+        a.appendChild(badge);
+      }
+      var name = document.createElement('span');
+      name.className = 'quick-name';
+      name.textContent = title;
+      a.appendChild(name);
+      rail.appendChild(a);
+    });
+    var surprise = document.getElementById('surpriseBtn');
+    if (surprise) surprise.addEventListener('click', function () {
+      var items = Array.prototype.slice.call(rail.querySelectorAll('.quick-item'));
+      if (last && items.length > 1) items = items.slice(1); /* not the one you just played */
+      if (!items.length) return;
+      var pick = items[Math.floor(Math.random() * items.length)];
+      window.location.href = pick.getAttribute('href');
+    });
+  }
+
+  /* Install button (js/pwa.js): shown only when the browser can install, or
+     as a short tip on iPhone and iPad, never once installed. */
+  var installBtn = document.getElementById('installBtn');
+  var installTip = document.getElementById('installTip');
+  var paintInstall = function () {
+    var P = window.TAPWA;
+    if (!installBtn || !P) return;
+    if (P.isInstalled()) { installBtn.classList.add('hidden'); if (installTip) installTip.classList.add('hidden'); return; }
+    installBtn.classList.toggle('hidden', !(P.canInstall() || P.isIOS()));
+  };
+  if (installBtn) {
+    installBtn.addEventListener('click', function () {
+      var P = window.TAPWA;
+      if (!P) return;
+      if (P.canInstall()) {
+        P.promptInstall().then(paintInstall, paintInstall);
+      } else if (P.isIOS() && installTip) {
+        installTip.classList.toggle('hidden');
+      }
+    });
+    document.addEventListener('ta-installable', paintInstall);
+    document.addEventListener('ta-installed', paintInstall);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintInstall);
+    else setTimeout(paintInstall, 0);
+  }
 })();
 
 /* Today's challenge: one of the ten kit games per local calendar day, the

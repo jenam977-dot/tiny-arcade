@@ -26,6 +26,19 @@
   var score = 0, lives = 3, level = 1, best = 0;
   var running = false, stuck = true, last = 0, paused = false, levelPending = false;
   var keys = {};
+  /* Sound (js/kit.js). Every call is guarded so the game runs without it. */
+  var TA = window.TA;
+  function sfx(name, p) { if (TA) TA.sfx(name, p); }
+  if (TA) TA.bindMuteButton(document.getElementById('muteBtn'));
+  var chain = 0, lastWallT = -1e9;
+  /* Wall bounce: a very soft knock, at most every 70 ms. */
+  function wallSound() {
+    if (!TA) return;
+    var now = performance.now();
+    if (now - lastWallT < 70) return;
+    lastWallT = now;
+    TA.tone({ f: 520, f2: 380, d: 0.035, type: 'sine', v: 0.05 });
+  }
   try { best = parseInt(localStorage.getItem('tinyarcade_breaker_best') || '0', 10) || 0; } catch (e) {}
   best = best || 0;
   var globalBest = null;
@@ -38,7 +51,7 @@
 
   function resize() {
     var wrap = canvas.parentElement;
-    var fs = document.fullscreenElement === wrap || document.webkitFullscreenElement === wrap;
+    var fs = document.fullscreenElement === wrap || document.webkitFullscreenElement === wrap || wrap.classList.contains('is-pseudo-fs');
     W = wrap.clientWidth || window.innerWidth;
     if (fs) {
       H = wrap.clientHeight || window.innerHeight;
@@ -104,6 +117,8 @@
     ball.vx = sp * 0.35 * (Math.random() < 0.5 ? -1 : 1);
     ball.vy = -sp;
     stuck = false;
+    chain = 0;
+    sfx('jump');
   }
 
   function setup() {
@@ -124,12 +139,16 @@
     running = true;
     paused = false;
     levelPending = false;
+    chain = 0;
+    sfx('select');
     last = performance.now();
   }
 
   function updateHud() { scoreEl.textContent = score; livesEl.textContent = lives; bestEl.textContent = best; }
 
   function endGame() {
+    sfx('lose');
+    if (TA) TA.buzz(120);
     running = false;
     paused = false;
     levelPending = false;
@@ -172,6 +191,7 @@
     levelOverlay.classList.add('hidden');
     levelPending = false;
     buildLevel(true);
+    sfx('select');
     last = performance.now();
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden) pauseGame(); });
@@ -203,9 +223,9 @@
     {
       ball.x += ball.vx * dt;
       ball.y += ball.vy * dt;
-      if (ball.x < ball.r) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); }
-      if (ball.x > W - ball.r) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); }
-      if (ball.y < ball.r) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); }
+      if (ball.x < ball.r) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); wallSound(); }
+      if (ball.x > W - ball.r) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); wallSound(); }
+      if (ball.y < ball.r) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); wallSound(); }
       if (ball.vy > 0 && ball.y + ball.r >= paddle.y && ball.y + ball.r <= paddle.y + paddle.h + 8 &&
           ball.x >= paddle.x - paddle.w / 2 && ball.x <= paddle.x + paddle.w / 2) {
         var rel = (ball.x - paddle.x) / (paddle.w / 2);
@@ -214,6 +234,8 @@
         ball.vx = sp * Math.sin(ang);
         ball.vy = -Math.abs(sp * Math.cos(ang));
         ball.y = paddle.y - ball.r - 1;
+        chain = 0;
+        sfx('click');
       }
       for (var i = 0; i < bricks.length; i++) {
         var b = bricks[i];
@@ -222,6 +244,8 @@
             ball.y + ball.r > b.y && ball.y - ball.r < b.y + b.h) {
           b.alive = false;
           score += 10;
+          sfx('pop', chain);
+          chain++;
           var prevX = ball.x - ball.vx * dt, prevY = ball.y - ball.vy * dt;
           var fromSide = (prevX + ball.r <= b.x) || (prevX - ball.r >= b.x + b.w);
           if (fromSide) ball.vx *= -1; else ball.vy *= -1;
@@ -235,13 +259,14 @@
         level++;
         score += 50;
         levelPending = true;
+        sfx('win');
         levelTitle.textContent = 'Level ' + clearedLevel + ' Complete!';
         levelOverlay.classList.remove('hidden');
       }
       if (ball.y - ball.r > H) {
         lives--;
         if (lives <= 0) { updateHud(); endGame(); }
-        else stickBall();
+        else { sfx('hurt'); if (TA) TA.buzz(60); stickBall(); }
       }
     }
   }

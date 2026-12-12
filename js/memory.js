@@ -30,6 +30,12 @@
   }
   bestEl.textContent = bestMoves || '—';
 
+  /* Sound (js/kit.js). Every call is guarded so the game runs without it. */
+  var TA = window.TA;
+  function sfx(name, p) { if (TA) TA.sfx(name, p); }
+  if (TA) TA.bindMuteButton(document.getElementById('muteBtn'));
+  var streak = 0;
+
   function fmt(s) {
     var m = Math.floor(s / 60), ss = s % 60;
     return m + ':' + (ss < 10 ? '0' : '') + ss;
@@ -64,6 +70,8 @@
     overlay.classList.add('hidden');
     gameoverEl.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
+    streak = 0;
+    sfx('select');
     build();
   }
 
@@ -106,6 +114,7 @@
     startTimer();
     card.classList.add('flipped');
     flipped.push(card);
+    sfx('click');
     if (flipped.length === 2) {
       moves++;
       movesEl.textContent = moves;
@@ -116,8 +125,11 @@
         flipped = [];
         matched += 2;
         if (matched === 16) win();
+        else { sfx('coin', Math.min(13, streak * 2)); streak++; }
       } else {
         locked = true;
+        streak = 0;
+        setTimeout(function () { sfx('miss'); }, 220);
         setTimeout(function () {
           a.classList.remove('flipped');
           b.classList.remove('flipped');
@@ -130,6 +142,7 @@
 
   function win() {
     won = true;
+    sfx('win');
     paused = false;
     pauseOverlay.classList.add('hidden');
     clearInterval(timer);
