@@ -845,8 +845,8 @@ html.ta-pseudo-fs, html.ta-pseudo-fs body { overflow: hidden; height: 100%; }
    Tokens first, then shared components. Page-specific styles live in
    css/home.css, css/game.css and css/dash.css.
    ===================================================================== */
-@font-face { font-family: "Sora"; src: url("/fonts/sora.woff2") format("woff2"); font-weight: 100 800; font-style: normal; font-display: swap; }
-@font-face { font-family: "Inter"; src: url("/fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Sora"; src: url("fonts/sora.woff2") format("woff2"); font-weight: 100 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
 
 :root {
   /* type */
