@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Memory Match Game — Play Free Online | Tiny Arcade</title>
 <meta name="description" content="Memory Match: flip the cards and find all 8 pairs in as few moves as you can. A quick brain-teaser, free in your browser.">
 <link rel="canonical" href="https://arcade.manasonroads.cv/games/memory.html">
@@ -22,7 +22,12 @@
 <meta name="twitter:description" content="Memory Match: flip the cards and find all 8 pairs in as few moves as you can. A quick brain-teaser, free in your browser.">
 <meta name="twitter:image" content="https://arcade.manasonroads.cv/img/share/memory.png">
 <script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<link rel="stylesheet" href="../styles.css?v=20261212-5">
+<link rel="stylesheet" href="../styles.css?v=20261212-6">
+<link rel="stylesheet" href="../css/game.css?v=20261212-6">
+<!-- gp:ld -->
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://arcade.manasonroads.cv/"},{"@type":"ListItem","position":2,"name":"Explore games","item":"https://arcade.manasonroads.cv/#explore"},{"@type":"ListItem","position":3,"name":"Memory Match","item":"https://arcade.manasonroads.cv/games/memory.html"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Memory Match","url":"https://arcade.manasonroads.cv/games/memory.html","description":"Memory Match: flip the cards and find all 8 pairs in as few moves as you can. A quick brain-teaser, free in your browser.","genre":["Brain","Puzzle","Classic"],"gamePlatform":"Web browser","applicationCategory":"Game","isAccessibleForFree":true,"image":"https://arcade.manasonroads.cv/img/share/memory.png"}</script>
+<!-- /gp:ld -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3175371468463396"
        crossorigin="anonymous"></script>
 <!-- ta-head -->
@@ -35,17 +40,20 @@
 <!-- /ta-head -->
 </head>
 <body>
+<div class="ambient" aria-hidden="true"><div class="grid-lines"></div><div class="noise"></div></div>
 <a class="skip-link" href="#main">Skip to game</a>
 <header class="nav">
 <div class="nav-inner">
 <a class="brand" href="../index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l8-4.5Z" fill="#fff"/></svg></span>Tiny <em>Arcade</em></a>
 <nav class="nav-links" id="navLinks" aria-label="Main">
 <a href="../index.html">Home</a>
-<a href="../index.html#games">All Games</a>
-<a href="../about.html">About</a>
-<a href="../contact.html">Contact</a>
+<a href="../index.html#explore" aria-current="page">Explore Games</a>
+<a href="../index.html#challenge">Daily Challenge</a>
+<a href="../me.html">Your Arcade</a>
+<a href="../stats.html">Statistics</a>
 </nav>
 <div class="nav-actions">
+<button class="search-trigger" type="button" aria-label="Search games" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><span class="st-label">Search games</span><kbd>/</kbd></button>
 <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch to light theme">
 <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 13.5A8 8 0 1 1 10.5 4 6.5 6.5 0 0 0 20 13.5Z"/></svg>
 <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4 19 19M19 5l-1.6 1.6M6.6 17.4 5 19"/></svg>
@@ -56,27 +64,39 @@
 </div>
 </div>
 </header>
-<main id="main" class="wrap game-page" data-game="memory">
-<div class="game-head">
-<a class="back-link" href="../index.html">← Arcade</a>
-<div class="game-title"><h1>Memory Match</h1><span class="tag amber">Puzzle</span></div>
-<div class="game-actions">
-<button class="fav-btn" type="button" data-fav="memory" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button>
-<button class="hud-btn" type="button" data-fullscreen aria-label="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg><span class="fs-label">Fullscreen</span></button>
+<main id="main" class="wrap game-page gp" data-game="memory" style="--game-accent:#7c5cff;--game-accent-2:#ffb347">
+<!-- gp:head -->
+<nav class="gp-crumbs" aria-label="Breadcrumb"><ol>
+<li><a href="../index.html">Home</a></li>
+<li><a href="../index.html#explore">Explore games</a></li>
+<li><span aria-current="page">Memory Match</span></li>
+</ol></nav>
+<div class="game-head gp-head">
+<div class="gp-head-main">
+<div class="game-title"><h1>Memory Match</h1></div>
+<p class="gp-desc">Flip the cards and find all 8 pairs in as few moves as you can.</p>
+<ul class="gp-meta" aria-label="Game details"><li class="gp-cat">Brain</li><li class="gp-cat">Puzzle</li><li class="gp-cat">Classic</li><li class="gp-best is-empty" data-best-key="tinyarcade_memory_best"><span>Best (fewest moves)</span> <b>—</b></li></ul>
 </div>
+<div class="game-actions"><button class="fav-btn" type="button" data-fav="memory" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button></div>
 </div>
-<div class="hud">
+<!-- /gp:head -->
+<div class="gp-arena gp-arena--narrow">
+<div class="hud gp-hud">
+<div class="gp-stats">
 <span class="stat">Moves<b id="moves">0</b></span>
 <span class="stat">Time<b id="time">0:00</b></span>
 <span class="stat">Best (moves)<b id="best">—</b></span>
-<span class="spacer"></span>
+</div>
+<div class="gp-controls" role="group" aria-label="Game controls">
 <button class="hud-btn" id="muteBtn" type="button" aria-pressed="false">🔊 Sound on</button>
 <button class="hud-btn" id="pauseBtn" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>Pause</button>
+<button class="hud-btn gp-fs" type="button" data-fullscreen aria-label="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg><span class="fs-label">Fullscreen</span></button>
+</div>
 </div>
 <div class="stage narrow" id="stage" tabindex="0" aria-label="Memory Match game area">
 <button class="fs-exit" type="button" data-fs-exit aria-label="Exit fullscreen">✕ Exit</button>
 <div id="board"></div>
-<div class="overlay" id="overlay">
+<div class="overlay gp-ov-start" id="overlay">
 <div class="overlay-card">
 <h2>Memory Match</h2>
 <p>Tap two cards to flip them. Match all 8 pairs. Your timer starts on the first flip.</p>
@@ -84,7 +104,7 @@
 <p class="keys-hint">Fewer moves means a better score.</p>
 </div>
 </div>
-<div class="overlay hidden" id="pauseOverlay">
+<div class="overlay hidden gp-ov-pause" id="pauseOverlay">
 <div class="overlay-card">
 <h2>Paused</h2>
 <p>The cards are hidden and the timer is stopped. No peeking.</p>
@@ -94,7 +114,7 @@
 </div>
 </div>
 </div>
-<div class="overlay hidden" id="gameover">
+<div class="overlay hidden gp-ov-over" id="gameover">
 <div class="overlay-card">
 <h2>You matched them all! 🎉</h2>
 <div class="ov-stats"><span>Moves<b id="finalMoves">0</b></span><span>Time<b id="finalTime">0:00</b></span><span>Your Best<b id="finalBest">—</b></span><span>All-Time Best<b id="finalGlobalBest">—</b></span></div>
@@ -105,7 +125,8 @@
 </div>
 </div>
 </div>
-<details class="panel">
+</div><!-- /gp-arena -->
+<details class="panel gp-how" open>
 <summary>How to play</summary>
 <div class="panel-body">
 <p>Sixteen cards, eight pairs. Remember where everything is and clear the board.</p>
@@ -117,45 +138,74 @@
 </ul>
 </div>
 </details>
-<section class="panel" aria-label="More games on Tiny Arcade">
-<div class="panel-body" style="padding-top:16px">
-<p>Memory Match is one of 24 free games on Tiny Arcade. For fast arcade action, try <a href="fruit-slice.html">Fruit Slice</a> or <a href="breaker.html">Brick Breaker</a>. For a slower classic, try <a href="snake.html">Snake</a>, or explore <a href="../extra/">10 more games</a> in the Extra arcade.</p>
-</div>
+<!-- gp:related -->
+<section class="gp-related" aria-labelledby="gpRelatedTitle" data-reveal>
+<div class="gp-related-head"><h2 id="gpRelatedTitle">More games like this</h2><a class="gp-back" href="../index.html#explore"><span aria-hidden="true">←</span> Back to the arcade</a></div>
+<ul class="gp-related-grid">
+<li><a class="gp-rel" href="sum-grid.html"><span class="gp-rel-art"><img src="../img/thumb/sum-grid.jpg" alt="" width="320" height="168" loading="lazy" decoding="async"></span><span class="gp-rel-body"><span class="gp-rel-name">Sum Surge</span><span class="gp-rel-cat">Brain</span></span></a></li>
+<li><a class="gp-rel" href="../extra/memory.html"><span class="gp-rel-art"><img src="../img/thumb/extra-memory.jpg" alt="" width="320" height="168" loading="lazy" decoding="async"></span><span class="gp-rel-body"><span class="gp-rel-name">Memory Pulse</span><span class="gp-rel-cat">Brain</span></span></a></li>
+<li><a class="gp-rel" href="../extra/echo.html"><span class="gp-rel-art"><img src="../img/thumb/extra-echo.jpg" alt="" width="320" height="168" loading="lazy" decoding="async"></span><span class="gp-rel-body"><span class="gp-rel-name">Echo Hunt</span><span class="gp-rel-cat">Brain</span></span></a></li>
+<li><a class="gp-rel" href="../extra/color.html"><span class="gp-rel-art"><img src="../img/thumb/extra-color.jpg" alt="" width="320" height="168" loading="lazy" decoding="async"></span><span class="gp-rel-body"><span class="gp-rel-name">Color Rule</span><span class="gp-rel-cat">Brain</span></span></a></li>
+</ul>
 </section>
+<!-- /gp:related -->
+<!-- gp:script -->
+<script>(function(){var P=window.TAGamePage={};
+P.paintBest=function(){var els=document.querySelectorAll('[data-best-key]');for(var i=0;i<els.length;i++){var el=els[i],v=0;try{v=parseFloat(localStorage.getItem(el.getAttribute('data-best-key')))||0;}catch(e){}var b=el.querySelector('b');if(b)b.textContent=v>0?String(v):'\u2014';el.classList.toggle('is-empty',!(v>0));}};
+P.over=function(ov,isBest){if(!ov)return;ov.classList.toggle('is-best',!!isBest);var b=ov.querySelector('.ov-stats b:not(.gp-count)'),M=window.TAMotion,t=b?b.textContent.trim():'',box=b&&b.parentNode,c=box&&box.querySelector('.gp-count');
+if(b&&M&&M.countTo&&!M.reduced()&&/^\d+$/.test(t)&&+t>0){if(!c){c=document.createElement('b');c.className='gp-count';c.setAttribute('aria-hidden','true');box.insertBefore(c,b);}box.classList.add('gp-has-count');c.textContent='0';M.countTo(c,+t,Math.min(1100,420+(+t)*4));}
+else if(c){box.classList.remove('gp-has-count');c.parentNode.removeChild(c);}P.paintBest();};
+P.paintBest();})();</script>
+<!-- /gp:script -->
 </main>
 <footer class="site">
 <div class="footer-grid">
 <div class="footer-brand">
 <a class="brand" href="../index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l8-4.5Z" fill="#fff"/></svg></span>Tiny <em>Arcade</em></a>
-<p>Free mini games in your browser. No downloads, no sign-up — just play.</p>
+<p>24 original mini games that play in your browser. No downloads, no sign-up, free to play.</p>
 <div class="share-row"><span style="color:var(--muted);font-size:.85rem;font-weight:600">Share:</span><a data-share="whatsapp" href="#" target="_blank" rel="noopener">WhatsApp</a><a data-share="telegram" href="#" target="_blank" rel="noopener">Telegram</a><a data-share="facebook" href="#" target="_blank" rel="noopener">Facebook</a></div>
 </div>
 <div class="footer-col">
 <h4>Games</h4>
 <ul>
-<li><a href="fruit-slice.html">Fruit Slice</a></li>
-<li><a href="snake.html">Snake</a></li>
-<li><a href="breaker.html">Brick Breaker</a></li>
-<li><a href="memory.html">Memory Match</a></li>
+<li><a href="../games/nova-rush.html">Nova Rush</a></li>
+<li><a href="../games/fruit-slice.html">Fruit Slice</a></li>
+<li><a href="../games/snake.html">Snake</a></li>
+<li><a href="../games/beat-lanes.html">Beat Lanes</a></li>
+<li><a href="../extra/stack.html">Stack Snap</a></li>
+<li><a href="../index.html#explore">All 24 games</a></li>
+</ul>
+</div>
+<div class="footer-col">
+<h4>Play</h4>
+<ul>
+<li><a href="../index.html#challenge">Daily Challenge</a></li>
+<li><a href="../me.html">Your Arcade</a></li>
+<li><a href="../stats.html">Statistics</a></li>
+<li><a href="../extra/index.html">More games</a></li>
 </ul>
 </div>
 <div class="footer-col">
 <h4>Site</h4>
 <ul>
 <li><a href="../about.html">About</a></li>
+<li><a href="../contact.html">Contact</a></li>
 <li><a href="../privacy.html">Privacy Policy</a></li>
 <li><a href="../terms.html">Terms</a></li>
-<li><a href="../contact.html">Contact</a></li>
 </ul>
 </div>
 </div>
 <div class="footer-bottom">
 <span>© 2026 Tiny Arcade. All games are original and free to play.</span>
-<span>Made for players, in the browser.</span>
+<button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false">Motion: full</button>
 </div>
+<span class="footer-signature" aria-hidden="true">TINY ARCADE</span>
 </footer>
-<script src="../js/arcade.js?v=20261212-5"></script>
-<script src="../js/kit.js?v=20261212-5"></script>
-<script src="../js/memory.js?v=20261212-5"></script>
+<script src="../js/arcade.js?v=20261212-6"></script>
+<script src="../js/kit.js?v=20261212-6"></script>
+<script src="../js/memory.js?v=20261212-6"></script>
+<script src="../js/games-data.js?v=20261212-6" defer></script>
+<script src="../js/motion.js?v=20261212-6" defer></script>
+<script src="../js/achievements.js?v=20261212-6" defer></script>
 </body>
 </html>

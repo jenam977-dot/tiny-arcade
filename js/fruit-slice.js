@@ -170,6 +170,7 @@
     running = false;
     paused = false;
     pauseOverlay.classList.add('hidden');
+    var newBest = score > best; /* for the game-over card's glow only */
     if (score > best) { best = score; try { localStorage.setItem('tinyarcade_fruit_best', String(best)); } catch (e) {} }
     bestEl.textContent = best;
     finalScore.textContent = score;
@@ -184,6 +185,7 @@
       });
     }
     gameoverEl.classList.remove('hidden');
+    if (window.TAGamePage) try { window.TAGamePage.over(gameoverEl, newBest); } catch (e) {}
   }
 
   function start() {

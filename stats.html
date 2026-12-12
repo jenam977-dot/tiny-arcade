@@ -18,29 +18,10 @@
 <meta name="twitter:description" content="How many people are playing on Tiny Arcade: total visits, visits today, and the most visited pages.">
 <meta name="twitter:image" content="https://arcade.manasonroads.cv/img/share/home.png">
 <script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<link rel="stylesheet" href="styles.css?v=20261212-5">
+<link rel="stylesheet" href="styles.css?v=20261212-6">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3175371468463396"
        crossorigin="anonymous"></script>
-<style>
-.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:18px 0 26px}
-.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow-sm)}
-.stat-card .num{font-size:2.2rem;font-weight:800;line-height:1.1;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.stat-card .lbl{color:var(--muted);font-size:.92rem;margin-top:4px}
-.bar-row{display:grid;grid-template-columns:92px 1fr 44px;align-items:center;gap:10px;margin:7px 0;font-size:.92rem}
-.bar-track{background:var(--surface-2);border-radius:999px;height:14px;overflow:hidden}
-.bar-fill{height:100%;background:var(--grad);border-radius:999px;min-width:2px}
-.bar-row .day{color:var(--ink-soft)}
-.bar-row .cnt{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
-.stats-table{width:100%;border-collapse:collapse;margin:8px 0 4px}
-.stats-table th,.stats-table td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--border);font-size:.95rem}
-.stats-table th{color:var(--muted);font-weight:600}
-.stats-table td:last-child,.stats-table th:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.stats-note{color:var(--muted);font-size:.9rem}
-.stats-error{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;color:var(--muted)}
-.stats-error{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
-.stats-error[hidden],.stats-retry[hidden]{display:none}
-.stats-error.is-error{color:var(--ink-soft);border-color:rgba(251,77,109,.45)}
-</style>
+<link rel="stylesheet" href="css/dash.css?v=20261212-6">
 <!-- ta-head -->
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#070812">
@@ -51,19 +32,21 @@
 <!-- /ta-head -->
 </head>
 <body>
+<div class="ambient" aria-hidden="true"><div class="grid-lines"></div><div class="noise"></div></div>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="nav">
 <div class="nav-inner">
 <a class="brand" href="index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l8-4.5Z" fill="#fff"/></svg></span>Tiny <em>Arcade</em></a>
 <nav class="nav-links" id="navLinks" aria-label="Main">
 <a href="index.html">Home</a>
-<a href="index.html#games">All Games</a>
-<a href="me.html">Your arcade</a>
-<a href="about.html">About</a>
-<a href="contact.html">Contact</a>
+<a href="index.html#explore">Explore Games</a>
+<a href="index.html#challenge">Daily Challenge</a>
+<a href="me.html">Your Arcade</a>
+<a href="stats.html" aria-current="page">Statistics</a>
 </nav>
 <div class="nav-actions">
-<button class="icon-btn" id="themeBtn" type="button" aria-label="Switch theme">
+<button class="search-trigger" type="button" aria-label="Search games" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><span class="st-label">Search games</span><kbd>/</kbd></button>
+<button class="icon-btn" id="themeBtn" type="button" aria-label="Switch to light theme">
 <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 13.5A8 8 0 1 1 10.5 4 6.5 6.5 0 0 0 20 13.5Z"/></svg>
 <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4 19 19M19 5l-1.6 1.6M6.6 17.4 5 19"/></svg>
 </button>
@@ -73,60 +56,103 @@
 </div>
 </div>
 </header>
-<main id="main" class="wrap">
-<article class="page-article">
-<h1>Site Stats</h1>
-<p>How many people are visiting Tiny Arcade. These are anonymous page-visit counts from our own server — one count per page load, no cookies, no personal data, no tracking of who you are.</p>
-<div id="statsLoading" class="stats-error" role="status" aria-live="polite"><span id="statsLoadingText">Loading stats…</span> <button class="btn btn-ghost btn-sm stats-retry" id="statsRetry" type="button" hidden>↻ Try again</button></div>
-<div id="statsBody" hidden>
-<div class="stats-grid">
-<div class="stat-card"><div class="num" id="statTotal">–</div><div class="lbl">Total visits (all time)</div></div>
-<div class="stat-card"><div class="num" id="statToday">–</div><div class="lbl">Visits today</div></div>
-<div class="stat-card"><div class="num" id="statBest">–</div><div class="lbl">Best day</div></div>
+<main id="main" class="wrap dash dash-stats-page">
+<section class="dash-hero" aria-labelledby="statsTitle">
+<div class="dash-hero-head">
+<p class="eyebrow">Statistics</p>
+<h1 id="statsTitle">Site stats</h1>
+<p class="dash-lead">How many people are visiting Tiny Arcade. These are anonymous page-visit counts from our own server — one count per page load, no cookies, no personal data, no tracking of who you are.</p>
 </div>
-<h2>Visits per day</h2>
-<div id="statsBars"></div>
-<h2>Most visited pages</h2>
-<table class="stats-table">
-<thead><tr><th>Page</th><th>Visits</th></tr></thead>
+</section>
+
+<div id="statsLoading" class="stats-state" role="status" aria-live="polite">
+<span class="stats-state-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19h16M7 16V10M12 16V5M17 16v-4"/></svg></span>
+<span id="statsLoadingText">Loading stats…</span>
+<button class="btn btn-ghost btn-sm dash-btn stats-retry" id="statsRetry" type="button" hidden>↻ Try again</button>
+</div>
+
+<div class="stats-skeleton" id="statsSkeleton" aria-hidden="true">
+<div class="dash-stats sk-row"><div class="dash-stat sk"></div><div class="dash-stat sk"></div><div class="dash-stat sk"></div></div>
+<div class="sk sk-chart"></div>
+</div>
+
+<div id="statsBody" hidden>
+<ul class="dash-stats stats-cards" aria-label="Visit totals">
+<li class="dash-stat"><div class="num" id="statTotal">–</div><div class="lbl">Total visits (all time)</div></li>
+<li class="dash-stat"><div class="num" id="statToday">–</div><div class="lbl">Visits today</div></li>
+<li class="dash-stat"><div class="num" id="statBest">–</div><div class="lbl">Best day <span id="statBestDay"></span></div></li>
+</ul>
+
+<section class="dash-section" aria-labelledby="statsChartTitle">
+<div class="dash-section-head"><div><p class="eyebrow">Activity</p><h2 id="statsChartTitle">Visits per day</h2><p class="dash-note" id="statsRange"></p></div></div>
+<div class="stats-chart" id="statsChart"></div>
+<table class="dash-sr" id="statsDayTable">
+<caption>Visits per day</caption>
+<thead><tr><th scope="col">Day</th><th scope="col">Visits</th></tr></thead>
+<tbody id="statsDays"></tbody>
+</table>
+</section>
+
+<section class="dash-section" id="statsGamesBox" aria-labelledby="statsGamesTitle">
+<div class="dash-section-head"><div><p class="eyebrow">Popular</p><h2 id="statsGamesTitle">Most played games</h2><p class="dash-note">Visits to each game’s page.</p></div></div>
+<ol class="best-list stats-games" id="statsGames"></ol>
+<p class="dash-empty" id="statsGamesEmpty" hidden>No game visits recorded yet.</p>
+</section>
+
+<section class="dash-section" aria-labelledby="statsPagesTitle">
+<div class="dash-section-head"><div><p class="eyebrow">All pages</p><h2 id="statsPagesTitle">Most visited pages</h2></div></div>
+<div class="dash-table-wrap">
+<table class="dash-table">
+<thead><tr><th scope="col">Page</th><th scope="col" class="n">Visits</th></tr></thead>
 <tbody id="statsPages"></tbody>
 </table>
-<p class="stats-note" id="statsUpdated"></p>
 </div>
-</article>
+<p class="dash-note" id="statsUpdated"></p>
+</section>
+</div>
 </main>
 <footer class="site">
 <div class="footer-grid">
 <div class="footer-brand">
 <a class="brand" href="index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l8-4.5Z" fill="#fff"/></svg></span>Tiny <em>Arcade</em></a>
-<p>Free mini games in your browser. No downloads, no sign-up — just play.</p>
+<p>24 original mini games that play in your browser. No downloads, no sign-up, free to play.</p>
 <div class="share-row"><span style="color:var(--muted);font-size:.85rem;font-weight:600">Share:</span><a data-share="whatsapp" href="#" target="_blank" rel="noopener">WhatsApp</a><a data-share="telegram" href="#" target="_blank" rel="noopener">Telegram</a><a data-share="facebook" href="#" target="_blank" rel="noopener">Facebook</a></div>
 </div>
 <div class="footer-col">
 <h4>Games</h4>
 <ul>
+<li><a href="games/nova-rush.html">Nova Rush</a></li>
 <li><a href="games/fruit-slice.html">Fruit Slice</a></li>
 <li><a href="games/snake.html">Snake</a></li>
-<li><a href="games/breaker.html">Brick Breaker</a></li>
-<li><a href="games/memory.html">Memory Match</a></li>
+<li><a href="games/beat-lanes.html">Beat Lanes</a></li>
+<li><a href="extra/stack.html">Stack Snap</a></li>
+<li><a href="index.html#explore">All 24 games</a></li>
+</ul>
+</div>
+<div class="footer-col">
+<h4>Play</h4>
+<ul>
+<li><a href="index.html#challenge">Daily Challenge</a></li>
+<li><a href="me.html">Your Arcade</a></li>
+<li><a href="stats.html">Statistics</a></li>
+<li><a href="extra/index.html">More games</a></li>
 </ul>
 </div>
 <div class="footer-col">
 <h4>Site</h4>
 <ul>
 <li><a href="about.html">About</a></li>
+<li><a href="contact.html">Contact</a></li>
 <li><a href="privacy.html">Privacy Policy</a></li>
 <li><a href="terms.html">Terms</a></li>
-<li><a href="contact.html">Contact</a></li>
-<li><a href="me.html">Your arcade</a></li>
-<li><a href="stats.html" aria-current="page">Site Stats</a></li>
 </ul>
 </div>
 </div>
 <div class="footer-bottom">
 <span>© 2026 Tiny Arcade. All games are original and free to play.</span>
-<span>Made for players, in the browser.</span>
+<button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false">Motion: full</button>
 </div>
+<span class="footer-signature" aria-hidden="true">TINY ARCADE</span>
 </footer>
 <script>
 (function () {
@@ -183,23 +209,43 @@
     '/terms.html': 'Terms',
     '/contact.html': 'Contact'
   };
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var API = 'https://llm.manasonroads.cv/arcade/v1/visits';
   var TIMEOUT_MS = 8000;
+  var CHART_DAYS = 30;
+  var SVG_NS = 'http://www.w3.org/2000/svg';
   var loading = document.getElementById('statsLoading');
   var loadingText = document.getElementById('statsLoadingText');
   var retryBtn = document.getElementById('statsRetry');
+  var skeleton = document.getElementById('statsSkeleton');
   var body = document.getElementById('statsBody');
-  var attempt = 0;
-  function fmt(n) { return (typeof n === 'number' && isFinite(n) ? n : 0).toLocaleString('en-IN'); }
+  var attempt = 0, lastData = null;
+
+  function fmt(n) { return Math.round(typeof n === 'number' && isFinite(n) ? n : 0).toLocaleString('en-US'); }
+  function $(id) { return document.getElementById(id); }
+  function reduced() {
+    if (window.TAMotion && window.TAMotion.reduced) return !!window.TAMotion.reduced();
+    try { if (localStorage.getItem('tinyarcade_motion') === 'reduced') return true; } catch (e) {}
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  /* "2026-12-11" -> "11 Dec" (UTC day, no time-zone shift) */
+  function dayLabel(s, withYear) {
+    var p = String(s).split('-');
+    if (p.length !== 3) return String(s);
+    return (+p[2]) + ' ' + (MONTHS[+p[1] - 1] || p[1]) + (withYear ? ' ' + p[0] : '');
+  }
+
   function showLoading() {
     loading.hidden = false;
     loading.classList.remove('is-error');
     loadingText.textContent = 'Loading stats…';
     retryBtn.hidden = true;
+    skeleton.hidden = false;
   }
   function fail(timedOut) {
     loading.hidden = false;
     body.hidden = true;
+    skeleton.hidden = true;
     loading.classList.add('is-error');
     loadingText.textContent = timedOut
       ? 'The stats server is taking too long to answer. Please try again in a moment.'
@@ -224,51 +270,166 @@
               function (e) { if (done) return; done = true; clearTimeout(timer); reject(e); });
     });
   }
+
+  /* number that counts up (js/motion.js) — the final value is written first */
+  function count(id, n) {
+    var e = $(id);
+    e.setAttribute('data-count', String(n));
+    e.textContent = fmt(n);
+    if (window.TAMotion && window.TAMotion.countTo && !reduced()) window.TAMotion.countTo(e, n, 900);
+  }
+  function svg(tag, attrs, text) {
+    var e = document.createElementNS(SVG_NS, tag);
+    for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function niceMax(v) {
+    if (v <= 4) return 4;
+    var p = Math.pow(10, Math.floor(Math.log(v) / Math.LN10)), m = v / p;
+    var n = m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10;
+    return n * p;
+  }
+
+  /* ---------- daily chart: inline SVG + a hidden table of the same numbers ---------- */
+  function drawChart(byDay, animate) {
+    var box = $('statsChart'), tbody = $('statsDays');
+    box.innerHTML = ''; tbody.innerHTML = '';
+    var days = Object.keys(byDay).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k); }).sort().slice(-CHART_DAYS);
+    days.forEach(function (day) {
+      var tr = document.createElement('tr');
+      var th = document.createElement('th'); th.scope = 'row'; th.textContent = dayLabel(day, true);
+      var td = document.createElement('td'); td.textContent = fmt(byDay[day]);
+      tr.appendChild(th); tr.appendChild(td); tbody.appendChild(tr);
+    });
+    if (!days.length) {
+      $('statsRange').textContent = '';
+      var p = document.createElement('p'); p.className = 'dash-empty'; p.textContent = 'No visits recorded yet.';
+      box.appendChild(p);
+      return;
+    }
+    $('statsRange').textContent = days.length === 1 ? dayLabel(days[0], true)
+      : dayLabel(days[0], true) + ' – ' + dayLabel(days[days.length - 1], true) + ' · ' + days.length + ' days on record · UTC';
+    var max = 0, peak = days[0], total = 0;
+    days.forEach(function (d) { var v = +byDay[d] || 0; total += v; if (v > max) { max = v; peak = d; } });
+    var top = niceMax(max);
+    var W = Math.max(260, Math.round(box.clientWidth || 640)), H = W < 480 ? 200 : 240;
+    var L = 44, R = 8, T = 14, Bm = 28, cw = W - L - R, chh = H - T - Bm;
+    var slot = cw / days.length, bw = Math.max(3, Math.min(36, slot * 0.68));
+    var root = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: String(H), role: 'img',
+      'aria-labelledby': 'statsChartT statsChartD', 'class': 'chart' + (animate && !reduced() ? ' grow' : ''), preserveAspectRatio: 'xMinYMin meet' });
+    root.appendChild(svg('title', { id: 'statsChartT' }, 'Visits per day'));
+    root.appendChild(svg('desc', { id: 'statsChartD' }, 'Bar chart of visits per day, ' + dayLabel(days[0], true) + ' to ' + dayLabel(days[days.length - 1], true) +
+      ', ' + days.length + ' days, ' + fmt(total) + ' visits in total. Busiest day: ' + dayLabel(peak, true) + ' with ' + fmt(max) + ' visits. The same numbers are in the table after the chart.'));
+    var grid = svg('g', { 'class': 'grid', 'aria-hidden': 'true' });
+    for (var i = 0; i <= 4; i++) {
+      var val = top / 4 * i, y = T + chh - chh * (val / top);
+      grid.appendChild(svg('line', { x1: L, x2: W - R, y1: y.toFixed(1), y2: y.toFixed(1) }));
+      grid.appendChild(svg('text', { x: L - 8, y: (y + 4).toFixed(1), 'text-anchor': 'end', 'class': 'axis' }, fmt(val)));
+    }
+    root.appendChild(grid);
+    var bars = svg('g', { 'class': 'bars' });
+    var every = Math.max(1, Math.ceil(days.length / (W < 480 ? 4 : 7)));
+    days.forEach(function (d, k) {
+      var v = +byDay[d] || 0, h = top ? chh * (v / top) : 0;
+      if (v > 0) h = Math.max(2, h);
+      var x = L + slot * k + (slot - bw) / 2, y = T + chh - h;
+      var r = svg('rect', { x: x.toFixed(1), y: y.toFixed(1), width: bw.toFixed(1), height: h.toFixed(1), rx: Math.min(4, bw / 3).toFixed(1),
+        'class': 'bar' + (d === peak ? ' is-peak' : ''), style: '--i:' + k });
+      r.appendChild(svg('title', {}, dayLabel(d, true) + ': ' + fmt(v) + (v === 1 ? ' visit' : ' visits')));
+      bars.appendChild(r);
+      if (d === peak) bars.appendChild(svg('text', { x: (x + bw / 2).toFixed(1), y: Math.max(11, y - 5).toFixed(1), 'text-anchor': 'middle', 'class': 'peak-label', 'aria-hidden': 'true' }, fmt(v)));
+      if (k % every === 0 || k === days.length - 1) {
+        if (k !== days.length - 1 && days.length - 1 - k < every * 0.6) return; // keep the last label clear
+        bars.appendChild(svg('text', { x: (L + slot * k + slot / 2).toFixed(1), y: H - 8, 'text-anchor': 'middle', 'class': 'axis', 'aria-hidden': 'true' }, dayLabel(d)));
+      }
+    });
+    root.appendChild(bars);
+    root.appendChild(svg('line', { x1: L, x2: W - R, y1: T + chh, y2: T + chh, 'class': 'baseline', 'aria-hidden': 'true' }));
+    box.appendChild(root);
+  }
+
+  /* ---------- games, from the visits each game page got ---------- */
+  function gameOf(path) {
+    var m = /^\/(games|extra)\/([a-z0-9-]+?)(?:\.html)?$/.exec(path || '');
+    if (!m || m[2] === 'index') return null;
+    var slug = m[1] === 'extra' ? 'extra-' + m[2] : m[2];
+    var g = (window.TA_GAMES || []).filter(function (x) { return x.slug === slug; })[0];
+    var file = '/' + m[1] + '/' + m[2] + '.html';
+    if (!g && !PAGE_NAMES[file]) return null;
+    return { slug: slug, title: g ? g.title : PAGE_NAMES[file], href: m[1] + '/' + m[2] + '.html' };
+  }
+  function drawGames(byPage) {
+    var agg = {}, list = [];
+    Object.keys(byPage).forEach(function (p) {
+      var g = gameOf(p), v = +byPage[p] || 0;
+      if (!g || v <= 0) return;
+      if (!agg[g.slug]) { agg[g.slug] = { g: g, v: 0 }; list.push(agg[g.slug]); }
+      agg[g.slug].v += v;
+    });
+    list.sort(function (a, b) { return b.v - a.v || a.g.title.localeCompare(b.g.title); });
+    list = list.slice(0, 8);
+    var ol = $('statsGames'); ol.innerHTML = '';
+    var max = list.length ? list[0].v : 1;
+    list.forEach(function (it, i) {
+      var li = document.createElement('li'); li.className = 'best-row'; li.style.setProperty('--i', String(i));
+      li.setAttribute('data-slug', it.g.slug);
+      var a = document.createElement('a'); a.className = 'best-link'; a.href = it.g.href;
+      var img = document.createElement('img'); img.className = 'thumb'; img.alt = ''; img.width = 320; img.height = 168;
+      img.loading = 'lazy'; img.decoding = 'async'; img.src = 'img/thumb/' + it.g.slug + '.jpg';
+      var nm = document.createElement('span'); nm.className = 'best-name';
+      var t = document.createElement('span'); t.className = 'best-title'; t.textContent = (i + 1) + '. ' + it.g.title;
+      nm.appendChild(t); a.appendChild(img); a.appendChild(nm); li.appendChild(a);
+      var plays = document.createElement('div'); plays.className = 'best-plays';
+      var bar = svg('svg', { 'class': 'plays-bar', viewBox: '0 0 100 8', preserveAspectRatio: 'none', 'aria-hidden': 'true', focusable: 'false' });
+      bar.appendChild(svg('rect', { 'class': 'track', width: 100, height: 8 }));
+      bar.appendChild(svg('rect', { 'class': 'fill', width: Math.max(3, Math.round(it.v / max * 100)), height: 8 }));
+      plays.appendChild(bar); li.appendChild(plays);
+      var sc = document.createElement('div'); sc.className = 'best-score';
+      var n = document.createElement('span'); n.className = 'n'; n.textContent = fmt(it.v);
+      var u = document.createElement('span'); u.className = 'u'; u.textContent = it.v === 1 ? 'visit' : 'visits';
+      sc.appendChild(n); sc.appendChild(u); li.appendChild(sc);
+      ol.appendChild(li);
+    });
+    ol.hidden = !list.length;
+    $('statsGamesEmpty').hidden = !!list.length;
+  }
+
   function render(d) {
     if (!d || typeof d.total !== 'number' || !d.byDay || !d.byPage) throw new Error('bad data');
-    document.getElementById('statTotal').textContent = fmt(d.total);
-    document.getElementById('statToday').textContent = fmt(d.today);
+    lastData = d;
     var days = Object.keys(d.byDay).sort();
-    var best = 0, bestDay = '—';
+    var best = 0, bestDay = '';
     days.forEach(function (day) { if (d.byDay[day] > best) { best = d.byDay[day]; bestDay = day; } });
-    document.getElementById('statBest').textContent = best ? fmt(best) + ' (' + bestDay + ')' : '—';
-    // Last 7 days, oldest first.
-    var last7 = days.slice(-7);
-    var max = 1;
-    last7.forEach(function (day) { if (d.byDay[day] > max) max = d.byDay[day]; });
-    var bars = document.getElementById('statsBars');
-    bars.innerHTML = '';
-    last7.forEach(function (day) {
-      var row = document.createElement('div');
-      row.className = 'bar-row';
-      var pct = Math.max(2, Math.round(d.byDay[day] / max * 100));
-      row.innerHTML = '<span class="day"></span><div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div><span class="cnt"></span>';
-      row.querySelector('.day').textContent = day;
-      row.querySelector('.cnt').textContent = d.byDay[day];
-      bars.appendChild(row);
-    });
-    if (!last7.length) bars.innerHTML = '<p class="stats-note">No visits recorded yet.</p>';
     // Pages, most visited first.
     var pages = Object.keys(d.byPage).sort(function (a, b) { return d.byPage[b] - d.byPage[a]; });
-    var tbody = document.getElementById('statsPages');
+    var tbody = $('statsPages');
     tbody.innerHTML = '';
     pages.forEach(function (page) {
       var tr = document.createElement('tr');
-      var name = PAGE_NAMES[page] || page;
+      var name = PAGE_NAMES[page] || PAGE_NAMES[page + '.html'] || page;
       var td1 = document.createElement('td');
       var a = document.createElement('a');
       a.href = page === '/' ? 'index.html' : page.replace(/^\//, '');
       a.textContent = name;
       td1.appendChild(a);
       var td2 = document.createElement('td');
+      td2.className = 'n';
       td2.textContent = fmt(d.byPage[page]);
       tr.appendChild(td1);
       tr.appendChild(td2);
       tbody.appendChild(tr);
     });
-    document.getElementById('statsUpdated').textContent = 'Updated just now · Days are in UTC · Counts are page loads, not unique people.';
+    $('statsUpdated').textContent = 'Updated just now · Days are in UTC · Counts are page loads, not unique people.';
     loading.hidden = true;
+    skeleton.hidden = true;
     body.hidden = false;
+    count('statTotal', d.total);
+    count('statToday', typeof d.today === 'number' ? d.today : 0);
+    if (best) { count('statBest', best); $('statBestDay').textContent = '(' + dayLabel(bestDay, true) + ')'; }
+    else { $('statBest').textContent = '—'; $('statBestDay').textContent = ''; }
+    drawChart(d.byDay, true);
+    drawGames(d.byPage);
   }
   function load() {
     var mine = ++attempt;
@@ -278,8 +439,19 @@
       .catch(function (e) { if (mine === attempt) fail(!!(e && e.timeout)); });
   }
   retryBtn.addEventListener('click', load);
+  var rz = 0, lastW = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(rz);
+    rz = setTimeout(function () {
+      var w = $('statsChart').clientWidth;
+      if (lastData && !body.hidden && w && Math.abs(w - lastW) > 24) { lastW = w; drawChart(lastData.byDay, false); }
+    }, 160);
+  });
   load();
 })();
 </script>
+<script src="js/games-data.js?v=20261212-6" defer></script>
+<script src="js/motion.js?v=20261212-6" defer></script>
+<script src="js/achievements.js?v=20261212-6" defer></script>
 </body>
 </html>

@@ -22,7 +22,8 @@
 <meta name="twitter:description" content="About Tiny Arcade: a small collection of free mini games that run entirely in your browser. No downloads, no sign-up.">
 <meta name="twitter:image" content="https://arcade.manasonroads.cv/img/share/home.png">
 <script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<link rel="stylesheet" href="styles.css?v=20261212-5">
+<link rel="stylesheet" href="styles.css?v=20261212-6">
+<link rel="stylesheet" href="css/dash.css?v=20261212-6">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3175371468463396"
        crossorigin="anonymous"></script>
 <!-- ta-head -->
@@ -35,17 +36,20 @@
 <!-- /ta-head -->
 </head>
 <body>
+<div class="ambient" aria-hidden="true"><div class="grid-lines"></div><div class="noise"></div></div>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="nav">
 <div class="nav-inner">
 <a class="brand" href="index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l8-4.5Z" fill="#fff"/></svg></span>Tiny <em>Arcade</em></a>
 <nav class="nav-links" id="navLinks" aria-label="Main">
 <a href="index.html">Home</a>
-<a href="index.html#games">All Games</a>
-<a href="about.html" aria-current="page">About</a>
-<a href="contact.html">Contact</a>
+<a href="index.html#explore">Explore Games</a>
+<a href="index.html#challenge">Daily Challenge</a>
+<a href="me.html">Your Arcade</a>
+<a href="stats.html">Statistics</a>
 </nav>
 <div class="nav-actions">
+<button class="search-trigger" type="button" aria-label="Search games" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><span class="st-label">Search games</span><kbd>/</kbd></button>
 <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch to light theme">
 <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 13.5A8 8 0 1 1 10.5 4 6.5 6.5 0 0 0 20 13.5Z"/></svg>
 <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4 19 19M19 5l-1.6 1.6M6.6 17.4 5 19"/></svg>
@@ -56,51 +60,83 @@
 </div>
 </div>
 </header>
-<main id="main" class="wrap">
-<article class="page-article">
+<main id="main" class="wrap dash-prose">
+<article class="editorial">
+<header class="editorial-head">
+<p class="eyebrow">About</p>
 <h1>About Tiny Arcade</h1>
-<p>Tiny Arcade is a small collection of free mini games that run entirely in your web browser. There is nothing to download, nothing to install, and no account to create. Open a game, press Start, and play.</p>
-<h2>What you can play</h2>
-<p>The arcade opens with four games: <a href="games/fruit-slice.html">Fruit Slice</a>, a fast swipe-and-slice game; <a href="games/snake.html">Snake</a>, the timeless classic; <a href="games/breaker.html">Brick Breaker</a>, a paddle-and-ball arcade game; and <a href="games/memory.html">Memory Match</a>, a quick card-matching brain-teaser. Every game works on phones and computers, and your best scores are saved only on your own device. Ten more quick games, from timing challenges to mazes, are in the More Games section on the home page.</p>
-<h2>Who makes it</h2>
+<p class="editorial-lead">Tiny Arcade is a small collection of free mini games that run entirely in your web browser. There is nothing to download, nothing to install, and no account to create. Open a game, press Start, and play.</p>
+</header>
+<section aria-labelledby="aboutPlay">
+<h2 id="aboutPlay">What you can play</h2>
+<p>There are 24 original games in three groups. Every game works on phones and computers, and your best scores are saved only on your own device.</p>
+<ul class="feature-blocks">
+<li class="fblock"><span class="fblock-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z"/></svg></span><h3>10 new games</h3><p>Quick, replayable games such as <a href="games/nova-rush.html">Nova Rush</a>, <a href="games/beat-lanes.html">Beat Lanes</a> and <a href="games/sum-grid.html">Sum Surge</a>. Each one has a daily run, and one of them is the <a href="index.html#challenge">Daily Challenge</a> every day.</p></li>
+<li class="fblock"><span class="fblock-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="5"/><path d="M8 10.5v4M6 12.5h4"/><circle cx="15.5" cy="11.5" r="1" fill="currentColor"/><circle cx="17.5" cy="13.8" r="1" fill="currentColor"/></svg></span><h3>4 featured classics</h3><p><a href="games/fruit-slice.html">Fruit Slice</a>, a fast swipe-and-slice game; <a href="games/snake.html">Snake</a>, the timeless classic; <a href="games/breaker.html">Brick Breaker</a>, a paddle-and-ball arcade game; and <a href="games/memory.html">Memory Match</a>, a quick card-matching brain-teaser.</p></li>
+<li class="fblock"><span class="fblock-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg></span><h3>10 more quick games</h3><p>From timing challenges to mazes, in the <a href="extra/index.html">More Games</a> section.</p></li>
+</ul>
+<p><a href="me.html">Your arcade</a> shows your own best scores, day streak and badges, read only from this browser.</p>
+</section>
+<section aria-labelledby="aboutWho">
+<h2 id="aboutWho">Who makes it</h2>
 <p>Tiny Arcade is built and run by Manas Jena, an independent maker based in India. The games are original works written in plain HTML, CSS, and JavaScript. No game on this site copies another game's art, sound, or code.</p>
-<h2>What is coming</h2>
+</section>
+<section aria-labelledby="aboutNext">
+<h2 id="aboutNext">What is coming</h2>
 <p>New games are added regularly. If a game does not work on your device, or you have an idea for a game you would like to see here, please use the <a href="contact.html">contact page</a>.</p>
-<h2>How the site is funded</h2>
+</section>
+<section aria-labelledby="aboutFunding">
+<h2 id="aboutFunding">How the site is funded</h2>
 <p>Tiny Arcade is free to play. In the future, the site may show advertising. Any advertising will be clearly shown as advertising, and it will never ask you to install anything or enter personal details to keep playing.</p>
+</section>
 </article>
 </main>
 <footer class="site">
 <div class="footer-grid">
 <div class="footer-brand">
 <a class="brand" href="index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l8-4.5Z" fill="#fff"/></svg></span>Tiny <em>Arcade</em></a>
-<p>Free mini games in your browser. No downloads, no sign-up — just play.</p>
+<p>24 original mini games that play in your browser. No downloads, no sign-up, free to play.</p>
 <div class="share-row"><span style="color:var(--muted);font-size:.85rem;font-weight:600">Share:</span><a data-share="whatsapp" href="#" target="_blank" rel="noopener">WhatsApp</a><a data-share="telegram" href="#" target="_blank" rel="noopener">Telegram</a><a data-share="facebook" href="#" target="_blank" rel="noopener">Facebook</a></div>
 </div>
 <div class="footer-col">
 <h4>Games</h4>
 <ul>
+<li><a href="games/nova-rush.html">Nova Rush</a></li>
 <li><a href="games/fruit-slice.html">Fruit Slice</a></li>
 <li><a href="games/snake.html">Snake</a></li>
-<li><a href="games/breaker.html">Brick Breaker</a></li>
-<li><a href="games/memory.html">Memory Match</a></li>
+<li><a href="games/beat-lanes.html">Beat Lanes</a></li>
+<li><a href="extra/stack.html">Stack Snap</a></li>
+<li><a href="index.html#explore">All 24 games</a></li>
+</ul>
+</div>
+<div class="footer-col">
+<h4>Play</h4>
+<ul>
+<li><a href="index.html#challenge">Daily Challenge</a></li>
+<li><a href="me.html">Your Arcade</a></li>
+<li><a href="stats.html">Statistics</a></li>
+<li><a href="extra/index.html">More games</a></li>
 </ul>
 </div>
 <div class="footer-col">
 <h4>Site</h4>
 <ul>
 <li><a href="about.html">About</a></li>
+<li><a href="contact.html">Contact</a></li>
 <li><a href="privacy.html">Privacy Policy</a></li>
 <li><a href="terms.html">Terms</a></li>
-<li><a href="contact.html">Contact</a></li>
 </ul>
 </div>
 </div>
 <div class="footer-bottom">
 <span>© 2026 Tiny Arcade. All games are original and free to play.</span>
-<span>Made for players, in the browser.</span>
+<button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false">Motion: full</button>
 </div>
+<span class="footer-signature" aria-hidden="true">TINY ARCADE</span>
 </footer>
-<script src="js/arcade.js?v=20261212-5"></script>
+<script src="js/arcade.js?v=20261212-6"></script>
+<script src="js/games-data.js?v=20261212-6" defer></script>
+<script src="js/motion.js?v=20261212-6" defer></script>
+<script src="js/achievements.js?v=20261212-6" defer></script>
 </body>
 </html>

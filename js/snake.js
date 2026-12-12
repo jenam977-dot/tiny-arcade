@@ -141,6 +141,7 @@
     if (TA) TA.buzz(90);
     paused = false;
     pauseOverlay.classList.add('hidden');
+    var newBest = score > best; /* for the game-over card's glow only */
     if (score > best) {
       best = score;
       try { localStorage.setItem('tinyarcade_snake_best', String(best)); } catch (e) {}
@@ -158,6 +159,7 @@
       });
     }
     gameoverEl.classList.remove('hidden');
+    if (window.TAGamePage) try { window.TAGamePage.over(gameoverEl, newBest); } catch (e) {}
   }
 
   function rr(x, y, w, h, r) {

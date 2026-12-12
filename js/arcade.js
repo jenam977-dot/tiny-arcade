@@ -88,6 +88,13 @@
     if (!btn) return;
     e.preventDefault();
     toggleFav(btn.getAttribute('data-fav'));
+    /* a short pop on the star that was pressed (CSS keyframes, once) */
+    if (btn.classList && !document.documentElement.classList.contains('reduce-motion')) {
+      btn.classList.remove('pop');
+      void btn.offsetWidth;
+      btn.classList.add('pop');
+      setTimeout(function () { btn.classList.remove('pop'); }, 460);
+    }
   });
 
   /* Recently played — recorded on first interaction with a game stage */
@@ -185,84 +192,191 @@
     });
   }
 
-  /* Homepage: search + category filters */
+  /* ===================================================================
+     Homepage. Everything below runs only where its elements exist.
+     The explorer (#gameGrid) holds the one static set of all 24 cards;
+     the featured, new and more sections, the quick rail and the
+     recent / favourite lists are built from it, so they never drift.
+     =================================================================== */
   var grid = document.getElementById('gameGrid');
-  if (grid) {
-    var searchInput = document.getElementById('searchInput');
-    var countEl = document.getElementById('resultCount');
-    var noResults = document.getElementById('noResults');
-    var activeFilter = 'all';
-    var chips = document.querySelectorAll('[data-filter]');
-    var applyDiscovery = function () {
-      var q = searchInput ? searchInput.value.trim().toLowerCase() : '';
-      var cards = document.querySelectorAll('#gameGrid .card, #newGrid .card, #moreGrid .card');
-      var shown = 0;
-      for (var i = 0; i < cards.length; i++) {
-        var c = cards[i];
-        var cat = c.getAttribute('data-category');
-        var hay = (c.getAttribute('data-title') + ' ' + c.getAttribute('data-desc')).toLowerCase();
-        var ok = (activeFilter === 'all' || cat === activeFilter) && (!q || hay.indexOf(q) > -1);
-        c.classList.toggle('hidden', !ok);
-        if (ok) shown++;
-      }
-      if (countEl) countEl.textContent = 'Showing ' + shown + ' of ' + cards.length + ' games';
-      if (noResults) noResults.classList.toggle('hidden', shown > 0);
-    };
-    if (searchInput) searchInput.addEventListener('input', applyDiscovery);
-    for (var ci = 0; ci < chips.length; ci++) {
-      chips[ci].addEventListener('click', function () {
-        activeFilter = this.getAttribute('data-filter');
-        for (var j = 0; j < chips.length; j++) {
-          chips[j].setAttribute('aria-pressed', chips[j] === this ? 'true' : 'false');
-        }
-        applyDiscovery();
-      });
-    }
-    applyDiscovery();
+  var docEl = document.documentElement;
+  function reducedMotion() {
+    if (docEl.classList.contains('reduce-motion')) return true;
+    try { if (localStorage.getItem('tinyarcade_motion') === 'reduced') return true; } catch (e) {}
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function fmtNum(n) { return Math.round(n).toLocaleString('en-US'); }
+  function num(key) {
+    var v;
+    try { v = localStorage.getItem(key); } catch (e) { return 0; }
+    if (v == null) return 0;
+    var n;
+    try { n = JSON.parse(v); } catch (e) { n = parseFloat(v); }
+    return typeof n === 'number' && isFinite(n) && n > 0 ? n : 0;
+  }
+  function plays(slug) { return num('tinyarcade_plays_' + slug); }
+  /* Best-score keys as the games write them (same list as me.html). */
+  var ORIG_BEST = { 'fruit-slice': 'tinyarcade_fruit_best', snake: 'tinyarcade_snake_best', breaker: 'tinyarcade_breaker_best', memory: 'tinyarcade_memory_best' };
+  function bestText(slug) {
+    var key = ORIG_BEST[slug] || (slug.indexOf('extra-') === 0 ? 'tinyArcadeExtra.best.' + slug.slice(6) : 'tinyarcade_' + slug + '_best');
+    var n = num(key);
+    if (!n) return '';
+    return fmtNum(n) + (slug === 'memory' ? ' moves' : '');
+  }
+  /* Give copied markup its own ids so SVG gradients keep drawing and no id repeats. */
+  var uid = 0;
+  function reid(html) {
+    uid++;
+    var p = 'c' + uid + '-';
+    return html.replace(/\bid="([^"]+)"/g, 'id="' + p + '$1"')
+      .replace(/url\(#([^)]+)\)/g, 'url(#' + p + '$1)')
+      .replace(/(xlink:)?href="#([^"]+)"/g, function (m, x, id) { return (x || '') + 'href="#' + p + id + '"'; });
+  }
+  function fromHTML(html) {
+    var t = document.createElement('div');
+    t.innerHTML = html;
+    return t.firstElementChild;
+  }
+  function artHTML(card) {
+    var art = card && card.querySelector('.card-art svg');
+    if (!art) return '';
+    return reid(art.outerHTML).replace(/ role="img"/, '').replace(/ aria-label="[^"]*"/, ' aria-hidden="true" focusable="false"');
   }
 
-  /* Recently played + favourites sections (cloned from the main grid) */
-  function cloneCard(slug) {
-    if (!grid) return null;
-    var src = document.querySelector('#gameGrid .card[data-slug="' + slug + '"], #newGrid .card[data-slug="' + slug + '"], #moreGrid .card[data-slug="' + slug + '"]');
-    if (!src) return null;
-    var clone = src.cloneNode(true);
-    clone.classList.remove('hidden');
-    return clone;
+  var allCards = grid ? Array.prototype.slice.call(grid.querySelectorAll('.card[data-slug]')) : [];
+  var bySlug = {};
+  allCards.forEach(function (c) { bySlug[c.getAttribute('data-slug')] = c; });
+  function playHref(slug) {
+    var c = bySlug[slug];
+    var a = c && c.querySelector('.card-foot a[href], h3 a[href]');
+    return a ? a.getAttribute('href') : null;
   }
-  function renderSection(containerId, emptyId, slugs) {
+
+  /* Best score on every card that has one */
+  allCards.forEach(function (c) {
+    var t = bestText(c.getAttribute('data-slug'));
+    if (!t) return;
+    var foot = c.querySelector('.card-foot');
+    var b = document.createElement('span');
+    b.className = 'card-best';
+    b.innerHTML = 'Best <b></b>';
+    b.querySelector('b').textContent = t;
+    if (foot) foot.parentNode.insertBefore(b, foot);
+  });
+
+  /* Sections built from the explorer cards */
+  function cloneCard(slug, extraClass) {
+    var src = bySlug[slug];
+    if (!src) return null;
+    var el = fromHTML(reid(src.outerHTML));
+    el.classList.remove('hidden');
+    el.removeAttribute('style');
+    if (extraClass) el.classList.add(extraClass);
+    return el;
+  }
+  function fill(id, slugs, cls) {
+    var box = document.getElementById(id);
+    if (!box) return;
+    slugs.forEach(function (s, i) {
+      var el = cloneCard(s, typeof cls === 'function' ? cls(i) : cls);
+      if (el) box.appendChild(el);
+    });
+  }
+  function group(name) {
+    return allCards.filter(function (c) { return c.getAttribute('data-group') === name; })
+      .map(function (c) { return c.getAttribute('data-slug'); });
+  }
+  if (grid) {
+    fill('featGrid', group('classic'), function (i) { return i === 0 ? 'card-hero' : 'card-row'; });
+    var news = group('new');
+    fill('flagshipSlot', news.slice(0, 1), 'card-feature');
+    fill('newGrid', news.slice(1));
+    fill('moreGrid', group('more'), 'card-compact');
+  }
+
+  /* Recently played + favourites: compact rows with art, best and Play */
+  function miniItem(slug, withRemove) {
+    var c = bySlug[slug], href = playHref(slug);
+    if (!c || !href) return null;
+    var title = c.getAttribute('data-title') || slug;
+    var row = document.createElement('div');
+    row.className = 'mini-item';
+    row.setAttribute('role', 'listitem');
+    row.setAttribute('data-slug', slug);
+    var art = document.createElement('a');
+    art.className = 'mini-art';
+    art.href = href;
+    art.tabIndex = -1;
+    art.setAttribute('aria-hidden', 'true');
+    art.innerHTML = artHTML(c);
+    var body = document.createElement('div');
+    body.className = 'mini-body';
+    var h = document.createElement('h3');
+    var hl = document.createElement('a');
+    hl.href = href; hl.textContent = title;
+    h.appendChild(hl);
+    body.appendChild(h);
+    var meta = document.createElement('p');
+    meta.className = 'mini-meta';
+    var best = bestText(slug);
+    var tag = c.querySelector('.tag');
+    meta.textContent = best ? 'Your best: ' + best : (tag ? tag.textContent : '');
+    body.appendChild(meta);
+    var acts = document.createElement('div');
+    acts.className = 'mini-actions';
+    if (withRemove) {
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'mini-remove';
+      rm.setAttribute('data-fav-remove', slug);
+      rm.setAttribute('aria-label', 'Remove ' + title + ' from favourites');
+      rm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+      acts.appendChild(rm);
+    }
+    var play = document.createElement('a');
+    play.className = 'btn btn-primary btn-sm';
+    play.href = href;
+    play.textContent = 'Play';
+    play.setAttribute('aria-label', 'Play ' + title);
+    acts.appendChild(play);
+    row.appendChild(art); row.appendChild(body); row.appendChild(acts);
+    return row;
+  }
+  function renderSection(containerId, emptyId, slugs, withRemove) {
     var cont = document.getElementById(containerId);
     var empty = document.getElementById(emptyId);
     if (!cont) return;
     cont.innerHTML = '';
     var added = 0;
+    if (!Array.isArray(slugs)) slugs = [];
     for (var i = 0; i < slugs.length; i++) {
-      var cl = cloneCard(slugs[i]);
-      if (cl) { cont.appendChild(cl); added++; }
+      var row = miniItem(slugs[i], withRemove);
+      if (row) { cont.appendChild(row); added++; }
     }
     cont.classList.toggle('hidden', added === 0);
     if (empty) empty.classList.toggle('hidden', added > 0);
   }
-  function renderRecent() { renderSection('recentGrid', 'recentEmpty', read(recentKey, [])); }
-  function renderFavourites() { renderSection('favGrid', 'favEmpty', getFavs()); }
+  function renderRecent() { renderSection('recentGrid', 'recentEmpty', read(recentKey, []), false); }
+  function renderFavourites() { renderSection('favGrid', 'favEmpty', getFavs(), true); }
   renderRecent();
   renderFavourites();
   paintFavButtons();
+  document.addEventListener('click', function (e) {
+    var rm = e.target.closest ? e.target.closest('[data-fav-remove]') : null;
+    if (!rm) return;
+    var slug = rm.getAttribute('data-fav-remove');
+    var row = rm.closest('.mini-item');
+    var next = row && (row.nextElementSibling || row.previousElementSibling);
+    var nextSlug = next ? next.getAttribute('data-slug') : null;
+    if (isFav(slug)) toggleFav(slug);
+    var focusEl = nextSlug ? document.querySelector('#favGrid [data-fav-remove="' + nextSlug + '"]') : document.getElementById('favTitle');
+    if (focusEl && focusEl.focus) focusEl.focus();
+  });
 
-  /* Homepage: "Tap a game and play" rail, one tap from the first screen to
-     any game. Built from the cards below so it never drifts from them. */
+  /* "Tap a game and play" rail, one tap from the first screen to any game. */
   var rail = document.getElementById('quickRail');
-  if (rail) {
-    var cards = document.querySelectorAll('#gameGrid .card, #newGrid .card, #moreGrid .card');
-    var bySlug = {}, order = [];
-    for (var qi = 0; qi < cards.length; qi++) {
-      var cs = cards[qi].getAttribute('data-slug');
-      if (cs && !bySlug[cs]) { bySlug[cs] = cards[qi]; order.push(cs); }
-    }
-    var plays = function (slug) {
-      var v = read('tinyarcade_plays_' + slug, 0);
-      return typeof v === 'number' && isFinite(v) ? v : 0;
-    };
+  if (rail && allCards.length) {
+    var order = allCards.map(function (c) { return c.getAttribute('data-slug'); });
     var recentList = read(recentKey, []);
     var last = Array.isArray(recentList) && recentList.length && bySlug[recentList[0]] ? recentList[0] : null;
     /* the flagship first for newcomers, the last game played first for regulars,
@@ -274,30 +388,19 @@
     });
     var lead = last || 'nova-rush';
     ranked = [lead].concat(ranked.filter(function (x) { return x !== lead; })).filter(function (x) { return bySlug[x]; });
-    var uid = 0;
     ranked.forEach(function (slug) {
       var card = bySlug[slug];
-      var link = card.querySelector('.card-foot a[href], h3 a[href]');
-      if (!link) return;
-      var art = card.querySelector('.card-art svg');
+      var href = playHref(slug);
+      if (!href) return;
       var a = document.createElement('a');
       a.className = 'quick-item';
       a.setAttribute('role', 'listitem');
-      a.href = link.getAttribute('href');
+      a.href = href;
       var title = card.getAttribute('data-title') || slug;
       a.setAttribute('aria-label', (slug === last ? 'Continue ' : 'Play ') + title);
       var artBox = document.createElement('span');
       artBox.className = 'quick-art';
-      if (art) {
-        /* fresh ids so gradients still draw if the source card is filtered out */
-        uid++;
-        var html = art.outerHTML.replace(/\bid="([^"]+)"/g, 'id="q' + uid + '-$1"')
-          .replace(/url\(#([^)]+)\)/g, 'url(#q' + uid + '-$1)')
-          .replace(/href="#([^"]+)"/g, 'href="#q' + uid + '-$1"');
-        artBox.innerHTML = html;
-        var svg = artBox.querySelector('svg');
-        if (svg) { svg.removeAttribute('role'); svg.setAttribute('aria-hidden', 'true'); svg.removeAttribute('aria-label'); }
-      }
+      artBox.innerHTML = artHTML(card);
       a.appendChild(artBox);
       if (slug === last) {
         var badge = document.createElement('span');
@@ -318,6 +421,202 @@
       if (!items.length) return;
       var pick = items[Math.floor(Math.random() * items.length)];
       window.location.href = pick.getAttribute('href');
+    });
+  }
+
+  /* Explorer: search, categories (a game can be in several), sort, FLIP motion
+     and the state kept in the address (#explore?cat=puzzle&q=pipe&sort=az). */
+  if (grid) (function () {
+    var searchInput = document.getElementById('searchInput');
+    var sortSelect = document.getElementById('sortSelect');
+    var countEl = document.getElementById('resultCount');
+    var hintEl = document.getElementById('sortHint');
+    var noResults = document.getElementById('noResults');
+    var noText = document.getElementById('noResultsText');
+    var clearBtn = document.getElementById('clearSearch');
+    var chips = Array.prototype.slice.call(document.querySelectorAll('#catChips [data-filter]'));
+    var labels = {};
+    chips.forEach(function (ch) { labels[ch.getAttribute('data-filter')] = ch.textContent.trim(); });
+    var SORTS = { featured: 1, az: 1, plays: 1, recent: 1 };
+    var state = { cat: 'all', q: '', sort: 'featured' };
+    var info = allCards.map(function (c) {
+      var cats = (c.getAttribute('data-cats') || c.getAttribute('data-category') || '').split(/\s+/).filter(Boolean);
+      return {
+        el: c, slug: c.getAttribute('data-slug'), cats: cats,
+        order: +c.getAttribute('data-order') || 0,
+        title: c.getAttribute('data-title') || '',
+        hay: (c.getAttribute('data-title') + ' ' + c.getAttribute('data-desc') + ' ' + cats.map(function (k) { return labels[k] || k; }).join(' ')).toLowerCase()
+      };
+    });
+    info.sort(function (a, b) { return a.order - b.order; });
+
+    /* chip counts, from the cards themselves */
+    chips.forEach(function (ch) {
+      var id = ch.getAttribute('data-filter');
+      var n = id === 'all' ? info.length : info.filter(function (g) { return g.cats.indexOf(id) > -1; }).length;
+      var s = document.createElement('span');
+      s.className = 'chip-n';
+      s.setAttribute('aria-hidden', 'true');
+      s.textContent = n;
+      ch.appendChild(s);
+      ch.setAttribute('aria-label', labels[id] + ', ' + n + ' game' + (n === 1 ? '' : 's'));
+    });
+
+    function matches(g) {
+      if (state.cat !== 'all' && g.cats.indexOf(state.cat) < 0) return false;
+      var q = state.q.trim().toLowerCase();
+      if (!q) return true;
+      return q.split(/\s+/).every(function (w) { return g.hay.indexOf(w) > -1; });
+    }
+    function sorted() {
+      var list = info.slice();
+      if (state.sort === 'az') list.sort(function (a, b) { return a.title.localeCompare(b.title, 'en') || a.order - b.order; });
+      else if (state.sort === 'plays') {
+        var p = {}; list.forEach(function (g) { p[g.slug] = plays(g.slug); });
+        list.sort(function (a, b) { return (p[b.slug] - p[a.slug]) || a.order - b.order; });
+      } else if (state.sort === 'recent') {
+        var r = read(recentKey, []); if (!Array.isArray(r)) r = [];
+        var rank = function (g) { var i = r.indexOf(g.slug); return i < 0 ? 1e6 : i; };
+        list.sort(function (a, b) { return (rank(a) - rank(b)) || a.order - b.order; });
+      }
+      return list;
+    }
+    function sortHint(list) {
+      if (!hintEl) return;
+      var msg = '';
+      if (state.sort === 'plays' && !list.some(function (g) { return plays(g.slug) > 0; })) msg = 'No plays counted on this device yet, so the games are in featured order.';
+      if (state.sort === 'recent') { var r = read(recentKey, []); if (!Array.isArray(r) || !r.some(function (s) { return bySlug[s]; })) msg = 'Nothing played on this device yet, so the games are in featured order.'; }
+      hintEl.textContent = msg;
+      hintEl.classList.toggle('hidden', !msg);
+    }
+    function apply(animate) {
+      if (reducedMotion() || typeof grid.animate !== 'function') animate = false;
+      var before = null;
+      if (animate) {
+        before = {};
+        info.forEach(function (g) {
+          if (g.el.classList.contains('hidden')) return;
+          before[g.slug] = g.el.getBoundingClientRect();
+          if (g.el.getAnimations) g.el.getAnimations().forEach(function (an) { an.cancel(); });
+        });
+      }
+      var list = sorted(), shown = 0;
+      list.forEach(function (g) {
+        var ok = matches(g);
+        g.el.classList.toggle('hidden', !ok);
+        if (ok) shown++;
+        grid.appendChild(g.el);
+      });
+      if (countEl) countEl.textContent = 'Showing ' + shown + ' of ' + info.length + ' games';
+      if (noResults) noResults.classList.toggle('hidden', shown > 0);
+      if (noText && !shown) {
+        noText.textContent = state.q.trim()
+          ? 'Nothing for “' + state.q.trim() + '”' + (state.cat !== 'all' ? ' in ' + labels[state.cat] : '') + '. Try another word or category.'
+          : 'Try another word, or pick a different category.';
+      }
+      sortHint(list);
+      if (!animate) return;
+      list.forEach(function (g, i) {
+        if (g.el.classList.contains('hidden')) return;
+        var a = before[g.slug], b = g.el.getBoundingClientRect();
+        if (a) {
+          var dx = a.left - b.left, dy = a.top - b.top;
+          if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+          g.el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }],
+            { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+        } else {
+          g.el.animate([{ opacity: 0, transform: 'translateY(10px) scale(0.97)' }, { opacity: 1, transform: 'none' }],
+            { duration: 320, delay: Math.min(i, 8) * 18, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' });
+        }
+      });
+    }
+    function paintControls() {
+      chips.forEach(function (ch) { ch.setAttribute('aria-pressed', ch.getAttribute('data-filter') === state.cat ? 'true' : 'false'); });
+      if (searchInput && searchInput.value !== state.q) searchInput.value = state.q;
+      if (sortSelect) sortSelect.value = state.sort;
+    }
+    function writeURL() {
+      if (!window.history || !history.replaceState) return;
+      var parts = [];
+      if (state.cat !== 'all') parts.push('cat=' + encodeURIComponent(state.cat));
+      if (state.q.trim()) parts.push('q=' + encodeURIComponent(state.q.trim()));
+      if (state.sort !== 'featured') parts.push('sort=' + encodeURIComponent(state.sort));
+      var hash = '#explore' + (parts.length ? '?' + parts.join('&') : '');
+      if (location.hash === hash) return;
+      try { history.replaceState(history.state, '', location.pathname + location.search + hash); } catch (e) {}
+    }
+    function readURL() {
+      var h = location.hash || '', qs = '';
+      if (/^#explore\?/.test(h)) qs = h.slice(h.indexOf('?') + 1);
+      else if (/[?&](cat|q|sort)=/.test(location.search)) qs = location.search.slice(1);
+      if (!qs) return false;
+      var next = { cat: 'all', q: '', sort: 'featured' };
+      qs.split('&').forEach(function (pair) {
+        var i = pair.indexOf('='), k = i < 0 ? pair : pair.slice(0, i), v = '';
+        try { v = decodeURIComponent((i < 0 ? '' : pair.slice(i + 1)).replace(/\+/g, ' ')); } catch (e) {}
+        if (k === 'cat' && labels[v]) next.cat = v;
+        else if (k === 'q') next.q = v.slice(0, 60);
+        else if (k === 'sort' && SORTS[v]) next.sort = v;
+      });
+      state = next;
+      return true;
+    }
+    function change(animate) { paintControls(); apply(animate); writeURL(); }
+
+    chips.forEach(function (ch) {
+      ch.addEventListener('click', function () { state.cat = ch.getAttribute('data-filter'); change(true); });
+    });
+    var timer = 0;
+    if (searchInput) searchInput.addEventListener('input', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () { state.q = searchInput.value; change(true); }, 150);
+    });
+    if (sortSelect) sortSelect.addEventListener('change', function () {
+      state.sort = SORTS[sortSelect.value] ? sortSelect.value : 'featured'; change(true);
+    });
+    if (clearBtn) clearBtn.addEventListener('click', function () {
+      clearTimeout(timer);
+      state.q = '';
+      change(true);
+      if (searchInput) searchInput.focus();
+    });
+    window.addEventListener('hashchange', function () { if (readURL()) { paintControls(); apply(true); } });
+
+    var restored = readURL();
+    paintControls();
+    apply(false);
+    /* a shared or typed link lands on the explorer; Back/Forward keeps the browser's own scroll */
+    var navType = '';
+    try { var nav = performance.getEntriesByType('navigation')[0]; navType = nav ? nav.type : ''; } catch (e) {}
+    if (restored && navType !== 'back_forward') {
+      var ex = document.getElementById('explore');
+      if (ex && ex.scrollIntoView) setTimeout(function () { try { ex.scrollIntoView({ block: 'start' }); } catch (e) {} }, 0);
+    }
+  })();
+
+  /* Hero: gentle pointer parallax on fine pointers (transform only, one rAF per move). */
+  var heroStage = document.getElementById('heroStage');
+  var heroEl = heroStage && heroStage.closest ? heroStage.closest('.ta-hero') : null;
+  if (heroStage && heroEl && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    var hx = 0, hy = 0, hraf = 0, hrect = null;
+    var paintHero = function () {
+      hraf = 0;
+      heroStage.style.setProperty('--px', hx.toFixed(3));
+      heroStage.style.setProperty('--py', hy.toFixed(3));
+    };
+    heroEl.addEventListener('pointermove', function (e) {
+      if (e.pointerType === 'touch' || reducedMotion()) return;
+      var r = hrect || (hrect = heroEl.getBoundingClientRect());
+      if (!r.width || !r.height) return;
+      hx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
+      hy = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+      if (!hraf) hraf = requestAnimationFrame(paintHero);
+    }, { passive: true });
+    heroEl.addEventListener('pointerenter', function () { hrect = null; });
+    window.addEventListener('scroll', function () { hrect = null; }, { passive: true });
+    heroEl.addEventListener('pointerleave', function () {
+      hx = 0; hy = 0;
+      if (!hraf) hraf = requestAnimationFrame(paintHero);
     });
   }
 
@@ -406,25 +705,86 @@ window.TinyArcadeChallenge = (function () {
   var ch = C.forDate(new Date());
   var best = C.dailyBest(ch.slug, ch.dateKey);
   var done = best >= ch.target;
+  var pct = Math.max(0, Math.min(100, Math.floor(best / ch.target * 100)));
   function set(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; }
   function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
   set('challengeGame', ch.title);
   set('challengeGoal', ch.goal + '.');
+  set('challengeTarget', fmt(ch.target));
+  set('challengeBest', best > 0 ? fmt(best) : 'Not played yet');
+  set('challengePct', (done ? 100 : pct) + '%');
   set('challengeStatus', done
     ? 'Done! Your best today: ' + fmt(best) + '. Come back tomorrow for a new game.'
     : best > 0 ? 'Your best today: ' + fmt(best) + ' of ' + fmt(ch.target) + '.' : 'Not played yet today.');
-  var bar = document.getElementById('challengeBar');
-  if (bar) bar.style.width = Math.min(100, Math.round(best / ch.target * 100)) + '%';
+  /* progress ring: the dash offset is the part still to go */
+  var ring = document.getElementById('challengeRing');
+  var box = document.getElementById('challengeRingBox');
+  if (ring) {
+    var circ = 2 * Math.PI * (+ring.getAttribute('r') || 58);
+    var off = circ * (1 - (done ? 100 : pct) / 100);
+    ring.setAttribute('stroke-dasharray', circ.toFixed(2));
+    ring.setAttribute('stroke-dashoffset', off.toFixed(2));
+    ring.style.setProperty('--c', circ.toFixed(2));
+  }
+  if (box) {
+    box.setAttribute('data-pct', String(done ? 100 : pct));
+    box.setAttribute('aria-label', done
+      ? 'Challenge done: ' + fmt(best) + ' of ' + fmt(ch.target)
+      : 'Progress: ' + pct + '% of today’s target');
+  }
   card.classList.toggle('done', done);
   card.setAttribute('data-slug', ch.slug);
   var btn = document.getElementById('challengeBtn');
   if (btn) {
     btn.href = ch.href;
-    btn.textContent = done ? '↻ Play again' : '▶ Play today’s challenge';
+    btn.textContent = done ? 'Play again' : 'Play today’s challenge';
     btn.addEventListener('click', function () { C.selectDaily(ch.slug); });
   }
   var badge = document.getElementById('challengeBadge');
   if (badge) badge.classList.toggle('hidden', !done);
+
+  /* A short celebration the first time the page sees today's challenge done. */
+  if (done) {
+    var seenKey = 'tinyarcade_challenge_cheered';
+    var seen = null;
+    try { seen = localStorage.getItem(seenKey); } catch (e) {}
+    if (seen !== String(ch.dateKey)) {
+      var reduced = document.documentElement.classList.contains('reduce-motion');
+      try { reduced = reduced || localStorage.getItem('tinyarcade_motion') === 'reduced'; } catch (e) {}
+      reduced = reduced || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      if (!reduced) card.classList.add('celebrate');
+      try { localStorage.setItem(seenKey, String(ch.dateKey)); } catch (e) {}
+    }
+  }
+
+  /* Play streak: consecutive days with a game played, from tinyarcade_days and
+     any day with a Today's run score (the same rule as me.html). Shown only when
+     there is one. */
+  var box2 = document.getElementById('challengeStreakBox');
+  if (box2) {
+    var daySet = {};
+    var list = [];
+    try { list = JSON.parse(localStorage.getItem('tinyarcade_days')) || []; } catch (e) {}
+    if (Array.isArray(list)) list.forEach(function (d) { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) daySet[d] = 1; });
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var m = /^tinyarcade_(.+)_daily_(\d{8})$/.exec(localStorage.key(i) || '');
+        if (m && C.dailyBest(m[1], +m[2]) > 0) daySet[m[2].slice(0, 4) + '-' + m[2].slice(4, 6) + '-' + m[2].slice(6)] = 1;
+      }
+    } catch (e) {}
+    var dn = function (s) { var p = s.split('-'); return Math.floor(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000); };
+    var have = {};
+    Object.keys(daySet).forEach(function (s) { have[dn(s)] = 1; });
+    var now = new Date();
+    var today = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    var start = have[today] ? today : (have[today - 1] ? today - 1 : null);
+    var streak = 0;
+    if (start !== null) for (var n = start; have[n]; n--) streak++;
+    if (streak > 0) {
+      set('challengeStreak', streak + (streak === 1 ? ' day' : ' days'));
+      box2.classList.remove('hidden');
+    }
+  }
 })();
 
 /* Global all-time best scores: anonymous score numbers only, sent to our own

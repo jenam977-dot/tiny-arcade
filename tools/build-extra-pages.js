@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /* Builds a real page for every game in the "Extra" arcade (no dependencies).
    Template: extra/index.html (the hub), which uses the site's shared shell
-   (header, game head, HUD, stage, panels, footer from styles.css). Game
-   names, tags, short descriptions and "How to play" text come from the
-   `games` array in extra/app.js; the meta descriptions live in PAGES below.
-   The hub's cards are copied from the "More games" cards (#moreGrid) on the
-   home page, index.html, so both grids look the same.
+   (header, footer from styles.css) and the shared game-page layout
+   (css/game.css; header, related games, JSON-LD and helper script from
+   tools/game-page-kit.js). Game names, tags and "How to play" text come
+   from the `games` array in extra/app.js; categories and short descriptions
+   from js/games-data.js; the meta descriptions live in PAGES below.
+   The hub keeps its own static cards (with their SVG art); a card that is
+   missing is copied from the "More games" cards on the home page.
    It writes:
      - extra/<id>.html for each game (hub shell + own title, meta, canonical,
        Open Graph/Twitter tags, static heading, How to play, links), with
@@ -23,6 +25,10 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
+const GP = require('./game-page-kit.js');
+// Cache version for the shared files these pages load (styles.css, game.css,
+// arcade.js, kit.js, extra/style.css, extra/app.js).
+const SHARED_V = GP.V;
 const EXTRA = path.join(ROOT, 'extra');
 const SITE = 'https://arcade.manasonroads.cv';
 
@@ -76,14 +82,18 @@ function swap(html, re, to, what) {
   return html.replace(re, to);
 }
 
-/* The hub's cards: the home page's #moreGrid card for each game, with links
-   made relative to extra/ and a best-score slot (filled by extra/app.js). */
-function cards(games) {
-  const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+/* The hub's cards: kept as they are in extra/index.html; a missing one is
+   the home page's #moreGrid card, with links made relative to extra/ and a
+   best-score slot (filled by extra/app.js). */
+function cards(games, hub) {
+  let home = null;
   return games.map(g => {
     const re = new RegExp(`<article class="card" data-slug="extra-${g.id}"[\\s\\S]*?<\\/article>`);
+    const own = re.exec(hub);
+    if (own) return '\n' + own[0];
+    home = home || fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const m = re.exec(home);
-    if (!m) throw new Error(`index.html: no More games card for extra-${g.id}`);
+    if (!m) throw new Error(`no card for extra-${g.id} in extra/index.html or index.html`);
     let card = m[0].replace(/href="extra\//g, 'href="');
     if (/href="extra\//.test(card) || !card.includes(`href="${g.id}.html"`)) throw new Error(`index.html: unexpected links in the extra-${g.id} card`);
     card = swap(card, /(<div class="card-foot"><span class="tag[^"]*">[^<]*<\/span>)/, `$1<span class="extra-best" data-best="${g.id}">Best <b>0</b></span>`, `card-foot in extra-${g.id}`);
@@ -92,16 +102,20 @@ function cards(games) {
 }
 
 const howBody = g => g.how.map(p => `<p>${esc(p)}</p>`).join('');
-function related(g, i, games) {
+function relatedText(g, i, games) {
   const links = [1, 2, 3].map(k => games[(i + k) % games.length]).map(o => `<a href="${o.id}.html">${esc(o.name)}</a>`);
-  return `${esc(g.name)} is one of 10 Extra games on Tiny Arcade. Try ${links[0]}, ${links[1]} or ${links[2]}, see <a href="./">all 10 Extra games</a>, or go back to the <a href="../index.html#games">full arcade</a>.`;
+  return `${esc(g.name)} is one of 10 Extra games on Tiny Arcade. Try ${links[0]}, ${links[1]} or ${links[2]}, see <a href="./">all 10 Extra games</a>, or go back to the <a href="../index.html#explore">full arcade</a>.`;
 }
 const tagLabel = tag => tag.charAt(0) + tag.slice(1).toLowerCase();
+
+const tagHtml = g => `<span class="tag${g && g.tagClass ? ' ' + g.tagClass : ''}" id="gameTag">${g ? esc(tagLabel(g.tag)) : ''}</span>`;
+const relatedNote = text => `<p id="relatedText" class="gp-related-note">${text}</p>`;
 
 function page(template, g, i, games) {
   const info = PAGES[g.id];
   if (!info) throw new Error(`No PAGES entry for ${g.id}`);
   if (!Array.isArray(g.how) || !g.how.length) throw new Error(`No how text for ${g.id} in extra/app.js`);
+  const slug = 'extra-' + g.id;
   const title = esc(pageTitle(g));
   const meta = esc(info.meta);
   const url = `${SITE}/extra/${g.id}.html`;
@@ -114,35 +128,52 @@ function page(template, g, i, games) {
   h = swap(h, /<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${url}">`, 'og:url');
   h = swap(h, /<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${title}">`, 'twitter:title');
   h = swap(h, /<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${meta}">`, 'twitter:description');
+  h = GP.region(h, 'ld', GP.ld(slug, info.meta));
   h = swap(h, /<body>/, `<body data-game="${g.id}">`, '<body>');
   h = swap(h, /<a class="skip-link" href="#main">Skip to games<\/a>/, '<a class="skip-link" href="#main">Skip to game</a>', 'skip link');
-  h = swap(h, /<main id="main" class="wrap extra-page">/, `<main id="main" class="wrap extra-page" data-game="extra-${g.id}">`, '<main>');
+  h = swap(h, /<main id="main" class="wrap extra-page">/, `<main id="main" class="wrap extra-page" data-game="${slug}">`, '<main>');
   h = swap(h, /<!-- hub -->[\s\S]*?<!-- \/hub -->\n/, '', 'hub block');
-  h = swap(h, /<section id="gameView" class="game-page" hidden>/, '<section id="gameView" class="game-page">', 'gameView');
-  h = swap(h, /(<h1 id="gameTitle">)[^<]*(<\/h1>)/, `$1${esc(g.name)}$2`, 'gameTitle');
-  h = swap(h, /<span class="tag" id="gameTag"><\/span>/, `<span class="tag${g.tagClass ? ' ' + g.tagClass : ''}" id="gameTag">${esc(tagLabel(g.tag))}</span>`, 'gameTag');
-  h = swap(h, /data-fav=""/, `data-fav="extra-${g.id}"`, 'fav button');
+  h = swap(h, /<section id="gameView" class="game-page gp" hidden>/, `<section id="gameView" class="game-page gp" style="${GP.accentStyle(slug)}">`, 'gameView');
+  h = GP.region(h, 'head', GP.head(slug, { ids: true, tag: tagHtml(g) }));
   h = swap(h, /<span class="stat" id="levelStat" hidden><span id="levelName">Level<\/span>/,
     `<span class="stat" id="levelStat"${g.level ? '' : ' hidden'}><span id="levelName">${esc(g.level || 'Level')}</span>`, 'levelStat');
   h = swap(h, /<span class="stat" id="timeStat" hidden>/, `<span class="stat" id="timeStat"${g.id === 'maze' ? '' : ' hidden'}>`, 'timeStat');
   h = swap(h, /aria-label="Game area"/, `aria-label="${esc(g.name)} game area"`, 'stage label');
   h = swap(h, /<div class="extra-game" id="extraArea">/, `<div class="extra-game" id="extraArea" data-extra="${g.id}">`, 'extraArea');
   h = swap(h, /<div class="panel-body" id="howtoBody"><\/div>/, () => `<div class="panel-body" id="howtoBody">${howBody(g)}</div>`, 'howtoBody');
-  h = swap(h, /<p id="relatedText"><\/p>/, () => `<p id="relatedText">${related(g, i, games)}</p>`, 'relatedText');
+  h = GP.region(h, 'related', GP.relatedBlock(slug, { ids: true, note: relatedNote(relatedText(g, i, games)) }));
   return h;
+}
+
+/* What extra/app.js needs to dress the hub's game view for each game. */
+function hubData(games) {
+  const data = {};
+  games.forEach(g => {
+    const slug = 'extra-' + g.id, info = GP.bySlug(slug);
+    data[g.id] = { style: GP.accentStyle(slug), desc: info.desc, meta: GP.metaItems(info), related: GP.relatedItems(slug) };
+  });
+  return `<!-- gp:hubdata -->\n<script type="application/json" id="gpData">${GP.json(data)}</script>\n<!-- /gp:hubdata -->`;
 }
 
 function main() {
   const games = loadGames();
   const hubPath = path.join(EXTRA, 'index.html');
   let hub = fs.readFileSync(hubPath, 'utf8');
-  hub = swap(hub, /<!-- cards -->[\s\S]*?<!-- \/cards -->/, () => `<!-- cards -->${cards(games)}<!-- /cards -->`, 'cards block');
+  hub = swap(hub, /<!-- cards -->[\s\S]*?<!-- \/cards -->/, () => `<!-- cards -->${cards(games, hub)}<!-- /cards -->`, 'cards block');
+  hub = GP.region(hub, 'ld', GP.hubLd('Extra games', `${SITE}/extra/`));
+  hub = GP.region(hub, 'hubdata', hubData(games));
+  hub = GP.region(hub, 'head', GP.head(null, { ids: true, tag: tagHtml(null) }));
+  hub = GP.region(hub, 'fs', `<!-- gp:fs -->\n${GP.FS_BTN}\n<!-- /gp:fs -->`);
+  hub = GP.region(hub, 'related', GP.relatedBlock(null, { ids: true, note: relatedNote('') }));
+  hub = GP.region(hub, 'script', GP.SCRIPT);
+  hub = hub.replace(/(href="(?:\.\.\/styles|\.\.\/css\/game|style)\.css)\?v=[^"]*"/g, `$1?v=${SHARED_V}"`)
+    .replace(/(src="(?:\.\.\/js\/arcade|\.\.\/js\/kit|app)\.js)\?v=[^"]*"/g, `$1?v=${SHARED_V}"`);
   fs.writeFileSync(hubPath, hub);
   games.forEach((g, i) => {
     fs.writeFileSync(path.join(EXTRA, `${g.id}.html`), page(hub, g, i, games));
     console.log(`wrote extra/${g.id}.html`);
   });
-  console.log(`updated cards in extra/index.html (${games.length} games)`);
+  console.log(`updated extra/index.html (${games.length} games)`);
 }
 
 main();

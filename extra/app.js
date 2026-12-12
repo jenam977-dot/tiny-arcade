@@ -135,7 +135,7 @@ function relatedHtml(info) {
   const i = games.indexOf(info);
   const others = [1, 2, 3].map(k => games[(i + k) % games.length]);
   const links = others.map(o => `<a href="${pageUrl(o.id)}">${esc(o.name)}</a>`);
-  return `${esc(info.name)} is one of 10 Extra games on Tiny Arcade. Try ${links[0]}, ${links[1]} or ${links[2]}, see <a href="./">all 10 Extra games</a>, or go back to the <a href="../index.html#games">full arcade</a>.`;
+  return `${esc(info.name)} is one of 10 Extra games on Tiny Arcade. Try ${links[0]}, ${links[1]} or ${links[2]}, see <a href="./">all 10 Extra games</a>, or go back to the <a href="../index.html#explore">full arcade</a>.`;
 }
 
 /* Hub cards are static HTML (copied from the home page by the build);
@@ -213,6 +213,26 @@ function paintFav(slug) {
   fav.setAttribute('aria-label', on ? 'Remove from favourites' : 'Add to favourites');
 }
 
+/* Hub only: the shared game-page header (description, categories, your
+   best), accent colour and related cards for the game just opened, from the
+   #gpData block the build writes. Game pages have them written in. */
+let pageData = null;
+function paintPageInfo(info) {
+  if (!IS_GAME_PAGE) {
+    if (!pageData) { try { pageData = JSON.parse(($('#gpData') || {}).textContent || '{}'); } catch (_) { pageData = {}; } }
+    const d = pageData[info.id];
+    const crumb = $('#crumbGame'), desc = $('#gameDesc'), meta = $('#gameMeta'), grid = $('#relatedGrid');
+    if (crumb) crumb.textContent = info.name;
+    if (d) {
+      gameView.setAttribute('style', d.style);
+      if (desc) desc.textContent = d.desc;
+      if (meta) meta.innerHTML = d.meta;
+      if (grid) grid.innerHTML = d.related;
+    }
+  }
+  if (window.TAGamePage) window.TAGamePage.paintBest();
+}
+
 function launchGame(id) {
   stopLoops();
   stopped = false;
@@ -246,6 +266,7 @@ function launchGame(id) {
   areaEl.setAttribute('data-extra', id);
   $('#howtoBody').innerHTML = howHtml(info);
   $('#relatedText').innerHTML = relatedHtml(info);
+  paintPageInfo(info);
   paintFav('extra-' + id);
   const oldOverlay = $('.extra-over', areaEl);
   if (oldOverlay) oldOverlay.remove();
@@ -279,7 +300,7 @@ function finish(reason, score = currentScore) {
   window.setTimeout(() => sfx(isNewBest ? 'win' : 'lose', 0, 300), 160);
   if (!isNewBest) buzz(40);
   const overlay = document.createElement('div');
-  overlay.className = 'overlay extra-over';
+  overlay.className = 'overlay extra-over gp-ov-over';
   overlay.innerHTML = `
     <div class="overlay-card">
       <h2>${isNewBest ? 'New best!' : 'Round complete'}</h2>
@@ -291,6 +312,7 @@ function finish(reason, score = currentScore) {
       </div>
     </div>`;
   areaEl.appendChild(overlay);
+  if (window.TAGamePage) window.TAGamePage.over(overlay, isNewBest);
   $('#againBtn', overlay).addEventListener('click', () => launchGame(id));
   $('#hubBtn', overlay).addEventListener('click', goHub);
   try { $('#againBtn', overlay).focus({ preventScroll: true }); } catch (_) {}
