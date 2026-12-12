@@ -189,6 +189,18 @@
       ball.x = paddle.x;
       ball.y = paddle.y - ball.r - 1;
     } else {
+      var subs = Math.max(1, Math.ceil(Math.hypot(ball.vx, ball.vy) * dt / 6));
+      var full = dt;
+      dt = full / subs;
+      for (var s = 0; s < subs && running && !levelPending && !stuck; s++) moveBall(dt);
+      dt = full;
+      updateHud();
+    }
+    draw();
+  }
+
+  function moveBall(dt) {
+    {
       ball.x += ball.vx * dt;
       ball.y += ball.vy * dt;
       if (ball.x < ball.r) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); }
@@ -231,9 +243,7 @@
         if (lives <= 0) { updateHud(); endGame(); }
         else stickBall();
       }
-      updateHud();
     }
-    draw();
   }
 
   function rr(x, y, w, h, r) {
@@ -277,7 +287,7 @@
     return e.clientX - r.left;
   }
   canvas.addEventListener('pointermove', function (e) {
-    if (!running) return;
+    if (!running || paused || levelPending) return;
     paddle.x = posX(e);
   });
   canvas.addEventListener('pointerdown', function () { launch(); });

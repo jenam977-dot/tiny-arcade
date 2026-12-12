@@ -96,7 +96,7 @@
       var f = fruits[i];
       if (!f) continue;
       if (f.sliced) continue;
-      if (segDist(x1, y1, x2, y2, f.x, f.y) < f.r) { doSlice(i); hit++; if (!running) break; }
+      if (segDist(x1, y1, x2, y2, f.x, f.y) < f.r) { var wasBomb = f.bomb; doSlice(i); if (!wasBomb) hit++; if (!running || wasBomb) break; }
     }
     if (hit > 1) { addPop(W / 2, H * 0.3, 'COMBO x' + hit + '  +' + (hit * 10)); score += hit * 10; updateHud(); }
   }
@@ -213,7 +213,11 @@
     var g = 0.22 * (H / 500);
     var i;
     spawnIn -= dt * 16.667;
-    if (spawnIn <= 0) { spawn(); if (Math.random() < 0.3) spawn(); spawnIn = rand(520, 880); }
+    if (spawnIn <= 0) {
+      var heat = Math.min(1, score / 600);
+      spawn(); if (Math.random() < 0.3 + heat * 0.35) spawn();
+      spawnIn = rand(520, 880) * (1 - heat * 0.4);
+    }
     for (i = fruits.length - 1; i >= 0; i--) {
       var f = fruits[i];
       f.vy += g * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt;

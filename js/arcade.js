@@ -111,6 +111,9 @@
     if (stage) {
       stage.addEventListener('pointerdown', rec);
       stage.addEventListener('keydown', rec);
+      document.addEventListener('keydown', function (e) {
+        if (/^(Arrow|Key[WASD]$|Space$|Enter$)/.test(e.code || '')) rec();
+      });
     }
   }
 

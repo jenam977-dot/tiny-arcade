@@ -279,7 +279,14 @@ function gameOrbitSwitch() {
   function loop(now) {
     const dt = Math.min(.04, (now - last) / 1000); last = now; elapsed += dt; angle = (angle + dt * 1.9) % (Math.PI * 2); spawn += dt;
     if (spawn > Math.max(.46, 1.05 - elapsed * .012)) {
-      spawn = 0; hazards.push({ lane: Math.random() < .5 ? 0 : 1, a: (angle + rand(.45, 2.5)) % (Math.PI * 2), drift: rand(-.25, .25) });
+      spawn = 0;
+      // Never place a hazard where the other lane is already blocked at
+      // nearly the same angle: that pair could not be dodged.
+      for (let tries = 0; tries < 6; tries++) {
+        const cand = { lane: Math.random() < .5 ? 0 : 1, a: (angle + rand(.6, 2.5)) % (Math.PI * 2), drift: 0 };
+        const clash = hazards.some(h => h.lane !== cand.lane && Math.abs(wrapAngle(h.a - cand.a)) < .55);
+        if (!clash) { hazards.push(cand); break; }
+      }
     }
     hazards.forEach(h => { h.a = (h.a + h.drift * dt + Math.PI * 2) % (Math.PI * 2); });
     const collision = hazards.some(h => h.lane === lane && Math.abs(wrapAngle(h.a - angle)) < .13);
@@ -350,7 +357,7 @@ function gameMemoryPulse() {
     if (!accepting || stopped) return;
     const chosen = Number(pad.dataset.pad);
     flash(chosen, 170);
-    if (chosen !== sequence[input]) return finish('That sequence did not match. Try remembering the full pattern.');
+    if (chosen !== sequence[input]) { pads.forEach(p => p.classList.remove('active')); return finish('That sequence did not match. Try remembering the full pattern.'); }
     input++;
     if (input === sequence.length) {
       accepting = false; round++; setLevel(round); setScore((round - 1) * 10);
@@ -462,7 +469,15 @@ function makeMaze(cols = 7, rows = 7) {
 function gameMazeDash() {
   const cols = 7, rows = 7, end = cols * rows - 1;
   let cells = makeMaze(cols, rows), position = 0, moves = 0, level = 1, mazeCleared = false;
-  setMessage('Find the gold exit. Use the arrow keys or the on-screen pad.');
+  let timeLeft = 60, lastT = performance.now();
+  setMessage('Clear as many mazes as you can in 60 seconds. Arrow keys or the pad.');
+  function clock(now) {
+    timeLeft -= Math.min(.1, (now - lastT) / 1000); lastT = now;
+    levelValue.textContent = `LEVEL ${currentLevel} · ${Math.max(0, Math.ceil(timeLeft))}s`;
+    if (timeLeft <= 0) return finish(`Time is up. You cleared ${level - 1} maze${level === 2 ? '' : 's'}.`);
+    rafId = requestAnimationFrame(clock);
+  }
+  rafId = requestAnimationFrame(clock);
   function render() {
     const maze = document.createElement('div'); maze.className = 'maze'; maze.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
     cells.forEach((cell, index) => {
