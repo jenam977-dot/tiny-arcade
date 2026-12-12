@@ -7,7 +7,7 @@
  */
 'use strict';
 
-const VERSION = '20261212-2';
+const VERSION = '20261212-3';
 const SHELL = 'ta-shell-' + VERSION;
 const RUNTIME = 'ta-runtime-v1'; // pages/assets saved on visit; survives version bumps
 const KEEP = [SHELL, RUNTIME];
@@ -20,6 +20,14 @@ const SHELL_URLS = [
   '/js/arcade.js',
   '/js/kit.js',
   '/js/pwa.js',
+  '/js/motion.js',
+  '/js/games-data.js',
+  '/js/achievements.js',
+  '/css/home.css',
+  '/css/game.css',
+  '/css/dash.css',
+  '/fonts/sora.woff2',
+  '/fonts/inter.woff2',
   '/extra/style.css',
   '/extra/app.js',
   '/offline.html',

@@ -144,7 +144,8 @@ function apply(rel) {
   if (!s.includes('class="ambient"')) s = s.replace(/(<body[^>]*>)/, `$1\n${AMBIENT}`);
   s = s.replace(/<script src="[^"]*js\/games-data\.js[^"]*" defer><\/script>\n?/g, '');
   s = s.replace(/<script src="[^"]*js\/motion\.js[^"]*" defer><\/script>\n?/g, '');
-  s = s.replace(/<\/body>/, `<script src="${P}js/games-data.js?v=${V}" defer></script>\n<script src="${P}js/motion.js?v=${V}" defer></script>\n</body>`);
+  s = s.replace(/<script src="(\.\.\/)?js\/achievements\.js[^"]*" defer><\/script>\n?(?=<\/body>)/g, '');
+  s = s.replace(/<\/body>/, `<script src="${P}js/games-data.js?v=${V}" defer></script>\n<script src="${P}js/motion.js?v=${V}" defer></script>\n${s.includes('js/achievements.js') ? '' : `<script src="${P}js/achievements.js?v=${V}" defer></script>\n`}</body>`);
   if (s !== before) {
     if (!CHECK) fs.writeFileSync(file, s);
     return true;

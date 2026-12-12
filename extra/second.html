@@ -23,8 +23,13 @@
 <meta name="twitter:image" content="https://arcade.manasonroads.cv/img/share/extra-second.png">
   <title>One-Second Hero — Play Free Online | Tiny Arcade</title>
 <script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<link rel="stylesheet" href="../styles.css?v=20261212-5">
-  <link rel="stylesheet" href="style.css?v=20261212-5">
+<link rel="stylesheet" href="../styles.css?v=20261212-6">
+<link rel="stylesheet" href="../css/game.css?v=20261212-6">
+<link rel="stylesheet" href="style.css?v=20261212-6">
+<!-- gp:ld -->
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://arcade.manasonroads.cv/"},{"@type":"ListItem","position":2,"name":"Explore games","item":"https://arcade.manasonroads.cv/#explore"},{"@type":"ListItem","position":3,"name":"One-Second Hero","item":"https://arcade.manasonroads.cv/extra/second.html"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"One-Second Hero","url":"https://arcade.manasonroads.cv/extra/second.html","description":"One-Second Hero: hold the button for the target time with no clock to help. Five attempts to prove your inner timing. Free in your browser.","genre":["Casual","Arcade"],"gamePlatform":"Web browser","applicationCategory":"Game","isAccessibleForFree":true,"image":"https://arcade.manasonroads.cv/img/share/extra-second.png"}</script>
+<!-- /gp:ld -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3175371468463396"
        crossorigin="anonymous"></script>
 <!-- ta-head -->
@@ -61,22 +66,36 @@
 </div>
 </header>
 <main id="main" class="wrap extra-page" data-game="extra-second">
-<section id="gameView" class="game-page">
-<div class="game-head">
-<a class="back-link" href="../index.html#more-games">← Arcade</a>
+<section id="gameView" class="game-page gp" style="--game-accent:#ffd36d;--game-accent-2:#7c5cff">
+<!-- gp:head -->
+<nav class="gp-crumbs" aria-label="Breadcrumb"><ol>
+<li><a href="../index.html">Home</a></li>
+<li><a href="../index.html#explore">Explore games</a></li>
+<li><span aria-current="page" id="crumbGame">One-Second Hero</span></li>
+</ol></nav>
+<div class="game-head gp-head">
+<div class="gp-head-main">
 <div class="game-title"><h1 id="gameTitle">One-Second Hero</h1><span class="tag blue" id="gameTag">Instinct</span></div>
-<div class="game-actions">
-<button class="fav-btn" type="button" data-fav="extra-second" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button>
-<button class="hud-btn" type="button" data-fullscreen aria-label="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg><span class="fs-label">Fullscreen</span></button>
+<p class="gp-desc" id="gameDesc">Estimate short time intervals by feel. Five attempts, one personal best.</p>
+<ul class="gp-meta" id="gameMeta" aria-label="Game details"><li class="gp-cat">Casual</li><li class="gp-cat">Arcade</li><li class="gp-best is-empty" data-best-key="tinyArcadeExtra.best.second"><span>Your best</span> <b>—</b></li></ul>
 </div>
+<div class="game-actions"><button class="fav-btn" type="button" data-fav="extra-second" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button></div>
 </div>
-<div class="hud">
+<!-- /gp:head -->
+<div class="gp-arena gp-arena--extra">
+<div class="hud gp-hud">
+<div class="gp-stats">
 <span class="stat">Score<b id="score">0</b></span>
 <span class="stat">Best<b id="best">0</b></span>
 <span class="stat" id="levelStat"><span id="levelName">Attempt</span><b id="level">1</b></span>
 <span class="stat" id="timeStat" hidden>Time<b id="time">60s</b></span>
-<span class="spacer"></span>
+</div>
+<div class="gp-controls" role="group" aria-label="Game controls">
 <button class="hud-btn" id="muteBtn" type="button" aria-pressed="false">🔊 Sound on</button>
+<!-- gp:fs -->
+<button class="hud-btn gp-fs" type="button" data-fullscreen aria-label="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg><span class="fs-label">Fullscreen</span></button>
+<!-- /gp:fs -->
+</div>
 </div>
 <div class="stage extra-stage narrow" id="stage" tabindex="0" aria-label="One-Second Hero game area">
 <button class="fs-exit" type="button" data-fs-exit aria-label="Exit fullscreen">✕ Exit</button>
@@ -86,16 +105,32 @@
 <div id="gameControls" class="game-controls"></div>
 </div>
 </div>
-<details class="panel">
+</div><!-- /gp-arena -->
+<details class="panel gp-how" open>
 <summary>How to play</summary>
 <div class="panel-body" id="howtoBody"><p>Each attempt shows a target time between 0.80 and 1.60 seconds. Press and hold the button, or the Space key, and release when you think that much time has passed.</p><p>No clock appears while you hold. Within 0.07 seconds of the target scores 100 points, then 75, 50 or 25 as you get further off.</p><p>You get five attempts per game, and your total is your score.</p></div>
 </details>
-<section class="panel" aria-label="More games on Tiny Arcade">
-<div class="panel-body" style="padding-top:16px">
-<p id="relatedText">One-Second Hero is one of 10 Extra games on Tiny Arcade. Try <a href="stack.html">Stack Snap</a>, <a href="orbit.html">Orbit Switch</a> or <a href="gravity.html">Gravity Flip</a>, see <a href="./">all 10 Extra games</a>, or go back to the <a href="../index.html#games">full arcade</a>.</p>
-</div>
+<!-- gp:related -->
+<section class="gp-related" aria-labelledby="gpRelatedTitle" data-reveal>
+<div class="gp-related-head"><h2 id="gpRelatedTitle">More games like this</h2><a class="gp-back" href="../index.html#explore"><span aria-hidden="true">←</span> Back to the arcade</a></div>
+<ul class="gp-related-grid" id="relatedGrid">
+<li><a class="gp-rel" href="../games/chain-pop.html"><span class="gp-rel-art"><img src="../img/thumb/chain-pop.jpg" alt="" width="320" height="168" loading="lazy" decoding="async"></span><span class="gp-rel-body"><span class="gp-rel-name">Chain Pop</span><span class="gp-rel-cat">Casual</span></span></a></li>
+<li><a class="gp-rel" href="pour.html"><span class="gp-rel-art"><img src="../img/thumb/extra-pour.jpg" alt="" width="320" height="168" loading="lazy" decoding="async"></span><span class="gp-rel-body"><span class="gp-rel-name">Perfect Pour</span><span class="gp-rel-cat">Casual</span></span></a></li>
+<li><a class="gp-rel" href="../games/snake.html"><span class="gp-rel-art"><img src="../img/thumb/snake.jpg" alt="" width="320" height="168" loading="lazy" decoding="async"></span><span class="gp-rel-body"><span class="gp-rel-name">Snake</span><span class="gp-rel-cat">Arcade</span></span></a></li>
+<li><a class="gp-rel" href="../games/breaker.html"><span class="gp-rel-art"><img src="../img/thumb/breaker.jpg" alt="" width="320" height="168" loading="lazy" decoding="async"></span><span class="gp-rel-body"><span class="gp-rel-name">Brick Breaker</span><span class="gp-rel-cat">Arcade</span></span></a></li>
+</ul>
+<p id="relatedText" class="gp-related-note">One-Second Hero is one of 10 Extra games on Tiny Arcade. Try <a href="stack.html">Stack Snap</a>, <a href="orbit.html">Orbit Switch</a> or <a href="gravity.html">Gravity Flip</a>, see <a href="./">all 10 Extra games</a>, or go back to the <a href="../index.html#explore">full arcade</a>.</p>
 </section>
+<!-- /gp:related -->
 </section>
+<!-- gp:script -->
+<script>(function(){var P=window.TAGamePage={};
+P.paintBest=function(){var els=document.querySelectorAll('[data-best-key]');for(var i=0;i<els.length;i++){var el=els[i],v=0;try{v=parseFloat(localStorage.getItem(el.getAttribute('data-best-key')))||0;}catch(e){}var b=el.querySelector('b');if(b)b.textContent=v>0?String(v):'\u2014';el.classList.toggle('is-empty',!(v>0));}};
+P.over=function(ov,isBest){if(!ov)return;ov.classList.toggle('is-best',!!isBest);var b=ov.querySelector('.ov-stats b:not(.gp-count)'),M=window.TAMotion,t=b?b.textContent.trim():'',box=b&&b.parentNode,c=box&&box.querySelector('.gp-count');
+if(b&&M&&M.countTo&&!M.reduced()&&/^\d+$/.test(t)&&+t>0){if(!c){c=document.createElement('b');c.className='gp-count';c.setAttribute('aria-hidden','true');box.insertBefore(c,b);}box.classList.add('gp-has-count');c.textContent='0';M.countTo(c,+t,Math.min(1100,420+(+t)*4));}
+else if(c){box.classList.remove('gp-has-count');c.parentNode.removeChild(c);}P.paintBest();};
+P.paintBest();})();</script>
+<!-- /gp:script -->
 </main>
 <footer class="site">
 <div class="footer-grid">
@@ -140,10 +175,11 @@
 </div>
 <span class="footer-signature" aria-hidden="true">TINY ARCADE</span>
 </footer>
-<script src="../js/arcade.js?v=20261212-5"></script>
-<script src="../js/kit.js?v=20261212-5"></script>
-<script src="app.js?v=20261212-5"></script>
+<script src="../js/arcade.js?v=20261212-6"></script>
+<script src="../js/kit.js?v=20261212-6"></script>
+<script src="app.js?v=20261212-6"></script>
 <script src="../js/games-data.js?v=20261212-6" defer></script>
 <script src="../js/motion.js?v=20261212-6" defer></script>
+<script src="../js/achievements.js?v=20261212-6" defer></script>
 </body>
 </html>

@@ -165,6 +165,7 @@
       });
     }
     gameoverEl.classList.remove('hidden');
+    if (window.TAGamePage) try { window.TAGamePage.over(gameoverEl, isBest); } catch (e) {}
   }
 
   startBtn.addEventListener('click', reset);

@@ -365,7 +365,12 @@
         });
       }
       TA.sfx(isBest ? 'win' : 'lose');
-      setTimeout(function () { show(ov.over, true); var rb = $('restartBtn'); if (rb) try { rb.focus({ preventScroll: true }); } catch (e) {} }, opts.delay == null ? 650 : opts.delay);
+      setTimeout(function () {
+        show(ov.over, true);
+        /* presentation only: count-up + "new best" glow on the card (game pages) */
+        if (window.TAGamePage) try { window.TAGamePage.over(ov.over, isBest); } catch (e) {}
+        var rb = $('restartBtn'); if (rb) try { rb.focus({ preventScroll: true }); } catch (e) {}
+      }, opts.delay == null ? 650 : opts.delay);
     }
 
     function render() {

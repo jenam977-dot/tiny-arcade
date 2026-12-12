@@ -206,90 +206,6 @@ section { margin: 0; }
 .btn-lg { padding: 14px 28px; font-size: 1.05rem; }
 .btn-block { width: 100%; }
 
-/* ---------- Hero ---------- */
-.hero { position: relative; padding: 56px 0 12px; overflow: hidden; }
-.hero-glow {
-  position: absolute;
-  inset: -10% -5% auto;
-  height: 480px;
-  pointer-events: none;
-  background:
-    radial-gradient(420px 260px at 18% 30%, rgba(124, 92, 255, 0.28), transparent 70%),
-    radial-gradient(360px 240px at 82% 20%, rgba(47, 123, 255, 0.24), transparent 70%),
-    radial-gradient(300px 200px at 60% 80%, rgba(34, 211, 238, 0.12), transparent 70%);
-}
-[data-theme="light"] .hero-glow { opacity: 0.55; }
-.hero-inner {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
-  gap: 36px;
-  align-items: center;
-}
-.hero h1 {
-  margin: 0 0 14px;
-  font-size: clamp(2.4rem, 6.4vw, 3.7rem);
-  line-height: 1.04;
-  letter-spacing: -0.025em;
-  font-weight: 800;
-}
-.hero h1 .grad-text {
-  background: var(--grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.hero-sub {
-  margin: 0 0 26px;
-  font-size: 1.12rem;
-  color: var(--muted);
-  max-width: 480px;
-}
-.hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
-.hero-notes {
-  display: flex;
-  gap: 18px;
-  flex-wrap: wrap;
-  margin-top: 22px;
-  color: var(--muted);
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-.hero-notes span { display: inline-flex; align-items: center; gap: 7px; }
-.hero-notes svg { width: 15px; height: 15px; color: var(--green); flex: none; }
-.hero-visual { position: relative; }
-.hero-card {
-  position: relative;
-  border-radius: 24px;
-  border: 1px solid var(--border);
-  background: var(--grad-soft);
-  padding: 18px;
-  box-shadow: var(--shadow);
-  overflow: hidden;
-}
-.hero-card svg.scene { display: block; width: 100%; height: auto; border-radius: 14px; }
-.float-chip {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 8px 14px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  box-shadow: var(--shadow-sm);
-  animation: floaty 5s ease-in-out infinite;
-}
-.float-chip .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
-.chip-a { left: -14px; top: 26px; }
-.chip-b { right: -10px; bottom: 30px; animation-delay: 1.4s; }
-@keyframes floaty {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
-}
-
 /* ---------- Discovery: search + filters ---------- */
 .discovery-bar {
   display: flex;
@@ -740,8 +656,6 @@ footer.site {
 
 /* ---------- Responsive ---------- */
 @media (max-width: 860px) {
-  .hero-inner { grid-template-columns: 1fr; gap: 28px; }
-  .hero-visual { max-width: 520px; }
   .footer-grid { grid-template-columns: 1fr 1fr; }
   .footer-brand { grid-column: 1 / -1; }
 }
@@ -763,10 +677,6 @@ footer.site {
   .nav-links.open { display: flex; }
   .nav-links a { padding: 11px 13px; font-size: 1rem; }
   .section { padding: 40px 0 6px; }
-  .hero { padding: 36px 0 8px; }
-  .hero-sub { font-size: 1.02rem; }
-  .chip-a { left: 6px; }
-  .chip-b { right: 6px; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
   .game-actions { margin-left: 0; }
   .dpad { grid-template-columns: repeat(3, 66px); grid-template-rows: repeat(2, 58px); }
@@ -775,7 +685,6 @@ footer.site {
 }
 @media (max-width: 400px) {
   .grid { grid-template-columns: 1fr; }
-  .hero-cta .btn { flex: 1 1 auto; }
 }
 
 /* ---------- Reduced motion ---------- */
@@ -786,7 +695,6 @@ footer.site {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001s !important;
   }
-  .float-chip { animation: none; }
   .card:hover { transform: none; }
 }
 
@@ -823,9 +731,6 @@ footer.site {
 .challenge-kicker { margin: 0 0 4px; color: var(--cyan); font-size: 0.82rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 .challenge-card h2 { margin: 0 0 4px; font-size: clamp(1.35rem, 3.2vw, 1.75rem); letter-spacing: -0.02em; }
 .challenge-goal { margin: 0 0 12px; color: var(--ink-soft); }
-.challenge-track { height: 10px; border-radius: 999px; background: var(--surface-3); overflow: hidden; max-width: 460px; }
-.challenge-fill { height: 100%; width: 0; background: var(--grad); border-radius: 999px; transition: width 0.4s ease; }
-.challenge-card.done .challenge-fill { background: var(--green); }
 .challenge-status { margin: 8px 0 0; color: var(--muted); font-size: 0.92rem; }
 .challenge-card.done .challenge-status { color: var(--green); font-weight: 700; }
 .challenge-badge {
@@ -925,10 +830,6 @@ html.ta-pseudo-fs, html.ta-pseudo-fs body { overflow: hidden; height: 100%; }
 
 /* ---------- Phones: games on the first screen ---------- */
 @media (max-width: 720px) {
-  .hero { padding: 26px 0 4px; }
-  .hero-visual { display: none; }
-  .hero-sub { margin-bottom: 18px; }
-  .hero-notes { margin-top: 14px; }
   .quick-rail { grid-auto-columns: 132px; gap: 10px; }
   .quick-head h2 { font-size: 1.1rem; }
 }

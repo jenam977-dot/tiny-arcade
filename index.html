@@ -22,7 +22,8 @@
 <meta name="twitter:description" content="Tiny Arcade: free mini games you can play instantly in your browser. Slice fruit, play Snake, break bricks and match cards. No downloads, no sign-up.">
 <meta name="twitter:image" content="https://arcade.manasonroads.cv/img/share/home.png">
 <script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<link rel="stylesheet" href="styles.css?v=20261212-5">
+<link rel="stylesheet" href="styles.css?v=20261212-6">
+<link rel="stylesheet" href="css/home.css?v=20261212-6">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3175371468463396"
        crossorigin="anonymous"></script>
 <!-- ta-head -->
@@ -34,7 +35,7 @@
 <script src="/js/pwa.js" defer></script>
 <!-- /ta-head -->
 </head>
-<body>
+<body class="home">
 <div class="ambient" aria-hidden="true"><div class="grid-lines"></div><div class="noise"></div></div>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="nav">
@@ -60,53 +61,64 @@
 </div>
 </header>
 <main id="main">
-<section class="hero">
-<div class="hero-glow" aria-hidden="true"></div>
-<div class="wrap hero-inner">
-<div>
-<h1>PLAY. EXPLORE.<br><span class="grad-text">REPEAT.</span></h1>
-<p class="hero-sub">Your favourite mini arcade games. Instantly playable, completely free.</p>
-<div class="hero-cta">
-<a class="btn btn-primary btn-lg" href="games/nova-rush.html">▶ Play Now</a>
-<a class="btn btn-ghost btn-lg" href="#games">Explore Games</a>
+<section class="ta-hero" id="top" aria-labelledby="heroTitle">
+<div class="hero-bg" aria-hidden="true"><span class="hero-orb hero-orb-a"></span><span class="hero-orb hero-orb-b"></span><span class="hero-orb hero-orb-c"></span></div>
+<div class="wrap hero-grid">
+<div class="hero-copy">
+<p class="eyebrow hero-eyebrow">Tiny Arcade — the next generation of mini games</p>
+<h1 class="hero-title" id="heroTitle"><span class="hl hl-1">Play more.</span> <span class="hl hl-2">Think less.</span> <span class="hl hl-3"><span class="grad-text">Have fun.</span></span></h1>
+<p class="hero-lead">Your next favourite game is one click away. Discover 24 original mini games, challenge yourself and beat your best.</p>
+<div class="hero-actions">
+<a class="btn btn-primary btn-lg" id="heroPlay" href="games/nova-rush.html"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z" fill="currentColor"/></svg>Play now</a>
+<a class="btn btn-ghost btn-lg" href="#explore">Explore games</a>
 </div>
-<div class="hero-notes">
-<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5"/></svg>No downloads</span>
-<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5"/></svg>No sign-up</span>
-<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5"/></svg>Free to play</span>
+<ul class="hero-strip" aria-label="Tiny Arcade in short">
+<li><b>24</b> original games</li>
+<li>No downloads</li>
+<li>No sign-up</li>
+<li>Free to play</li>
+</ul>
 </div>
+<div class="hero-stage" id="heroStage" aria-hidden="true">
+<div class="hs-par hs-p-snake" style="--d:-0.35"><div class="hs-tile hs-in-2">
+<svg viewBox="0 0 160 110" focusable="false"><rect width="160" height="110" fill="#0c1834"/><g stroke="#fff" stroke-opacity="0.06"><path d="M0 22h160M0 44h160M0 66h160M0 88h160M32 0v110M64 0v110M96 0v110M128 0v110"/></g><path d="M22 80h40V46h44v20h20" fill="none" stroke="#38d996" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="127" cy="63" r="2.6" fill="#06101f"/><circle cx="118" cy="28" r="7" fill="#ff5a5a"/><path d="M118 21q3-6 8-6" stroke="#38d996" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+<span class="hs-cap">Snake</span></div></div>
+<div class="hs-par hs-p-bricks" style="--d:-0.5"><div class="hs-tile hs-in-3">
+<svg viewBox="0 0 160 110" focusable="false"><rect width="160" height="110" fill="#17143a"/><g><rect x="14" y="14" width="30" height="11" rx="3" fill="#8b5cf6"/><rect x="48" y="14" width="30" height="11" rx="3" fill="#4d8dff"/><rect x="82" y="14" width="30" height="11" rx="3" fill="#35d9f2"/><rect x="116" y="14" width="30" height="11" rx="3" fill="#8b5cf6"/><rect x="31" y="29" width="30" height="11" rx="3" fill="#ffb347"/><rect x="65" y="29" width="30" height="11" rx="3" fill="#fb4d6d"/><rect x="99" y="29" width="30" height="11" rx="3" fill="#ffb347"/></g><circle cx="96" cy="70" r="5.5" fill="#e9feff"/><path d="M80 86 94 72" stroke="#e9feff" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="3 4"/><rect x="58" y="92" width="44" height="7" rx="3.5" fill="#c6cadf"/></svg>
+<span class="hs-cap">Brick Breaker</span></div></div>
+<div class="hs-par hs-p-main" style="--d:0.45"><div class="hs-main">
+<div class="hs-frame">
+<div class="hs-bar"><span class="hs-dots"><i></i><i></i><i></i></span><span class="hs-title">Nova Rush</span><span class="hs-chip">Action</span></div>
+<div class="hs-screen"><svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+<defs><radialGradient id="hero-nr" cx="0.5" cy="0.5" r="0.7"><stop offset="0" stop-color="#16205a"/><stop offset="1" stop-color="#05060f"/></radialGradient></defs>
+<rect width="400" height="225" fill="url(#hero-nr)"/>
+<g stroke="#5a78ff" stroke-opacity="0.16"><path d="M0 45h400M0 90h400M0 135h400M0 180h400M80 0v225M160 0v225M240 0v225M320 0v225"/></g>
+<path d="M60 170 L250 70" stroke="#7df9ff" stroke-width="14" stroke-linecap="round" stroke-opacity="0.35"/>
+<path d="M90 154 L250 70" stroke="#e9feff" stroke-width="5" stroke-linecap="round"/>
+<circle cx="250" cy="70" r="20" fill="#7df9ff" fill-opacity="0.35"/><circle cx="250" cy="70" r="10" fill="#e9feff"/>
+<path d="M150 112 l14 -6 -4 15z" fill="none" stroke="#ff4fa3" stroke-width="3" stroke-opacity="0.5"/>
+<circle cx="168" cy="117" r="3" fill="#ff4fa3"/><circle cx="140" cy="104" r="2.5" fill="#ff4fa3"/><circle cx="160" cy="98" r="2" fill="#ffe27a"/>
+<path d="M300 140 l14 0 -7 -13z" fill="#05060f" stroke="#ff4fa3" stroke-width="3"/>
+<path d="M330 80 l11 11 -11 11 -11 -11z" fill="#05060f" stroke="#ff9f1c" stroke-width="3"/>
+<path d="M95 60 l9 5v10l-9 5-9-5V65z" fill="#05060f" stroke="#a77bff" stroke-width="3"/>
+<circle cx="345" cy="175" r="11" fill="#05060f" stroke="#3ddc97" stroke-width="3"/>
+<circle cx="200" cy="40" r="3" fill="#ffe27a"/><circle cx="285" cy="110" r="3" fill="#ffe27a"/>
+</svg></div>
 </div>
-<div class="hero-visual" aria-hidden="true">
-<div class="hero-card">
-<svg class="scene" viewBox="0 0 520 360" role="img" aria-label="Retro arcade cabinet illustration">
-<defs>
-<linearGradient id="cab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232848"/><stop offset="1" stop-color="#12152b"/></linearGradient>
-<linearGradient id="scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2a6b"/><stop offset="1" stop-color="#0b0e1e"/></linearGradient>
-</defs>
-<circle cx="80" cy="70" r="46" fill="#7c5cff" opacity="0.18"/>
-<circle cx="448" cy="290" r="58" fill="#2f7bff" opacity="0.16"/>
-<rect x="118" y="18" width="284" height="324" rx="26" fill="url(#cab)" stroke="rgba(255,255,255,0.12)"/>
-<rect x="142" y="42" width="236" height="152" rx="14" fill="url(#scr)" stroke="rgba(255,255,255,0.1)"/>
-<circle cx="190" cy="100" r="24" fill="#ff5a5a"/>
-<path d="M166 100a24 24 0 0 1 48 0" fill="none" stroke="#2f9e44" stroke-width="6"/>
-<circle cx="182" cy="96" r="2.6" fill="#2b1a1a"/><circle cx="196" cy="104" r="2.6" fill="#2b1a1a"/><circle cx="190" cy="90" r="2.2" fill="#2b1a1a"/>
-<path d="M250 150 C 275 118, 300 140, 318 108" fill="none" stroke="#38d996" stroke-width="13" stroke-linecap="round"/>
-<circle cx="322" cy="102" r="10" fill="#38d996"/><circle cx="325" cy="99" r="3" fill="#070812"/>
-<rect x="248" y="66" width="30" height="13" rx="3.5" fill="#7c5cff"/><rect x="282" y="66" width="30" height="13" rx="3.5" fill="#2f7bff"/><rect x="316" y="66" width="30" height="13" rx="3.5" fill="#22d3ee"/>
-<rect x="265" y="84" width="30" height="13" rx="3.5" fill="#ffb347"/><rect x="299" y="84" width="30" height="13" rx="3.5" fill="#fb4d6d"/>
-<circle cx="356" cy="168" r="7" fill="#22d3ee"/>
-<rect x="142" y="212" width="236" height="66" rx="14" fill="#1a1e3d" stroke="rgba(255,255,255,0.08)"/>
-<circle cx="188" cy="245" r="17" fill="#0b0e1e" stroke="rgba(255,255,255,0.14)"/>
-<path d="M188 245 200 224" stroke="#c6cadf" stroke-width="6" stroke-linecap="round"/>
-<circle cx="202" cy="220" r="11" fill="#7c5cff"/>
-<circle cx="300" cy="240" r="11" fill="#22d3ee"/><circle cx="326" cy="252" r="11" fill="#fb4d6d"/><circle cx="352" cy="240" r="11" fill="#ffb347"/>
-<rect x="158" y="292" width="204" height="18" rx="9" fill="#0b0e1e"/>
-<path d="M52 300l4.5 10 10 4.5-10 4.5-4.5 10-4.5-10-10-4.5 10-4.5Z" fill="#22d3ee" opacity="0.8"/>
-<path d="M462 60l3.5 8 8 3.5-8 3.5-3.5 8-3.5-8-8-3.5 8-3.5Z" fill="#ffb347" opacity="0.85"/>
-</svg>
-</div>
-<span class="float-chip chip-a"><span class="dot" style="background:#38d996"></span>Instant play</span>
-<span class="float-chip chip-b"><span class="dot" style="background:#7c5cff"></span>24 games live</span>
+</div></div>
+<div class="hs-par hs-p-fruit" style="--d:0.8"><div class="hs-tile hs-in-4">
+<svg viewBox="0 0 160 110" focusable="false"><rect width="160" height="110" fill="#2a1450"/><path d="M14 98a44 44 0 0 1 88 0Z" fill="#2f9e44"/><path d="M22 98a36 36 0 0 1 72 0Z" fill="#ff5a5a"/><circle cx="46" cy="84" r="2.6" fill="#2b1a1a"/><circle cx="60" cy="76" r="2.6" fill="#2b1a1a"/><circle cx="72" cy="88" r="2.4" fill="#2b1a1a"/><circle cx="120" cy="40" r="24" fill="#ff9f1c"/><circle cx="120" cy="40" r="18" fill="#ffc46b"/><path d="M120 22v36M102 40h36" stroke="#ff9f1c" stroke-width="2.4"/><path d="M8 20 152 92" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity="0.85"/></svg>
+<span class="hs-cap">Fruit Slice</span></div></div>
+<div class="hs-par hs-p-orbit" style="--d:1"><div class="hs-tile hs-tile-sq hs-in-5">
+<svg viewBox="0 0 120 120" focusable="false"><rect width="120" height="120" fill="#081a2c"/><circle cx="60" cy="60" r="40" fill="none" stroke="#35d9f2" stroke-opacity="0.45" stroke-width="2"/><circle cx="60" cy="60" r="24" fill="none" stroke="#35d9f2" stroke-opacity="0.25" stroke-width="2" stroke-dasharray="4 5"/><circle cx="60" cy="60" r="10" fill="#4d8dff"/><circle cx="96" cy="42" r="7" fill="#e9feff"/><path d="M30 30l8 4-4 8z" fill="#fb4d6d"/></svg>
+<span class="hs-cap">Orbit Switch</span></div></div>
+<div class="hs-par hs-p-beat" style="--d:0.7"><div class="hs-tile hs-tile-tall hs-in-6">
+<svg viewBox="0 0 110 140" focusable="false"><rect width="110" height="140" fill="#1a0f33"/><g stroke="#fff" stroke-opacity="0.08"><path d="M27.5 0v140M55 0v140M82.5 0v140"/></g><rect x="5" y="18" width="18" height="8" rx="3" fill="#f472b6"/><rect x="32" y="46" width="18" height="8" rx="3" fill="#35d9f2"/><rect x="60" y="8" width="18" height="8" rx="3" fill="#a3e635"/><rect x="87" y="66" width="18" height="8" rx="3" fill="#ffb347"/><rect x="5" y="84" width="18" height="8" rx="3" fill="#f472b6"/><rect x="60" y="96" width="18" height="8" rx="3" fill="#a3e635"/><path d="M0 118h110" stroke="#e9feff" stroke-opacity="0.7" stroke-width="2"/><g fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="1.6"><circle cx="14" cy="118" r="7"/><circle cx="41" cy="118" r="7"/><circle cx="69" cy="118" r="7"/><circle cx="96" cy="118" r="7"/></g></svg>
+<span class="hs-cap">Beat Lanes</span></div></div>
+<svg class="hs-shape hs-s1" viewBox="0 0 24 24" focusable="false"><path d="M12 3 21 19H3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+<svg class="hs-shape hs-s2" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>
+<svg class="hs-shape hs-s3" viewBox="0 0 24 24" focusable="false"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+<svg class="hs-shape hs-s4" viewBox="0 0 24 24" focusable="false"><path d="M12 3l9 9-9 9-9-9Z" fill="currentColor"/></svg>
 </div>
 </div>
 </section>
@@ -114,10 +126,13 @@
 <section class="quick-play" id="quickPlay" aria-labelledby="quickTitle">
 <div class="wrap">
 <div class="quick-head">
+<div>
+<p class="eyebrow">One tap to start</p>
 <h2 id="quickTitle">Tap a game and play</h2>
+</div>
 <div class="quick-actions">
-<button class="btn btn-ghost btn-sm" id="surpriseBtn" type="button">🎲 Surprise me</button>
-<button class="btn btn-ghost btn-sm hidden" id="installBtn" type="button">⬇ Install app</button>
+<button class="btn btn-ghost btn-sm" id="surpriseBtn" type="button"><svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg>Surprise me</button>
+<button class="btn btn-ghost btn-sm hidden" id="installBtn" type="button"><svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>Install app</button>
 </div>
 </div>
 <p class="install-tip hidden" id="installTip">To install on iPhone or iPad: tap Share, then Add to Home Screen.</p>
@@ -127,46 +142,98 @@
 
 <section class="section challenge-section" id="challenge" aria-labelledby="challengeTitle">
 <div class="wrap">
-<div class="challenge-card" id="challengeCard">
+<div class="challenge-card" id="challengeCard" data-reveal="scale">
+<div class="ch-confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="ch-ring" id="challengeRingBox" role="img" aria-label="Today's challenge progress">
+<svg viewBox="0 0 140 140" aria-hidden="true" focusable="false">
+<defs><linearGradient id="chRingGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="0.55" stop-color="#4d8dff"/><stop offset="1" stop-color="#35d9f2"/></linearGradient></defs>
+<circle class="ring-track" cx="70" cy="70" r="58"/>
+<circle class="ring-fill" id="challengeRing" cx="70" cy="70" r="58" stroke-dasharray="364.42" stroke-dashoffset="364.42"/>
+</svg>
+<span class="ring-label"><b id="challengePct">0%</b><small>of target</small></span>
+</div>
 <div class="challenge-main">
-<p class="challenge-kicker">Today's challenge <span class="challenge-badge hidden" id="challengeBadge">✓ Done</span></p>
-<h2 id="challengeTitle"><span id="challengeGame">One game, everyone, every day</span></h2>
+<h2 class="eyebrow ch-kicker" id="challengeTitle">Today's challenge <span class="challenge-badge hidden" id="challengeBadge">✓ Done</span></h2>
+<h3 class="ch-game"><span id="challengeGame">One game, everyone, every day</span></h3>
 <p class="challenge-goal" id="challengeGoal">A new game and target score each day. Same game for every player.</p>
-<div class="challenge-track" aria-hidden="true"><div class="challenge-fill" id="challengeBar"></div></div>
+<dl class="ch-stats">
+<div><dt>Target</dt><dd id="challengeTarget">—</dd></div>
+<div><dt>Best today</dt><dd id="challengeBest">—</dd></div>
+<div class="hidden" id="challengeStreakBox"><dt>Play streak</dt><dd id="challengeStreak"></dd></div>
+</dl>
 <p class="challenge-status" id="challengeStatus" aria-live="polite"></p>
 </div>
 <div class="challenge-cta">
-<a class="btn btn-primary btn-lg" id="challengeBtn" href="#new-games">▶ Play today's challenge</a>
-<a class="challenge-more" href="me.html">Your arcade: bests, streak &amp; badges →</a>
+<a class="btn btn-primary btn-lg" id="challengeBtn" href="#new-games">Play today's challenge</a>
+<a class="challenge-more" href="me.html">Your arcade: bests, streak &amp; badges <span aria-hidden="true">→</span></a>
 </div>
 </div>
 </div>
 </section>
 
-<section class="section" id="games">
+<section class="section feat-section" id="classics" aria-labelledby="classicsTitle">
 <div class="wrap">
-<div class="section-head">
-<h2>Featured games</h2>
-<p>Search all 24 games, or filter by the kind of game you feel like.</p>
+<div class="section-head" data-reveal>
+<p class="eyebrow">Featured classics</p>
+<h2 id="classicsTitle">The four that started it all</h2>
+<p>Fruit Slice, Snake, Brick Breaker and Memory Match: quick to learn, hard to put down.</p>
 </div>
-<div class="discovery-bar">
+<div class="feat-grid" id="featGrid" data-reveal style="--stagger:1"></div>
+</div>
+</section>
+
+<section class="section new-section" id="new-games" aria-labelledby="newTitle">
+<div class="wrap">
+<div class="section-head" data-reveal>
+<p class="eyebrow">New games</p>
+<h2 id="newTitle">Fresh from the arcade</h2>
+<p>Ten new originals with sound, combos and a reason to play one more round. Start with Nova Rush.</p>
+</div>
+<div class="flagship-slot" id="flagshipSlot" data-reveal="scale"></div>
+<div class="grid new-grid" id="newGrid" data-reveal style="--stagger:1"></div>
+</div>
+</section>
+
+<section class="section explorer" id="explore" aria-labelledby="exploreTitle">
+<span class="anchor-alias" id="games" aria-hidden="true"></span>
+<div class="wrap">
+<div class="section-head" data-reveal>
+<p class="eyebrow">Explore</p>
+<h2 id="exploreTitle">Find your next game</h2>
+<p>Search all 24 games, filter by the kind of game you feel like, or sort by what you play most.</p>
+</div>
+<div class="explore-bar" data-reveal style="--stagger:1">
+<div class="explore-row">
 <div class="search-box">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
-<input id="searchInput" type="search" placeholder="Search games…" aria-label="Search games" autocomplete="off">
+<input id="searchInput" type="search" placeholder="Search games…" aria-label="Search games" autocomplete="off" aria-controls="gameGrid">
 </div>
-<div class="chips" role="group" aria-label="Filter by category">
-<button class="chip" type="button" data-filter="all" aria-pressed="true">All Games</button>
+<label class="sort-box"><span>Sort</span>
+<select id="sortSelect" aria-controls="gameGrid">
+<option value="featured">Featured order</option>
+<option value="az">A–Z</option>
+<option value="plays">Most played by you</option>
+<option value="recent">Recently played by you</option>
+</select>
+</label>
+</div>
+<div class="chips explore-chips" id="catChips" role="group" aria-label="Filter by category">
+<button class="chip" type="button" data-filter="all" aria-pressed="true">All games</button>
 <button class="chip" type="button" data-filter="action" aria-pressed="false">Action</button>
 <button class="chip" type="button" data-filter="arcade" aria-pressed="false">Arcade</button>
 <button class="chip" type="button" data-filter="puzzle" aria-pressed="false">Puzzle</button>
+<button class="chip" type="button" data-filter="brain" aria-pressed="false">Brain</button>
 <button class="chip" type="button" data-filter="casual" aria-pressed="false">Casual</button>
-<button class="chip" type="button" data-filter="music" aria-pressed="false">Rhythm</button>
+<button class="chip" type="button" data-filter="rhythm" aria-pressed="false">Rhythm</button>
+<button class="chip" type="button" data-filter="sports" aria-pressed="false">Sports</button>
+<button class="chip" type="button" data-filter="strategy" aria-pressed="false">Strategy</button>
 <button class="chip" type="button" data-filter="classic" aria-pressed="false">Classic</button>
 </div>
 </div>
 <p class="result-count" id="resultCount" aria-live="polite"></p>
-<div class="grid" id="gameGrid">
-<article class="card" data-slug="fruit-slice" data-category="action" data-title="Fruit Slice" data-desc="Swipe to slice flying fruit. Dodge the bombs, beat your best score.">
+<p class="sort-hint hidden" id="sortHint"></p>
+<div class="grid explore-grid" id="gameGrid">
+<article class="card" data-slug="fruit-slice" data-category="action" data-cats="action classic" data-group="classic" data-order="0" data-title="Fruit Slice" data-desc="Swipe to slice flying fruit. Dodge the bombs, beat your best score.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Fruit Slice artwork">
 <defs><linearGradient id="art-fs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#33185f"/><stop offset="1" stop-color="#0b0e1e"/></linearGradient></defs>
@@ -190,10 +257,10 @@
 <div class="card-body">
 <h3><a href="games/fruit-slice.html">Fruit Slice</a></h3>
 <p>Swipe to slice flying fruit. Dodge the bombs, beat your best score.</p>
-<div class="card-foot"><span class="tag">Action</span><a class="btn btn-primary btn-sm" href="games/fruit-slice.html">Play Now</a></div>
+<div class="card-foot"><span class="tag">Action</span><a class="btn btn-primary btn-sm" href="games/fruit-slice.html" aria-label="Play Fruit Slice">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="snake" data-category="classic" data-title="Snake" data-desc="The classic. Eat, grow, and don't bite yourself. Gets faster as you go.">
+<article class="card" data-slug="snake" data-category="arcade" data-cats="arcade classic" data-group="classic" data-order="1" data-title="Snake" data-desc="The classic. Eat, grow, and don't bite yourself. Gets faster as you go.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Snake artwork">
 <defs>
@@ -216,10 +283,10 @@
 <div class="card-body">
 <h3><a href="games/snake.html">Snake</a></h3>
 <p>The classic. Eat, grow, and don't bite yourself. Gets faster as you go.</p>
-<div class="card-foot"><span class="tag blue">Classic</span><a class="btn btn-primary btn-sm" href="games/snake.html">Play Now</a></div>
+<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="games/snake.html" aria-label="Play Snake">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="breaker" data-category="arcade" data-title="Brick Breaker" data-desc="Bounce the ball, smash every brick, clear the level. Three lives.">
+<article class="card" data-slug="breaker" data-category="arcade" data-cats="arcade classic" data-group="classic" data-order="2" data-title="Brick Breaker" data-desc="Bounce the ball, smash every brick, clear the level. Three lives.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Brick Breaker artwork">
 <defs><linearGradient id="art-bb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241547"/><stop offset="1" stop-color="#0b0e1e"/></linearGradient></defs>
@@ -239,10 +306,10 @@
 <div class="card-body">
 <h3><a href="games/breaker.html">Brick Breaker</a></h3>
 <p>Bounce the ball, smash every brick, clear the level. Three lives.</p>
-<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="games/breaker.html">Play Now</a></div>
+<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="games/breaker.html" aria-label="Play Brick Breaker">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="memory" data-category="puzzle" data-title="Memory Match" data-desc="Flip the cards and find all 8 pairs in as few moves as you can.">
+<article class="card" data-slug="memory" data-category="brain" data-cats="brain puzzle classic" data-group="classic" data-order="3" data-title="Memory Match" data-desc="Flip the cards and find all 8 pairs in as few moves as you can.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Memory Match artwork">
 <defs><linearGradient id="art-mm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c2b52"/><stop offset="1" stop-color="#0b0e1e"/></linearGradient></defs>
@@ -266,25 +333,10 @@
 <div class="card-body">
 <h3><a href="games/memory.html">Memory Match</a></h3>
 <p>Flip the cards and find all 8 pairs in as few moves as you can.</p>
-<div class="card-foot"><span class="tag amber">Puzzle</span><a class="btn btn-primary btn-sm" href="games/memory.html">Play Now</a></div>
+<div class="card-foot"><span class="tag blue">Brain</span><a class="btn btn-primary btn-sm" href="games/memory.html" aria-label="Play Memory Match">Play</a></div>
 </div>
 </article>
-</div>
-<div class="empty-state hidden" id="noResults">
-<p><strong>No games match your search.</strong><br>Try a different word or filter.</p>
-</div>
-</div>
-</section>
-
-<!-- new-games:start (generated by tools/build-pages.js) -->
-<section class="section" id="new-games">
-<div class="wrap">
-<div class="section-head">
-<h2>New games</h2>
-<p>Fresh original games with sound, combos and a reason to play one more round. Start with Nova Rush.</p>
-</div>
-<div class="grid" id="newGrid">
-<article class="card card-flagship" data-slug="nova-rush" data-category="action" data-title="Nova Rush" data-desc="Dash straight through enemies, chain kills to refill your dash, and pick a new power after every wave.">
+<article class="card card-flagship" data-slug="nova-rush" data-category="action" data-cats="action" data-group="new" data-order="4" data-title="Nova Rush" data-desc="Dash straight through enemies, chain kills to refill your dash, and pick a new power after every wave.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Nova Rush artwork">
 <defs><radialGradient id="art-nr" cx="0.5" cy="0.5" r="0.7"><stop offset="0" stop-color="#16205a"/><stop offset="1" stop-color="#05060f"/></radialGradient></defs>
@@ -308,10 +360,10 @@
 <div class="card-body">
 <h3><a href="games/nova-rush.html">Nova Rush</a></h3>
 <p>Dash straight through enemies, chain kills to refill your dash, and pick a new power after every wave.</p>
-<div class="card-foot"><span class="tag ">Action</span><a class="btn btn-primary btn-sm" href="games/nova-rush.html">Play Now</a></div>
+<div class="card-foot"><span class="tag">Action</span><a class="btn btn-primary btn-sm" href="games/nova-rush.html" aria-label="Play Nova Rush">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="cave-glider" data-category="arcade" data-title="Cave Glider" data-desc="Hold to rise and let go to fall through an endless glowing cave, skimming the walls for combo points.">
+<article class="card" data-slug="cave-glider" data-category="arcade" data-cats="arcade" data-group="new" data-order="5" data-title="Cave Glider" data-desc="Hold to rise and let go to fall through an endless glowing cave, skimming the walls for combo points.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Cave Glider artwork">
 <defs>
@@ -350,10 +402,10 @@
 <div class="card-body">
 <h3><a href="games/cave-glider.html">Cave Glider</a></h3>
 <p>Hold to rise and let go to fall through an endless glowing cave, skimming the walls for combo points.</p>
-<div class="card-foot"><span class="tag ">Arcade</span><a class="btn btn-primary btn-sm" href="games/cave-glider.html">Play Now</a></div>
+<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="games/cave-glider.html" aria-label="Play Cave Glider">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="beat-lanes" data-category="music" data-title="Beat Lanes" data-desc="Tap four lanes in time with a song that builds itself live, layer by layer, faster and faster.">
+<article class="card" data-slug="beat-lanes" data-category="rhythm" data-cats="rhythm" data-group="new" data-order="6" data-title="Beat Lanes" data-desc="Tap four lanes in time with a song that builds itself live, layer by layer, faster and faster.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Beat Lanes artwork">
 <defs><linearGradient id="art-beat-lanes-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#151a4a"/><stop offset="1" stop-color="#05060f"/></linearGradient>
@@ -382,10 +434,10 @@
 <div class="card-body">
 <h3><a href="games/beat-lanes.html">Beat Lanes</a></h3>
 <p>Tap four lanes in time with a song that builds itself live, layer by layer, faster and faster.</p>
-<div class="card-foot"><span class="tag ">Rhythm</span><a class="btn btn-primary btn-sm" href="games/beat-lanes.html">Play Now</a></div>
+<div class="card-foot"><span class="tag pink">Rhythm</span><a class="btn btn-primary btn-sm" href="games/beat-lanes.html" aria-label="Play Beat Lanes">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="chain-pop" data-category="casual" data-title="Chain Pop" data-desc="One tap sets off a blast, every orb it touches pops and blasts too, and each pop plays the next note of a rising tune.">
+<article class="card" data-slug="chain-pop" data-category="casual" data-cats="casual" data-group="new" data-order="7" data-title="Chain Pop" data-desc="One tap sets off a blast, every orb it touches pops and blasts too, and each pop plays the next note of a rising tune.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Chain Pop artwork">
 <defs><radialGradient id="art-chain-pop-bg" cx="0.5" cy="0.55" r="0.75"><stop offset="0" stop-color="#1d2470"/><stop offset="1" stop-color="#05060f"/></radialGradient>
@@ -412,10 +464,10 @@
 <div class="card-body">
 <h3><a href="games/chain-pop.html">Chain Pop</a></h3>
 <p>One tap sets off a blast, every orb it touches pops and blasts too, and each pop plays the next note of a rising tune.</p>
-<div class="card-foot"><span class="tag ">Casual</span><a class="btn btn-primary btn-sm" href="games/chain-pop.html">Play Now</a></div>
+<div class="card-foot"><span class="tag pink">Casual</span><a class="btn btn-primary btn-sm" href="games/chain-pop.html" aria-label="Play Chain Pop">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="sky-hopper" data-category="arcade" data-title="Sky Hopper" data-desc="Steer a bouncing paper lantern up through the sky, chain embers in mid air and climb from dusk to the stars.">
+<article class="card" data-slug="sky-hopper" data-category="arcade" data-cats="arcade" data-group="new" data-order="8" data-title="Sky Hopper" data-desc="Steer a bouncing paper lantern up through the sky, chain embers in mid air and climb from dusk to the stars.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Sky Hopper artwork">
 <defs><linearGradient id="art-sky-hopper-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050817"/><stop offset="0.55" stop-color="#1d1b4e"/><stop offset="1" stop-color="#8e3f57"/></linearGradient>
@@ -447,10 +499,10 @@
 <div class="card-body">
 <h3><a href="games/sky-hopper.html">Sky Hopper</a></h3>
 <p>Steer a bouncing paper lantern up through the sky, chain embers in mid air and climb from dusk to the stars.</p>
-<div class="card-foot"><span class="tag ">Arcade</span><a class="btn btn-primary btn-sm" href="games/sky-hopper.html">Play Now</a></div>
+<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="games/sky-hopper.html" aria-label="Play Sky Hopper">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="ricochet" data-category="puzzle" data-title="Ricochet Lab" data-desc="Bounce a laser off mirrors and walls to shatter every crystal before your shots run out.">
+<article class="card" data-slug="ricochet" data-category="puzzle" data-cats="puzzle" data-group="new" data-order="9" data-title="Ricochet Lab" data-desc="Bounce a laser off mirrors and walls to shatter every crystal before your shots run out.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Ricochet Lab artwork">
 <defs><radialGradient id="art-ricochet-bg" cx="0.5" cy="0.45" r="0.75"><stop offset="0" stop-color="#141d52"/><stop offset="1" stop-color="#05060f"/></radialGradient>
@@ -485,10 +537,10 @@
 <div class="card-body">
 <h3><a href="games/ricochet.html">Ricochet Lab</a></h3>
 <p>Bounce a laser off mirrors and walls to shatter every crystal before your shots run out.</p>
-<div class="card-foot"><span class="tag ">Puzzle</span><a class="btn btn-primary btn-sm" href="games/ricochet.html">Play Now</a></div>
+<div class="card-foot"><span class="tag amber">Puzzle</span><a class="btn btn-primary btn-sm" href="games/ricochet.html" aria-label="Play Ricochet Lab">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="putt-planet" data-category="puzzle" data-title="Putt Planet" data-desc="Mini golf in space where planets bend every putt, across nine new holes each round.">
+<article class="card" data-slug="putt-planet" data-category="sports" data-cats="sports puzzle" data-group="new" data-order="10" data-title="Putt Planet" data-desc="Mini golf in space where planets bend every putt, across nine new holes each round.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Putt Planet artwork">
 <defs><radialGradient id="art-pp-bg" cx="0.5" cy="0.45" r="0.75"><stop offset="0" stop-color="#141b4d"/><stop offset="1" stop-color="#04050d"/></radialGradient>
@@ -516,10 +568,10 @@
 <div class="card-body">
 <h3><a href="games/putt-planet.html">Putt Planet</a></h3>
 <p>Mini golf in space where planets bend every putt, across nine new holes each round.</p>
-<div class="card-foot"><span class="tag ">Sports</span><a class="btn btn-primary btn-sm" href="games/putt-planet.html">Play Now</a></div>
+<div class="card-foot"><span class="tag lime">Sports</span><a class="btn btn-primary btn-sm" href="games/putt-planet.html" aria-label="Play Putt Planet">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="rail-switch" data-category="puzzle" data-title="Rail Rush" data-desc="Flip the switches to send every coloured train racing out of the tunnel to the station of its colour.">
+<article class="card" data-slug="rail-switch" data-category="strategy" data-cats="strategy puzzle" data-group="new" data-order="11" data-title="Rail Rush" data-desc="Flip the switches to send every coloured train racing out of the tunnel to the station of its colour.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Rail Rush artwork">
 <defs><radialGradient id="art-rs-bg" cx="0.5" cy="0.45" r="0.75"><stop offset="0" stop-color="#14204f"/><stop offset="1" stop-color="#04060e"/></radialGradient>
@@ -554,10 +606,10 @@
 <div class="card-body">
 <h3><a href="games/rail-switch.html">Rail Rush</a></h3>
 <p>Flip the switches to send every coloured train racing out of the tunnel to the station of its colour.</p>
-<div class="card-foot"><span class="tag ">Strategy</span><a class="btn btn-primary btn-sm" href="games/rail-switch.html">Play Now</a></div>
+<div class="card-foot"><span class="tag lime">Strategy</span><a class="btn btn-primary btn-sm" href="games/rail-switch.html" aria-label="Play Rail Rush">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="pipe-spin" data-category="puzzle" data-title="Pipe Spin" data-desc="Spin pipe tiles to steer glowing liquid into every drain before the flow spills.">
+<article class="card" data-slug="pipe-spin" data-category="puzzle" data-cats="puzzle" data-group="new" data-order="12" data-title="Pipe Spin" data-desc="Spin pipe tiles to steer glowing liquid into every drain before the flow spills.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Pipe Spin artwork">
 <defs><radialGradient id="art-ps-bg" cx="0.5" cy="0.45" r="0.75"><stop offset="0" stop-color="#18215e"/><stop offset="1" stop-color="#060818"/></radialGradient>
@@ -590,10 +642,10 @@
 <div class="card-body">
 <h3><a href="games/pipe-spin.html">Pipe Spin</a></h3>
 <p>Spin pipe tiles to steer glowing liquid into every drain before the flow spills.</p>
-<div class="card-foot"><span class="tag ">Puzzle</span><a class="btn btn-primary btn-sm" href="games/pipe-spin.html">Play Now</a></div>
+<div class="card-foot"><span class="tag amber">Puzzle</span><a class="btn btn-primary btn-sm" href="games/pipe-spin.html" aria-label="Play Pipe Spin">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="sum-grid" data-category="puzzle" data-title="Sum Surge" data-desc="Drag through touching number tiles that add up to the target before the clock runs dry.">
+<article class="card" data-slug="sum-grid" data-category="brain" data-cats="brain puzzle" data-group="new" data-order="13" data-title="Sum Surge" data-desc="Drag through touching number tiles that add up to the target before the clock runs dry.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Sum Surge artwork">
 <defs><radialGradient id="art-sg-bg" cx="0.4" cy="0.45" r="0.75"><stop offset="0" stop-color="#16205a"/><stop offset="1" stop-color="#05060f"/></radialGradient><filter id="art-sg-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>
@@ -645,22 +697,10 @@
 <div class="card-body">
 <h3><a href="games/sum-grid.html">Sum Surge</a></h3>
 <p>Drag through touching number tiles that add up to the target before the clock runs dry.</p>
-<div class="card-foot"><span class="tag amber">Brain</span><a class="btn btn-primary btn-sm" href="games/sum-grid.html">Play Now</a></div>
+<div class="card-foot"><span class="tag blue">Brain</span><a class="btn btn-primary btn-sm" href="games/sum-grid.html" aria-label="Play Sum Surge">Play</a></div>
 </div>
 </article>
-</div>
-</div>
-</section>
-<!-- new-games:end -->
-
-<section class="section" id="more-games">
-<div class="wrap">
-<div class="section-head">
-<h2>More games</h2>
-<p>Ten quick extras: timing, memory, puzzles and reflex games. Same deal — free, no sign-up, best scores saved on your device.</p>
-</div>
-<div class="grid" id="moreGrid">
-<article class="card" data-slug="extra-stack" data-category="action" data-title="Stack Snap" data-desc="Drop each block cleanly and build the tallest tower. One bad landing ends the run.">
+<article class="card" data-slug="extra-stack" data-category="action" data-cats="action" data-group="more" data-order="14" data-title="Stack Snap" data-desc="Drop each block cleanly and build the tallest tower. One bad landing ends the run.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Stack Snap artwork">
 <defs><linearGradient id="art-ss" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#33185f"/><stop offset="1" stop-color="#0b0e1e"/></linearGradient></defs>
@@ -678,10 +718,10 @@
 <div class="card-body">
 <h3><a href="extra/stack.html">Stack Snap</a></h3>
 <p>Drop each block cleanly and build the tallest tower. One bad landing ends the run.</p>
-<div class="card-foot"><span class="tag">Action</span><a class="btn btn-primary btn-sm" href="extra/stack.html">Play Now</a></div>
+<div class="card-foot"><span class="tag">Action</span><a class="btn btn-primary btn-sm" href="extra/stack.html" aria-label="Play Stack Snap">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="extra-orbit" data-category="arcade" data-title="Orbit Switch" data-desc="Switch orbit lanes and slip past incoming hazards. How long can you survive?">
+<article class="card" data-slug="extra-orbit" data-category="arcade" data-cats="arcade" data-group="more" data-order="15" data-title="Orbit Switch" data-desc="Switch orbit lanes and slip past incoming hazards. How long can you survive?">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Orbit Switch artwork">
 <defs><linearGradient id="art-os" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14295e"/><stop offset="1" stop-color="#0b0e1e"/></linearGradient></defs>
@@ -699,10 +739,10 @@
 <div class="card-body">
 <h3><a href="extra/orbit.html">Orbit Switch</a></h3>
 <p>Switch orbit lanes and slip past incoming hazards. How long can you survive?</p>
-<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="extra/orbit.html">Play Now</a></div>
+<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="extra/orbit.html" aria-label="Play Orbit Switch">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="extra-gravity" data-category="action" data-title="Gravity Flip" data-desc="Run between floor and ceiling. Flip gravity before the next block.">
+<article class="card" data-slug="extra-gravity" data-category="action" data-cats="action" data-group="more" data-order="16" data-title="Gravity Flip" data-desc="Run between floor and ceiling. Flip gravity before the next block.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Gravity Flip artwork">
 <defs><linearGradient id="art-gf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241547"/><stop offset="1" stop-color="#0b0e1e"/></linearGradient></defs>
@@ -721,10 +761,10 @@
 <div class="card-body">
 <h3><a href="extra/gravity.html">Gravity Flip</a></h3>
 <p>Run between floor and ceiling. Flip gravity before the next block.</p>
-<div class="card-foot"><span class="tag">Action</span><a class="btn btn-primary btn-sm" href="extra/gravity.html">Play Now</a></div>
+<div class="card-foot"><span class="tag">Action</span><a class="btn btn-primary btn-sm" href="extra/gravity.html" aria-label="Play Gravity Flip">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="extra-memory" data-category="puzzle" data-title="Memory Pulse" data-desc="Watch the light sequence, then repeat it without missing a beat.">
+<article class="card" data-slug="extra-memory" data-category="brain" data-cats="brain puzzle" data-group="more" data-order="17" data-title="Memory Pulse" data-desc="Watch the light sequence, then repeat it without missing a beat.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Memory Pulse artwork">
 <defs><linearGradient id="art-mp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c2b52"/><stop offset="1" stop-color="#0b0e1e"/></linearGradient></defs>
@@ -741,10 +781,10 @@
 <div class="card-body">
 <h3><a href="extra/memory.html">Memory Pulse</a></h3>
 <p>Watch the light sequence, then repeat it without missing a beat.</p>
-<div class="card-foot"><span class="tag amber">Puzzle</span><a class="btn btn-primary btn-sm" href="extra/memory.html">Play Now</a></div>
+<div class="card-foot"><span class="tag blue">Brain</span><a class="btn btn-primary btn-sm" href="extra/memory.html" aria-label="Play Memory Pulse">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="extra-pour" data-category="arcade" data-title="Perfect Pour" data-desc="Hold to fill, release inside the green zone. Don't let it overflow.">
+<article class="card" data-slug="extra-pour" data-category="casual" data-cats="casual arcade" data-group="more" data-order="18" data-title="Perfect Pour" data-desc="Hold to fill, release inside the green zone. Don't let it overflow.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Perfect Pour artwork">
 <defs><linearGradient id="art-pp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14295e"/><stop offset="1" stop-color="#0b0e1e"/></linearGradient></defs>
@@ -761,10 +801,10 @@
 <div class="card-body">
 <h3><a href="extra/pour.html">Perfect Pour</a></h3>
 <p>Hold to fill, release inside the green zone. Don't let it overflow.</p>
-<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="extra/pour.html">Play Now</a></div>
+<div class="card-foot"><span class="tag pink">Casual</span><a class="btn btn-primary btn-sm" href="extra/pour.html" aria-label="Play Perfect Pour">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="extra-gate" data-category="arcade" data-title="Gatekeeper" data-desc="Tap when the moving pointer enters the shrinking opening.">
+<article class="card" data-slug="extra-gate" data-category="arcade" data-cats="arcade" data-group="more" data-order="19" data-title="Gatekeeper" data-desc="Tap when the moving pointer enters the shrinking opening.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Gatekeeper artwork">
 <defs><linearGradient id="art-gk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#33185f"/><stop offset="1" stop-color="#0b0e1e"/></linearGradient></defs>
@@ -781,10 +821,10 @@
 <div class="card-body">
 <h3><a href="extra/gate.html">Gatekeeper</a></h3>
 <p>Tap when the moving pointer enters the shrinking opening.</p>
-<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="extra/gate.html">Play Now</a></div>
+<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="extra/gate.html" aria-label="Play Gatekeeper">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="extra-maze" data-category="puzzle" data-title="Maze Dash" data-desc="Find the exit through a fresh maze, in as few moves as you can.">
+<article class="card" data-slug="extra-maze" data-category="puzzle" data-cats="puzzle" data-group="more" data-order="20" data-title="Maze Dash" data-desc="Find the exit through a fresh maze, in as few moves as you can.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Maze Dash artwork">
 <defs><linearGradient id="art-md" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c2b52"/><stop offset="1" stop-color="#0b0e1e"/></linearGradient></defs>
@@ -802,10 +842,10 @@
 <div class="card-body">
 <h3><a href="extra/maze.html">Maze Dash</a></h3>
 <p>Find the exit through a fresh maze, in as few moves as you can.</p>
-<div class="card-foot"><span class="tag amber">Puzzle</span><a class="btn btn-primary btn-sm" href="extra/maze.html">Play Now</a></div>
+<div class="card-foot"><span class="tag amber">Puzzle</span><a class="btn btn-primary btn-sm" href="extra/maze.html" aria-label="Play Maze Dash">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="extra-echo" data-category="puzzle" data-title="Echo Hunt" data-desc="Remember the glowing tile, then find it in a growing grid.">
+<article class="card" data-slug="extra-echo" data-category="brain" data-cats="brain puzzle" data-group="more" data-order="21" data-title="Echo Hunt" data-desc="Remember the glowing tile, then find it in a growing grid.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Echo Hunt artwork">
 <defs><linearGradient id="art-eh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241547"/><stop offset="1" stop-color="#0b0e1e"/></linearGradient></defs>
@@ -826,10 +866,10 @@
 <div class="card-body">
 <h3><a href="extra/echo.html">Echo Hunt</a></h3>
 <p>Remember the glowing tile, then find it in a growing grid.</p>
-<div class="card-foot"><span class="tag amber">Puzzle</span><a class="btn btn-primary btn-sm" href="extra/echo.html">Play Now</a></div>
+<div class="card-foot"><span class="tag blue">Brain</span><a class="btn btn-primary btn-sm" href="extra/echo.html" aria-label="Play Echo Hunt">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="extra-color" data-category="puzzle" data-title="Color Rule" data-desc="Follow the changing rule and tap the right colors before time runs out.">
+<article class="card" data-slug="extra-color" data-category="brain" data-cats="brain puzzle" data-group="more" data-order="22" data-title="Color Rule" data-desc="Follow the changing rule and tap the right colors before time runs out.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Color Rule artwork">
 <defs><linearGradient id="art-cr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14295e"/><stop offset="1" stop-color="#0b0e1e"/></linearGradient></defs>
@@ -847,10 +887,10 @@
 <div class="card-body">
 <h3><a href="extra/color.html">Color Rule</a></h3>
 <p>Follow the changing rule and tap the right colors before time runs out.</p>
-<div class="card-foot"><span class="tag amber">Puzzle</span><a class="btn btn-primary btn-sm" href="extra/color.html">Play Now</a></div>
+<div class="card-foot"><span class="tag blue">Brain</span><a class="btn btn-primary btn-sm" href="extra/color.html" aria-label="Play Color Rule">Play</a></div>
 </div>
 </article>
-<article class="card" data-slug="extra-second" data-category="arcade" data-title="One-Second Hero" data-desc="Estimate short time intervals by feel. Five attempts, one personal best.">
+<article class="card" data-slug="extra-second" data-category="casual" data-cats="casual arcade" data-group="more" data-order="23" data-title="One-Second Hero" data-desc="Estimate short time intervals by feel. Five attempts, one personal best.">
 <div class="card-art">
 <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="One-Second Hero artwork">
 <defs><linearGradient id="art-oh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#33185f"/><stop offset="1" stop-color="#0b0e1e"/></linearGradient></defs>
@@ -866,49 +906,71 @@
 <div class="card-body">
 <h3><a href="extra/second.html">One-Second Hero</a></h3>
 <p>Estimate short time intervals by feel. Five attempts, one personal best.</p>
-<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="extra/second.html">Play Now</a></div>
+<div class="card-foot"><span class="tag pink">Casual</span><a class="btn btn-primary btn-sm" href="extra/second.html" aria-label="Play One-Second Hero">Play</a></div>
 </div>
 </article>
 </div>
-</div>
-</section>
-
-<section class="section" id="recent">
-<div class="wrap">
-<div class="section-head">
-<h2>Recently played</h2>
-<p>Jump back into the games you played last. Stored only in your browser.</p>
-</div>
-<div class="grid" id="recentGrid"></div>
-<div class="empty-state" id="recentEmpty">
-<p><strong>Nothing here yet.</strong><br>Games you play will show up here for a quick return.</p>
+<div class="empty-state explore-empty hidden" id="noResults">
+<svg class="es-art" viewBox="0 0 96 72" aria-hidden="true" focusable="false"><rect x="6" y="10" width="60" height="42" rx="9" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="2.5"/><circle cx="60" cy="44" r="14" fill="none" stroke="#35d9f2" stroke-width="3"/><path d="M70 54l12 12" stroke="#35d9f2" stroke-width="4" stroke-linecap="round"/><path d="M56 40q4-5 8 0" fill="none" stroke="#8b5cf6" stroke-width="2.5" stroke-linecap="round"/></svg>
+<p><strong>No games match that.</strong><br><span id="noResultsText">Try another word, or pick a different category.</span></p>
+<button class="btn btn-ghost btn-sm" id="clearSearch" type="button">Clear search</button>
 </div>
 </div>
 </section>
 
-<section class="section" id="favourites">
+<section class="more-band" id="more-games" aria-labelledby="moreTitle">
 <div class="wrap">
-<div class="section-head">
-<h2>Your favourites</h2>
-<p>Tap the star on any game to keep it here.</p>
+<div class="section-head" data-reveal>
+<p class="eyebrow">More games</p>
+<h2 id="moreTitle">Ten quick extras</h2>
+<p>Timing, memory, puzzles and reflex games for a spare minute. Free, no sign-up, best scores saved on your device.</p>
 </div>
-<div class="grid" id="favGrid"></div>
-<div class="empty-state" id="favEmpty">
-<p><strong>No favourites yet.</strong><br>Tap the star on a game card to save it here.</p>
-</div>
+<div class="more-grid" id="moreGrid" data-reveal style="--stagger:1"></div>
+<p class="more-link"><a href="extra/index.html">Open the extras hub <span aria-hidden="true">→</span></a></p>
 </div>
 </section>
 
-<section class="section" id="about">
-<div class="wrap">
-<div class="section-head">
-<h2>About Tiny Arcade</h2>
+<div class="wrap yours">
+<section class="section yours-col" id="recent" aria-labelledby="recentTitle">
+<div class="section-head" data-reveal>
+<p class="eyebrow">Pick up where you left off</p>
+<h2 id="recentTitle" tabindex="-1">Recently played</h2>
 </div>
-<div class="about-text">
-<p>Tiny Arcade is a free browser gaming platform. Every game runs entirely in your web browser — there is nothing to download, nothing to install, and no account to create. Open a game, press Start, and play.</p>
-<p>The games are original works, written in plain HTML, CSS, and JavaScript. New games are added regularly.</p>
+<div class="mini-list" id="recentGrid" role="list"></div>
+<div class="empty-state mini-empty" id="recentEmpty">
+<svg class="es-art" viewBox="0 0 96 72" aria-hidden="true" focusable="false"><circle cx="48" cy="36" r="24" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="2.5"/><path d="M48 22v14l9 6" fill="none" stroke="#35d9f2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 20l-6-6M78 20l6-6" stroke="#8b5cf6" stroke-width="2.5" stroke-linecap="round"/></svg>
+<p><strong>Nothing here yet.</strong><br>Games you play show up here for a quick return. Stored only in your browser.</p>
+<a class="btn btn-ghost btn-sm" href="games/nova-rush.html">Start with Nova Rush</a>
 </div>
-<div class="features">
+</section>
+<section class="section yours-col" id="favourites" aria-labelledby="favTitle">
+<div class="section-head" data-reveal>
+<p class="eyebrow">Saved by you</p>
+<h2 id="favTitle" tabindex="-1">Your favourites</h2>
+</div>
+<div class="mini-list" id="favGrid" role="list"></div>
+<div class="empty-state mini-empty" id="favEmpty">
+<svg class="es-art" viewBox="0 0 96 72" aria-hidden="true" focusable="false"><path d="M48 12l7.2 14.9 16.3 2.2-12 11.4 3 16.2L48 49l-14.5 7.7 3-16.2-12-11.4 16.3-2.2Z" fill="none" stroke="#ffb347" stroke-width="2.6" stroke-linejoin="round"/><circle cx="20" cy="56" r="3" fill="#8b5cf6"/><circle cx="78" cy="14" r="2.5" fill="#35d9f2"/></svg>
+<p><strong>No favourites yet.</strong><br>Tap the star on any game card to keep it here.</p>
+<a class="btn btn-ghost btn-sm" href="#explore">Browse games</a>
+</div>
+</section>
+</div>
+
+<section class="section about" id="about" aria-labelledby="aboutTitle">
+<div class="wrap about-grid">
+<div class="about-lead" data-reveal>
+<p class="eyebrow">About Tiny Arcade</p>
+<h2 id="aboutTitle">Free mini games, right in your browser</h2>
+<p class="about-arcade">Tiny Arcade is a free collection of 24 mini games you can play instantly in your browser: Nova Rush, Cave Glider, Beat Lanes, Chain Pop, Sky Hopper, Ricochet Lab, Putt Planet, Rail Rush, Pipe Spin and Sum Surge, the classics Fruit Slice, Snake, Brick Breaker and Memory Match, and 10 quick extras such as Stack Snap, Orbit Switch and Maze Dash. Nothing to download, no account, no sign-up. Your best scores are saved on your own device, every game works on phones and computers, and once you have opened a game it also works offline. New games are added regularly.</p>
+<a class="about-more" href="about.html">More about the arcade <span aria-hidden="true">→</span></a>
+</div>
+<div class="about-features" data-reveal style="--stagger:1">
+<div class="feature">
+<div class="f-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.5 12.5 3.5H21v8.5l-9 9a2.1 2.1 0 0 1-3 0l-5.5-5.5a2.1 2.1 0 0 1 0-3Z"/><circle cx="16" cy="8.5" r="1.6" fill="currentColor" stroke="none"/></svg></div>
+<h3>Free to play</h3>
+<p>Every game is free, with nothing locked away.</p>
+</div>
 <div class="feature">
 <div class="f-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v10M7.5 10 12 14.5 16.5 10M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"/><path d="M4 4l16 16" stroke-width="2.4"/></svg></div>
 <h3>No downloads</h3>
@@ -916,13 +978,13 @@
 </div>
 <div class="feature">
 <div class="f-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/><path d="M4 4l16 16" stroke-width="2.4"/></svg></div>
-<h3>No sign-up</h3>
+<h3>No registration</h3>
 <p>No accounts, no passwords, no waiting.</p>
 </div>
 <div class="feature">
-<div class="f-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.5 12.5 3.5H21v8.5l-9 9a2.1 2.1 0 0 1-3 0l-5.5-5.5a2.1 2.1 0 0 1 0-3Z"/><circle cx="16" cy="8.5" r="1.6" fill="currentColor" stroke="none"/></svg></div>
-<h3>Free to play</h3>
-<p>Every game is free, with nothing locked away.</p>
+<div class="f-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8Z"/><path d="M18.5 16.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/></svg></div>
+<h3>Original games</h3>
+<p>Every game is an original, written in plain HTML, CSS and JavaScript.</p>
 </div>
 <div class="feature">
 <div class="f-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="13" height="10" rx="2"/><path d="M7 18h6M9 14v4"/><rect x="15.5" y="10" width="6" height="10" rx="1.8"/><path d="M18.5 17.5h.01"/></svg></div>
@@ -936,11 +998,6 @@
 </div>
 </div>
 </div>
-</section>
-
-<section class="wrap about-arcade">
-<h2>Free mini games, right in your browser</h2>
-<p>Tiny Arcade is a free collection of 24 mini games you can play instantly in your browser: Nova Rush, Cave Glider, Beat Lanes, Chain Pop, Sky Hopper, Ricochet Lab, Putt Planet, Rail Rush, Pipe Spin and Sum Surge, the classics Fruit Slice, Snake, Brick Breaker and Memory Match, and 10 quick extras such as Stack Snap, Orbit Switch and Maze Dash. Nothing to download, no account, no sign-up. Your best scores are saved on your own device, every game works on phones and computers, and once you have opened a game it also works offline. New games are added regularly.</p>
 </section>
 </main>
 <footer class="site">
@@ -986,8 +1043,9 @@
 </div>
 <span class="footer-signature" aria-hidden="true">TINY ARCADE</span>
 </footer>
-<script src="js/arcade.js?v=20261212-5"></script>
+<script src="js/arcade.js?v=20261212-6"></script>
 <script src="js/games-data.js?v=20261212-6" defer></script>
 <script src="js/motion.js?v=20261212-6" defer></script>
+<script src="js/achievements.js?v=20261212-6" defer></script>
 </body>
 </html>

@@ -6,44 +6,49 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#070812">
 <title>You're offline · Tiny Arcade</title>
+<script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <style>
-  :root { --bg: #070812; --surface: #12152b; --border: rgba(255,255,255,.09); --ink: #eef0ff; --muted: #9aa3c7; --violet: #7c5cff; --blue: #2f7bff; }
+  /* Self-contained on purpose: this page is shown by the service worker when nothing else can load. */
+  @font-face { font-family: "Sora"; src: url("/fonts/sora.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+  :root {
+    --bg: #080a12; --surface: #111522; --border: rgba(255,255,255,.1); --ink: #f5f7ff; --muted: #a3aac0;
+    --violet: #8b5cf6; --blue: #4d8dff; --cyan: #35d9f2;
+    --display: "Sora", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  [data-theme="light"] { --bg: #f3f4fa; --surface: #ffffff; --border: rgba(23,26,51,.14); --ink: #171a33; --muted: #4f5679; }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body {
     margin: 0; display: grid; place-items: center; padding: 24px;
-    background: radial-gradient(circle at 20% 10%, rgba(124,92,255,.22), transparent 55%), var(--bg);
-    color: var(--ink); line-height: 1.6;
+    background: radial-gradient(60vmax 60vmax at 15% 0%, rgba(139,92,246,.22), transparent 60%), radial-gradient(50vmax 50vmax at 100% 100%, rgba(77,141,255,.16), transparent 60%), var(--bg);
+    color: var(--ink); line-height: 1.65;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
-  main {
-    width: 100%; max-width: 440px; text-align: center; padding: 36px 28px;
-    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
-    box-shadow: 0 18px 40px rgba(0,0,0,.45);
-  }
-  .mark {
-    width: 64px; height: 64px; margin: 0 auto 18px; border-radius: 18px; display: grid; place-items: center;
-    background: linear-gradient(135deg, var(--violet), var(--blue));
-  }
-  .mark svg { width: 38px; height: 38px; }
-  h1 { margin: 0 0 8px; font-size: 1.6rem; line-height: 1.2; }
-  p { margin: 0 0 14px; color: var(--muted); }
-  .btn {
-    display: inline-block; margin-top: 8px; padding: 12px 22px; border-radius: 999px; font-weight: 700;
-    color: #fff; text-decoration: none; background: linear-gradient(135deg, var(--violet), var(--blue));
-  }
-  .btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-  .retry { display: block; margin: 14px auto 0; background: none; border: 0; color: var(--muted); font: inherit; text-decoration: underline; cursor: pointer; }
+  main { width: 100%; max-width: 34rem; padding: clamp(28px, 6vw, 44px); background: var(--surface); border: 1px solid var(--border); border-radius: 24px; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+  .mark { width: 56px; height: 56px; margin: 0 0 22px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(120deg, var(--violet), var(--blue) 55%, var(--cyan)); box-shadow: 0 10px 30px rgba(139,92,246,.35); }
+  .mark svg { width: 32px; height: 32px; }
+  .eyebrow { margin: 0 0 10px; font: 650 .78rem/1 var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--cyan); }
+  [data-theme="light"] .eyebrow { color: #0e7490; }
+  h1 { margin: 0 0 14px; font-family: var(--display); font-size: clamp(2rem, 7vw, 2.7rem); line-height: 1.05; letter-spacing: -.03em; }
+  p { margin: 0 0 14px; color: var(--muted); max-width: 68ch; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 22px; border-radius: 14px; font: 650 1rem var(--display); text-decoration: none; cursor: pointer; }
+  .btn-primary { color: #fff; border: 0; background: linear-gradient(135deg, var(--violet), var(--blue)); }
+  .retry { background: transparent; color: var(--ink); border: 1px solid var(--border); }
+  .btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 </style>
 </head>
 <body>
 <main>
   <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7.5v9l8-4.5Z" fill="#fff"/></svg></div>
+  <p class="eyebrow">Tiny Arcade</p>
   <h1>You're offline</h1>
   <p>This page isn't saved on your device yet. Check your connection and try again.</p>
   <p>Games you've opened before still work offline, so you can keep playing those.</p>
-  <a class="btn" href="/">Back to Tiny Arcade</a>
-  <button class="retry" type="button" onclick="location.reload()">Try again</button>
+  <div class="actions">
+    <a class="btn btn-primary" href="/">Back to Tiny Arcade</a>
+    <button class="btn retry" type="button" onclick="location.reload()">Try again</button>
+  </div>
 </main>
 </body>
 </html>

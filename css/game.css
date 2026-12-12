@@ -1,0 +1,265 @@
+/* Tiny Arcade — game pages (games/*.html, extra/*.html, the Extra hub).
+   Loaded after styles.css. One layout for all 24 games:
+   breadcrumb → header (title, tags, description, your best, favourite)
+   → the arena (HUD + framed stage + on-screen controls) → How to play
+   → related games. Each page sets --game-accent / --game-accent-2 on .gp
+   (colours from the game's own card art). The stage is always dark, so it
+   carries its own dark tokens in both themes. Nothing here moves, resizes or
+   blocks the game's own elements; fullscreen keeps the styles.css rules. */
+
+.gp {
+  --game-accent: var(--violet);
+  --game-accent-2: var(--cyan);
+  --ga-12: color-mix(in srgb, var(--game-accent) 12%, transparent);
+  --ga-22: color-mix(in srgb, var(--game-accent) 22%, transparent);
+  --ga-40: color-mix(in srgb, var(--game-accent) 40%, transparent);
+  --ga-ink: color-mix(in srgb, var(--game-accent) 62%, #f5f7ff);
+}
+[data-theme="light"] .gp { --ga-ink: color-mix(in srgb, var(--game-accent) 42%, #171a33); }
+main.gp, main.extra-page {
+  padding-top: var(--sp-4);
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.extra-page > .gp { padding-top: 0; }
+
+/* ---------- Breadcrumb ---------- */
+.gp-crumbs ol { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0 0 var(--sp-2); padding: 0; font: 500 var(--fs-xs)/1.2 var(--font-text); color: var(--muted); }
+.gp-crumbs li { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.gp-crumbs li + li::before { content: ""; width: 6px; height: 6px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: rotate(45deg); opacity: 0.55; flex: none; }
+.gp-crumbs a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); text-decoration: none; transition: color var(--t-micro) var(--ease-out); }
+.gp-crumbs a:hover { color: var(--ink); }
+.gp-crumbs [aria-current] { color: var(--ink-soft); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Header ---------- */
+.gp .game-head.gp-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--sp-3) var(--sp-5); margin: 0 0 var(--sp-5); }
+.gp-head-main { min-width: 0; }
+.gp .game-title { gap: 12px; }
+.gp .game-title h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(2rem, 5.2vw, 3.2rem); line-height: 1.02; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+.gp .game-title h1:empty { display: none; }
+.gp .game-title .tag:empty { display: none; }
+.gp-desc { margin: var(--sp-2) 0 0; max-width: 62ch; color: var(--muted); font-size: var(--fs-md); line-height: 1.55; }
+.gp-desc:empty { display: none; }
+.gp-meta { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: var(--sp-3) 0 0; padding: 0; }
+.gp-meta:empty { display: none; }
+.gp-cat, .gp-best { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; font: 600 var(--fs-xs)/1 var(--font-display); letter-spacing: 0.04em; }
+.gp-cat { color: var(--ga-ink); background: var(--ga-12); border: 1px solid var(--ga-22); }
+.gp-best { color: var(--muted); background: var(--surface); border: 1px solid var(--border); }
+.gp-best b { color: var(--ink); font: 700 0.92rem/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.gp-best.is-empty b { color: var(--muted); }
+.gp .game-actions { margin: 0; }
+.gp .game-actions .fav-btn { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--border-strong); }
+.gp .game-actions .fav-btn svg { width: 20px; height: 20px; }
+.gp .game-actions .fav-btn:hover { border-color: var(--ga-40); }
+
+/* ---------- Arena: HUD + stage + on-screen controls ---------- */
+/* No transform, filter or z-index here: the stage's fullscreen fallback is
+   position: fixed and must not be trapped by an ancestor. */
+.gp-arena {
+  position: relative;
+  margin: 0 auto;
+  padding: var(--sp-3);
+  border-radius: var(--r-xl);
+  border: 1px solid var(--border);
+  background:
+    radial-gradient(70% 55% at 50% 35%, var(--ga-12), transparent 72%),
+    radial-gradient(45% 40% at 85% 100%, color-mix(in srgb, var(--game-accent-2) 8%, transparent), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.008));
+  box-shadow: var(--shadow-2);
+}
+.gp-arena--narrow { max-width: 600px; }
+.gp-arena--extra { max-width: 660px; }
+.gp-arena--wide { max-width: 940px; }
+[data-theme="light"] .gp-arena { background: radial-gradient(70% 55% at 50% 35%, var(--ga-12), transparent 72%), var(--surface); }
+
+.gp .hud.gp-hud { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); flex-wrap: wrap; margin: 0 0 var(--sp-3); }
+.gp-stats { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.gp .gp-stats .stat {
+  display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  min-width: 76px; min-height: 48px; padding: 6px 14px;
+  border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--border);
+  font: 600 0.66rem/1.15 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+}
+.gp .gp-stats .stat[hidden] { display: none; }
+.gp .gp-stats .stat b { margin: 3px 0 0; color: var(--ink); font: 700 1.18rem/1 var(--font-display); letter-spacing: -0.01em; text-transform: none; font-variant-numeric: tabular-nums; }
+.gp .gp-stats .stat:first-child { border-color: var(--ga-40); background: linear-gradient(180deg, var(--ga-12), transparent), var(--surface); }
+.gp .gp-stats .stat:first-child b { color: var(--ga-ink); }
+.gp-stats .stat > span { font: inherit; }
+.gp-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.gp .gp-controls .hud-btn {
+  min-height: 44px; padding: 0 16px; border-radius: 999px;
+  font: 600 var(--fs-sm)/1 var(--font-display); letter-spacing: 0.01em;
+  background: var(--surface); border: 1px solid var(--border-strong); color: var(--ink);
+  transition: background-color var(--t-micro) var(--ease-out), border-color var(--t-micro) var(--ease-out), transform var(--t-micro) var(--ease-out);
+}
+.gp .gp-controls .hud-btn:hover { border-color: var(--ga-40); background: var(--surface-2); }
+.gp .gp-controls .hud-btn:active { transform: scale(0.96); }
+.gp .gp-controls .hud-btn[aria-pressed="true"] { color: var(--muted); }
+.gp .gp-controls .gp-fs { padding: 0 14px; }
+
+/* The stage: framed, softly lit, always dark. */
+.gp .stage {
+  --bg: #080a12; --surface: #111522; --surface-2: #171c2b; --surface-3: #1f2536;
+  --border: rgba(255, 255, 255, 0.09); --border-strong: rgba(255, 255, 255, 0.16);
+  --ink: #f5f7ff; --ink-soft: #c9cee0; --muted: #9aa2b8;
+  --ga-ink: color-mix(in srgb, var(--game-accent) 62%, #f5f7ff);
+  color: var(--ink);
+  border-radius: var(--r-lg);
+  border: 1px solid color-mix(in srgb, var(--game-accent) 30%, rgba(255, 255, 255, 0.08));
+  background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--game-accent) 9%, #05070f), #05070f 72%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 0 0 1px rgba(0, 0, 0, 0.35), 0 26px 60px -26px var(--ga-40), 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+.gp .stage:focus-visible { outline: 2px solid var(--game-accent); outline-offset: 3px; }
+.gp .stage.is-pseudo-fs, .gp .stage:fullscreen { border: 0; border-radius: 0; box-shadow: none; background: #05070f; }
+.gp .stage:-webkit-full-screen { border: 0; border-radius: 0; box-shadow: none; background: #05070f; }
+.gp .fs-exit { min-height: 44px; }
+
+/* On-screen pads under the stage */
+.gp .dpad { margin: var(--sp-4) 0 var(--sp-1); }
+.gp .dpad button, .gp .kit-controls button { border-radius: 16px; border-color: var(--border-strong); background: var(--surface); color: var(--ink); touch-action: manipulation; transition: background-color var(--t-micro), transform var(--t-micro) var(--ease-out); }
+.gp .dpad button:active, .gp .kit-controls button:active { transform: scale(0.95); background: var(--ga-22); }
+.gp .kit-controls { margin-top: var(--sp-3); flex-wrap: wrap; }
+
+/* ---------- Overlays: start / pause / game over ---------- */
+.gp .overlay {
+  background: radial-gradient(80% 70% at 50% 45%, color-mix(in srgb, var(--game-accent) 14%, rgba(5, 7, 15, 0.5)), rgba(5, 7, 15, 0.84));
+  backdrop-filter: blur(6px) saturate(125%);
+  -webkit-backdrop-filter: blur(6px) saturate(125%);
+}
+.gp .overlay-card {
+  position: relative;
+  max-width: 440px;
+  padding: 28px 26px 24px;
+  border-radius: var(--r-xl);
+  color: var(--ink);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035)), rgba(16, 19, 32, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14) inset, 0 30px 80px -24px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  animation: gpCardIn var(--t-modal) var(--ease-out) both;
+}
+.gp .overlay-card::before { content: ""; position: absolute; left: 18%; right: 18%; top: -1px; height: 1px; background: linear-gradient(90deg, transparent, var(--game-accent), var(--game-accent-2), transparent); opacity: 0.9; }
+.gp .overlay-card h2 { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.45rem, 4.4vw, 1.9rem); letter-spacing: -0.025em; line-height: 1.1; margin: 0 0 10px; }
+.gp .overlay-card p { color: var(--muted); }
+.gp .overlay-card p:empty { display: none; }
+.gp .overlay-card kbd { background: var(--surface-3); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 6px; padding: 0 6px; font: 600 0.8rem var(--font-text); color: var(--ink); }
+.gp-ov-kicker { margin: 0 0 6px !important; font: 650 var(--fs-xs)/1 var(--font-display) !important; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ga-ink) !important; }
+.gp .overlay-card .keys-hint { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--border); font-size: 0.84rem; }
+.gp .overlay .btn-primary { min-height: 48px; background: linear-gradient(135deg, var(--violet), var(--blue)); box-shadow: 0 10px 30px -8px var(--ga-40), 0 8px 22px rgba(88, 92, 255, 0.3); }
+.gp .overlay .btn-lg { min-width: 200px; min-height: 54px; border-radius: 16px; }
+.gp .overlay .btn-ghost { min-height: 48px; background: rgba(255, 255, 255, 0.05); color: var(--ink); border-color: var(--border-strong); }
+.gp .overlay .btn-ghost:hover { background: rgba(255, 255, 255, 0.1); }
+.gp .overlay .chip { min-height: 40px; }
+
+/* Game over: the first number is the hero score. */
+.gp .overlay-card .ov-stats { gap: 8px; margin: 4px 0 18px; }
+.gp .overlay-card .ov-stats span { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.1); border-radius: 12px; color: var(--muted); font: 600 0.72rem/1.2 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; padding: 8px 12px; }
+.gp .overlay-card .ov-stats b { color: var(--ink); font: 700 1rem/1 var(--font-display); letter-spacing: 0; text-transform: none; margin-left: 6px; font-variant-numeric: tabular-nums; }
+.gp .overlay-card .ov-stats:not(.ov-extra) > span:first-child { flex: 1 0 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 12px 12px; background: radial-gradient(90% 120% at 50% 0%, var(--ga-22), transparent 70%), rgba(255, 255, 255, 0.04); border-color: var(--ga-40); }
+.gp .overlay-card .ov-stats:not(.ov-extra) > span:first-child b { margin: 0; font-size: clamp(2.4rem, 9vw, 3.4rem); letter-spacing: -0.04em; color: #fff; text-shadow: 0 0 30px var(--ga-40); }
+.gp .overlay-card .ov-extra span { font-size: 0.66rem; }
+/* count-up: a decorative copy is shown while the real number stays in place for assistive tech */
+.gp .ov-stats .gp-has-count > b:not(.gp-count) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* A new best, as the game itself reports it */
+.gp .overlay.is-best .overlay-card { border-color: color-mix(in srgb, var(--game-accent) 60%, transparent); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14) inset, 0 0 0 1px var(--ga-40), 0 0 70px -10px var(--ga-40), 0 30px 80px -24px rgba(0, 0, 0, 0.75); animation: gpCardIn var(--t-modal) var(--ease-out) both, gpBest 1.6s var(--ease-out) 1 both 0.2s; }
+.gp .overlay.is-best .overlay-card::after {
+  content: "★ New personal best";
+  position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%);
+  padding: 6px 14px; border-radius: 999px; white-space: nowrap;
+  font: 700 0.72rem/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase;
+  color: #10131f; background: linear-gradient(120deg, var(--game-accent), var(--game-accent-2));
+  box-shadow: 0 8px 24px -6px var(--ga-40);
+}
+@keyframes gpCardIn { from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.97); } }
+@keyframes gpBest { 0% { box-shadow: 0 0 0 0 var(--ga-40), 0 30px 80px -24px rgba(0, 0, 0, 0.75); } 40% { box-shadow: 0 0 0 10px transparent, 0 0 90px 0 var(--ga-40), 0 30px 80px -24px rgba(0, 0, 0, 0.75); } }
+
+/* ---------- How to play ---------- */
+.gp .panel.gp-how { max-width: 940px; margin: var(--sp-6) auto 0; border-radius: var(--r-lg); background: var(--surface); border-color: var(--border); }
+.gp .gp-how summary { min-height: 56px; padding: 14px 20px; font: 650 var(--fs-lg)/1.2 var(--font-display); letter-spacing: -0.01em; }
+.gp .gp-how summary::before { content: ""; width: 10px; height: 10px; border-radius: 3px; margin-right: 10px; background: linear-gradient(135deg, var(--game-accent), var(--game-accent-2)); flex: none; }
+.gp .gp-how summary { justify-content: flex-start; }
+.gp .gp-how summary::after { margin-left: auto; }
+.gp .gp-how .panel-body { padding: 0 20px 20px; font-size: 0.97rem; line-height: 1.65; }
+.gp .gp-how .panel-body ul { list-style: none; padding: 0; display: grid; gap: 8px; }
+.gp .gp-how .panel-body li { position: relative; margin: 0; padding: 10px 14px 10px 30px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--border); }
+.gp .gp-how .panel-body li::before { content: ""; position: absolute; left: 13px; top: 1.15em; width: 6px; height: 6px; border-radius: 50%; background: var(--game-accent); }
+.gp .gp-how .panel-body strong { color: var(--ink); }
+.gp .gp-how .panel-body kbd { font-family: var(--font-text); font-weight: 600; }
+
+/* ---------- Related games ---------- */
+.gp-related { max-width: 940px; margin: var(--sp-7) auto 0; }
+.gp-related-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); margin-bottom: var(--sp-4); }
+.gp-related-head h2 { margin: 0; font: 700 clamp(1.3rem, 3vw, 1.7rem)/1.1 var(--font-display); letter-spacing: -0.03em; }
+.gp-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font: 600 var(--fs-sm)/1 var(--font-display); text-decoration: none; transition: border-color var(--t-micro), background-color var(--t-micro); }
+.gp-back:hover { border-color: var(--ga-40); background: var(--surface-2); }
+.gp-related-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
+.gp-related-grid:empty { display: none; }
+.gp-rel { display: flex; flex-direction: column; height: 100%; border-radius: var(--r-lg); overflow: hidden; background: var(--surface); border: 1px solid var(--border); color: var(--ink); text-decoration: none; box-shadow: var(--shadow-1); transition: transform var(--t-card) var(--ease-out), border-color var(--t-card) var(--ease-out), box-shadow var(--t-card) var(--ease-out); }
+.gp-rel-art { display: block; aspect-ratio: 320 / 168; overflow: hidden; background: var(--surface-2); }
+.gp-rel-art img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s var(--ease-out); }
+.gp-rel-body { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 14px; }
+.gp-rel-name { font: 650 0.98rem/1.25 var(--font-display); letter-spacing: -0.01em; }
+.gp-rel-cat { color: var(--muted); font: 600 0.68rem/1 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; }
+@media (hover: hover) {
+  .gp-rel:hover { transform: translate3d(0, -3px, 0); border-color: var(--ga-40); box-shadow: var(--shadow-2); }
+  .gp-rel:hover .gp-rel-art img { transform: scale(1.05); }
+}
+.gp-rel:focus-visible { outline: 2px solid var(--game-accent); outline-offset: 3px; }
+.gp-related-note { margin: var(--sp-4) 0 0; color: var(--muted); font-size: var(--fs-sm); }
+.gp-related-note:empty { display: none; }
+
+/* ---------- Extra hub ---------- */
+.gp-hub { padding-top: 0; }
+.gp-hub-hero { position: relative; max-width: 760px; margin: var(--sp-2) 0 var(--sp-6); }
+.gp-hub-hero h1 { margin: 0 0 var(--sp-3); font: 700 clamp(2.1rem, 6vw, 3.6rem)/1.02 var(--font-display); letter-spacing: -0.04em; }
+.gp-hub-lead { margin: 0 0 var(--sp-2); color: var(--ink-soft); font-size: var(--fs-lg); line-height: 1.55; }
+.gp-hub-note { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.gp-hub-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--sp-4); }
+.gp-hub-grid .card-foot { flex-wrap: wrap; }
+.gp-hub-grid .extra-best { margin-left: auto; }
+
+/* ---------- Phones: stage full width, controls under the thumb ---------- */
+@media (max-width: 720px) {
+  main.gp, main.extra-page { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); padding-top: var(--sp-2); }
+  .gp .game-head.gp-head { gap: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-4); }
+  .gp .game-title h1 { font-size: clamp(1.75rem, 8.5vw, 2.3rem); }
+  .gp-desc { font-size: var(--fs-sm); }
+  .gp .game-actions .fav-btn { width: 44px; height: 44px; border-radius: 14px; }
+  .gp-arena { display: flex; flex-direction: column; margin: 0 -8px; padding: 8px; border-radius: var(--r-lg); }
+  .gp .hud.gp-hud { display: contents; }
+  .gp-stats { order: 1; margin-bottom: 8px; }
+  .gp-arena > .stage { order: 2; width: 100%; }
+  .gp-arena > .dpad, .gp-arena > .kit-controls { order: 3; }
+  .gp-controls { order: 4; justify-content: center; margin-top: 10px; padding-bottom: env(safe-area-inset-bottom); }
+  .gp .gp-stats .stat { min-width: 0; flex: 1 1 0; padding: 6px 10px; }
+  .gp .gp-controls .hud-btn { flex: 1 1 auto; justify-content: center; min-height: 48px; }
+  .gp .gp-controls .gp-fs { flex: 0 0 auto; width: 48px; padding: 0; }
+  .gp .gp-fs .fs-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .gp .overlay { padding: 14px; }
+  .gp .overlay-card { padding: 24px 18px 20px; }
+  .gp .overlay .btn-lg { min-width: 0; width: 100%; }
+  .gp .panel.gp-how { margin-top: var(--sp-5); }
+  .gp .gp-how .panel-body { padding: 0 14px 16px; }
+  .gp-related { margin-top: var(--sp-6); }
+  .gp-related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .gp-rel-body { padding: 10px 12px 12px; }
+  .gp-hub-hero { margin-bottom: var(--sp-5); }
+  .gp-hub-lead { font-size: var(--fs-md); }
+}
+@media (max-width: 380px) {
+  .gp .gp-stats .stat b { font-size: 1.05rem; }
+  .gp-crumbs ol { font-size: 0.74rem; }
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .gp .overlay-card, .gp .overlay.is-best .overlay-card { animation: none; }
+  .gp-rel, .gp-rel-art img, .gp .gp-controls .hud-btn, .gp .dpad button, .gp .kit-controls button { transition: none; }
+  .gp-rel:hover, .gp-rel:hover .gp-rel-art img { transform: none; }
+}
+html.reduce-motion .gp .overlay-card, html.reduce-motion .gp .overlay.is-best .overlay-card { animation: none; }
+html.reduce-motion .gp-rel, html.reduce-motion .gp-rel-art img { transition: none; }
+html.reduce-motion .gp-rel:hover, html.reduce-motion .gp-rel:hover .gp-rel-art img { transform: none; }
