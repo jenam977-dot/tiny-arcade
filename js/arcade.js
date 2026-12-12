@@ -163,7 +163,7 @@
     var chips = document.querySelectorAll('[data-filter]');
     var applyDiscovery = function () {
       var q = searchInput ? searchInput.value.trim().toLowerCase() : '';
-      var cards = document.querySelectorAll('#gameGrid .card, #moreGrid .card');
+      var cards = document.querySelectorAll('#gameGrid .card, #newGrid .card, #moreGrid .card');
       var shown = 0;
       for (var i = 0; i < cards.length; i++) {
         var c = cards[i];

@@ -789,3 +789,24 @@ footer.site {
   .float-chip { animation: none; }
   .card:hover { transform: none; }
 }
+
+/* Newer games (js/kit.js) */
+.kit-stage { display: flex; justify-content: center; }
+.kit-stage canvas { width: auto; }
+.mode-row { justify-content: center; margin: -4px 0 6px; }
+.mode-hint { font-size: 0.85rem; min-height: 1.3em; margin: 0 0 16px !important; }
+.overlay-card .ov-extra:empty { display: none; }
+.card-flagship { border-color: rgba(125, 249, 255, 0.45); box-shadow: 0 0 0 1px rgba(125, 249, 255, 0.18), var(--shadow-sm); }
+.flag-badge {
+  position: absolute; left: 12px; top: 12px;
+  background: rgba(5, 6, 15, 0.78); color: #7df9ff;
+  border: 1px solid rgba(125, 249, 255, 0.5); border-radius: 999px;
+  padding: 3px 10px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.02em;
+}
+.kit-controls { display: flex; gap: 10px; justify-content: center; margin: 14px auto 0; max-width: 540px; }
+.kit-controls button {
+  flex: 1; min-height: 58px; border-radius: 14px; border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--ink); font-weight: 800; font-size: 1.05rem;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.kit-controls button:active, .kit-controls button.on { background: var(--surface-3); }
