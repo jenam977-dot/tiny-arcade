@@ -40,6 +40,34 @@
   }
   bestEl.textContent = best;
 
+  /* Sound (js/kit.js). Every call is guarded so the game runs without it. */
+  var TA = window.TA;
+  function sfx(name, p) { if (TA) TA.sfx(name, p); }
+  if (TA) TA.bindMuteButton(document.getElementById('muteBtn'));
+  var streak = 0, lastCutT = -1e9, lastWhooshT = -1e9, lastSquishT = -1e9;
+  /* A juicy cut: a rising pop plus a short wet splat. Pitch climbs while cuts
+     keep coming within ~0.7 s of each other. */
+  function cutSound() {
+    if (!TA) return;
+    var now = performance.now();
+    streak = now - lastCutT < 700 ? Math.min(13, streak + 1) : 0;
+    lastCutT = now;
+    TA.sfx('pop', streak);
+    if (now - lastSquishT > 45) {
+      lastSquishT = now;
+      TA.tone({ noise: true, f: 2600, f2: 500, d: 0.09, v: 0.1 });
+    }
+  }
+  /* Swipe sound: only for a fast stroke, at most every 260 ms. */
+  function swipeSound(dx, dy, dtMs) {
+    if (!TA) return;
+    var now = performance.now();
+    if (now - lastWhooshT < 260) return;
+    if (Math.hypot(dx, dy) / Math.max(8, dtMs) < 1.1) return;
+    lastWhooshT = now;
+    TA.sfx('whoosh');
+  }
+
   function resize() {
     var wrap = canvas.parentElement;
     var fs = document.fullscreenElement === wrap || document.webkitFullscreenElement === wrap;
@@ -98,7 +126,7 @@
       if (f.sliced) continue;
       if (segDist(x1, y1, x2, y2, f.x, f.y) < f.r) { var wasBomb = f.bomb; doSlice(i); if (!wasBomb) hit++; if (!running || wasBomb) break; }
     }
-    if (hit > 1) { addPop(W / 2, H * 0.3, 'COMBO x' + hit + '  +' + (hit * 10)); score += hit * 10; updateHud(); }
+    if (hit > 1) { addPop(W / 2, H * 0.3, 'COMBO x' + hit + '  +' + (hit * 10)); score += hit * 10; updateHud(); sfx('combo', hit * 2); }
   }
 
   function doSlice(i) {
@@ -107,6 +135,8 @@
     if (!f) return;
     if (f.bomb) {
       lives = Math.max(0, lives - 1); flash = 14; shake = 10;
+      sfx('boom');
+      if (TA) TA.buzz(140);
       fruits.length = 0; halves.length = 0;
       addPop(f.x, f.y, 'BOOM!');
       updateHud();
@@ -114,6 +144,7 @@
       return;
     }
     score += 10;
+    cutSound();
     addPop(f.x, f.y, '+10');
     var s, p;
     for (s = 0; s < 2; s++) {
@@ -135,6 +166,7 @@
 
   function endGame() {
     if (!running) return;
+    sfx('lose');
     running = false;
     paused = false;
     pauseOverlay.classList.add('hidden');
@@ -162,6 +194,8 @@
     gameoverEl.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
     running = true; paused = false;
+    streak = 0; lastCutT = -1e9;
+    sfx('select');
     last = performance.now();
   }
   startBtn.addEventListener('click', start);
@@ -198,7 +232,7 @@
     var p = pos(e), now = performance.now();
     var prev = trail[trail.length - 1];
     trail.push({ x: p.x, y: p.y, t: now });
-    if (prev) sliceAt(prev.x, prev.y, p.x, p.y);
+    if (prev) { swipeSound(p.x - prev.x, p.y - prev.y, now - prev.t); sliceAt(prev.x, prev.y, p.x, p.y); }
   });
   canvas.addEventListener('pointerup', function () {});
   canvas.addEventListener('pointercancel', function () {});
@@ -226,6 +260,7 @@
         if (!f.bomb) {
           lives = Math.max(0, lives - 1); flash = 8; updateHud();
           if (lives <= 0) { endGame(); break; }
+          sfx('miss');
         }
       }
     }

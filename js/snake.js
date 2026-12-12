@@ -22,6 +22,11 @@
   try { best = parseInt(localStorage.getItem('tinyarcade_snake_best') || '0', 10) || 0; } catch (e) {}
   best = best || 0;
   var globalBest = null;
+  /* Sound (js/kit.js). Every call is guarded so the game runs without it. */
+  var TA = window.TA;
+  function sfx(name, p) { if (TA) TA.sfx(name, p); }
+  if (TA) TA.bindMuteButton(document.getElementById('muteBtn'));
+  var eaten = 0;
   if (window.TinyArcadeScores) {
     window.TinyArcadeScores.fetchBest('snake', function (b) {
       globalBest = b;
@@ -50,6 +55,8 @@
     gameoverEl.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
     clearTimeout(timer);
+    eaten = 0;
+    sfx('select');
     timer = setTimeout(tick, speed);
   }
 
@@ -85,13 +92,15 @@
     var last = queue.length ? queue[queue.length - 1] : dir;
     if (x === -last.x && y === -last.y) return;
     if (x === last.x && y === last.y) return;
-    if (queue.length < 3) queue.push({ x: x, y: y });
+    if (queue.length < 3) { queue.push({ x: x, y: y }); return true; }
+    return false;
   }
 
   function press(x, y) {
     if (paused) return;
-    if (!started || !alive) { reset(); }
-    setDir(x, y);
+    var fresh = !started || !alive;
+    if (fresh) { reset(); }
+    if (setDir(x, y) && !fresh) sfx('tick');
   }
 
   function tick() {
@@ -113,6 +122,8 @@
     snake.unshift(head);
     if (head.x === food.x && head.y === food.y) {
       score += 10;
+      sfx('coin', eaten % 14);
+      eaten++;
       if (speed > 70) speed -= 4;
       placeFood();
     } else {
@@ -126,6 +137,8 @@
   function updateHud() { scoreEl.textContent = score; bestEl.textContent = best; }
 
   function gameOver() {
+    sfx('lose');
+    if (TA) TA.buzz(90);
     paused = false;
     pauseOverlay.classList.add('hidden');
     if (score > best) {
