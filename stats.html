@@ -17,7 +17,7 @@
 <meta name="twitter:description" content="How many people are playing on Tiny Arcade: total visits, visits today, and the most visited pages.">
 <meta name="twitter:image" content="https://arcade.manasonroads.cv/og-image.png">
 <script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<link rel="stylesheet" href="styles.css?v=20261113-6">
+<link rel="stylesheet" href="styles.css?v=20261212-4">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3175371468463396"
        crossorigin="anonymous"></script>
 <style>
@@ -36,6 +36,9 @@
 .stats-table td:last-child,.stats-table th:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .stats-note{color:var(--muted);font-size:.9rem}
 .stats-error{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;color:var(--muted)}
+.stats-error{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.stats-error[hidden],.stats-retry[hidden]{display:none}
+.stats-error.is-error{color:var(--ink-soft);border-color:rgba(251,77,109,.45)}
 </style>
 </head>
 <body>
@@ -46,6 +49,7 @@
 <nav class="nav-links" id="navLinks" aria-label="Main">
 <a href="index.html">Home</a>
 <a href="index.html#games">All Games</a>
+<a href="me.html">Your arcade</a>
 <a href="about.html">About</a>
 <a href="contact.html">Contact</a>
 </nav>
@@ -64,7 +68,7 @@
 <article class="page-article">
 <h1>Site Stats</h1>
 <p>How many people are visiting Tiny Arcade. These are anonymous page-visit counts from our own server — one count per page load, no cookies, no personal data, no tracking of who you are.</p>
-<div id="statsLoading" class="stats-error">Loading stats…</div>
+<div id="statsLoading" class="stats-error" role="status" aria-live="polite"><span id="statsLoadingText">Loading stats…</span> <button class="btn btn-ghost btn-sm stats-retry" id="statsRetry" type="button" hidden>↻ Try again</button></div>
 <div id="statsBody" hidden>
 <div class="stats-grid">
 <div class="stat-card"><div class="num" id="statTotal">–</div><div class="lbl">Total visits (all time)</div></div>
@@ -105,6 +109,7 @@
 <li><a href="privacy.html">Privacy Policy</a></li>
 <li><a href="terms.html">Terms</a></li>
 <li><a href="contact.html">Contact</a></li>
+<li><a href="me.html">Your arcade</a></li>
 <li><a href="stats.html" aria-current="page">Site Stats</a></li>
 </ul>
 </div>
@@ -135,70 +140,136 @@
 
   var PAGE_NAMES = {
     '/': 'Home',
+    '/index.html': 'Home',
     '/games/fruit-slice.html': 'Fruit Slice',
     '/games/snake.html': 'Snake',
     '/games/breaker.html': 'Brick Breaker',
     '/games/memory.html': 'Memory Match',
+    '/games/nova-rush.html': 'Nova Rush',
+    '/games/cave-glider.html': 'Cave Glider',
+    '/games/beat-lanes.html': 'Beat Lanes',
+    '/games/chain-pop.html': 'Chain Pop',
+    '/games/sky-hopper.html': 'Sky Hopper',
+    '/games/ricochet.html': 'Ricochet Lab',
+    '/games/putt-planet.html': 'Putt Planet',
+    '/games/rail-switch.html': 'Rail Rush',
+    '/games/pipe-spin.html': 'Pipe Spin',
+    '/games/sum-grid.html': 'Sum Surge',
     '/extra/': 'More Games',
+    '/extra/index.html': 'More Games',
+    '/extra/stack.html': 'Stack Snap',
+    '/extra/orbit.html': 'Orbit Switch',
+    '/extra/gravity.html': 'Gravity Flip',
+    '/extra/memory.html': 'Memory Pulse',
+    '/extra/pour.html': 'Perfect Pour',
+    '/extra/gate.html': 'Gatekeeper',
+    '/extra/maze.html': 'Maze Dash',
+    '/extra/echo.html': 'Echo Hunt',
+    '/extra/color.html': 'Color Rule',
+    '/extra/second.html': 'One-Second Hero',
+    '/me.html': 'Your arcade',
+    '/stats.html': 'Site Stats',
     '/about.html': 'About',
     '/privacy.html': 'Privacy Policy',
     '/terms.html': 'Terms',
     '/contact.html': 'Contact'
   };
+  var API = 'https://llm.manasonroads.cv/arcade/v1/visits';
+  var TIMEOUT_MS = 8000;
   var loading = document.getElementById('statsLoading');
+  var loadingText = document.getElementById('statsLoadingText');
+  var retryBtn = document.getElementById('statsRetry');
   var body = document.getElementById('statsBody');
-  function fail(msg) {
-    loading.textContent = msg || 'Stats are unavailable right now. Please try again later.';
+  var attempt = 0;
+  function fmt(n) { return (typeof n === 'number' && isFinite(n) ? n : 0).toLocaleString('en-IN'); }
+  function showLoading() {
+    loading.hidden = false;
+    loading.classList.remove('is-error');
+    loadingText.textContent = 'Loading stats…';
+    retryBtn.hidden = true;
   }
-  fetch('https://llm.manasonroads.cv/arcade/v1/visits')
-    .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
-    .then(function (d) {
-      if (typeof d.total !== 'number' || !d.byDay || !d.byPage) throw new Error('bad data');
-      document.getElementById('statTotal').textContent = d.total.toLocaleString('en-IN');
-      document.getElementById('statToday').textContent = d.today.toLocaleString('en-IN');
-      var days = Object.keys(d.byDay).sort();
-      var best = 0, bestDay = '—';
-      days.forEach(function (day) { if (d.byDay[day] > best) { best = d.byDay[day]; bestDay = day; } });
-      document.getElementById('statBest').textContent = best ? best.toLocaleString('en-IN') + ' (' + bestDay + ')' : '—';
-      // Last 7 days, oldest first.
-      var last7 = days.slice(-7);
-      var max = 1;
-      last7.forEach(function (day) { if (d.byDay[day] > max) max = d.byDay[day]; });
-      var bars = document.getElementById('statsBars');
-      bars.innerHTML = '';
-      last7.forEach(function (day) {
-        var row = document.createElement('div');
-        row.className = 'bar-row';
-        var pct = Math.max(2, Math.round(d.byDay[day] / max * 100));
-        row.innerHTML = '<span class="day"></span><div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div><span class="cnt"></span>';
-        row.querySelector('.day').textContent = day;
-        row.querySelector('.cnt').textContent = d.byDay[day];
-        bars.appendChild(row);
-      });
-      if (!last7.length) bars.innerHTML = '<p class="stats-note">No visits recorded yet.</p>';
-      // Pages, most visited first.
-      var pages = Object.keys(d.byPage).sort(function (a, b) { return d.byPage[b] - d.byPage[a]; });
-      var tbody = document.getElementById('statsPages');
-      tbody.innerHTML = '';
-      pages.forEach(function (page) {
-        var tr = document.createElement('tr');
-        var name = PAGE_NAMES[page] || page;
-        var td1 = document.createElement('td');
-        var a = document.createElement('a');
-        a.href = page === '/' ? 'index.html' : page.replace(/^\//, '');
-        a.textContent = name;
-        td1.appendChild(a);
-        var td2 = document.createElement('td');
-        td2.textContent = d.byPage[page].toLocaleString('en-IN');
-        tr.appendChild(td1);
-        tr.appendChild(td2);
-        tbody.appendChild(tr);
-      });
-      document.getElementById('statsUpdated').textContent = 'Updated just now · Days are in UTC · Counts are page loads, not unique people.';
-      loading.hidden = true;
-      body.hidden = false;
-    })
-    .catch(function () { fail(); });
+  function fail(timedOut) {
+    loading.hidden = false;
+    body.hidden = true;
+    loading.classList.add('is-error');
+    loadingText.textContent = timedOut
+      ? 'The stats server is taking too long to answer. Please try again in a moment.'
+      : 'Stats are unavailable right now. Check your connection and try again.';
+    retryBtn.hidden = false;
+  }
+  /* fetch with a timeout, so the page never shows "Loading" forever */
+  function getJSON(url, ms) {
+    return new Promise(function (resolve, reject) {
+      var done = false, ctrl = null;
+      if (typeof AbortController !== 'undefined') ctrl = new AbortController();
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+        var err = new Error('timeout'); err.timeout = true; reject(err);
+      }, ms);
+      if (typeof fetch === 'undefined') { clearTimeout(timer); done = true; reject(new Error('no fetch')); return; }
+      fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+        .then(function (d) { if (done) return; done = true; clearTimeout(timer); resolve(d); },
+              function (e) { if (done) return; done = true; clearTimeout(timer); reject(e); });
+    });
+  }
+  function render(d) {
+    if (!d || typeof d.total !== 'number' || !d.byDay || !d.byPage) throw new Error('bad data');
+    document.getElementById('statTotal').textContent = fmt(d.total);
+    document.getElementById('statToday').textContent = fmt(d.today);
+    var days = Object.keys(d.byDay).sort();
+    var best = 0, bestDay = '—';
+    days.forEach(function (day) { if (d.byDay[day] > best) { best = d.byDay[day]; bestDay = day; } });
+    document.getElementById('statBest').textContent = best ? fmt(best) + ' (' + bestDay + ')' : '—';
+    // Last 7 days, oldest first.
+    var last7 = days.slice(-7);
+    var max = 1;
+    last7.forEach(function (day) { if (d.byDay[day] > max) max = d.byDay[day]; });
+    var bars = document.getElementById('statsBars');
+    bars.innerHTML = '';
+    last7.forEach(function (day) {
+      var row = document.createElement('div');
+      row.className = 'bar-row';
+      var pct = Math.max(2, Math.round(d.byDay[day] / max * 100));
+      row.innerHTML = '<span class="day"></span><div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div><span class="cnt"></span>';
+      row.querySelector('.day').textContent = day;
+      row.querySelector('.cnt').textContent = d.byDay[day];
+      bars.appendChild(row);
+    });
+    if (!last7.length) bars.innerHTML = '<p class="stats-note">No visits recorded yet.</p>';
+    // Pages, most visited first.
+    var pages = Object.keys(d.byPage).sort(function (a, b) { return d.byPage[b] - d.byPage[a]; });
+    var tbody = document.getElementById('statsPages');
+    tbody.innerHTML = '';
+    pages.forEach(function (page) {
+      var tr = document.createElement('tr');
+      var name = PAGE_NAMES[page] || page;
+      var td1 = document.createElement('td');
+      var a = document.createElement('a');
+      a.href = page === '/' ? 'index.html' : page.replace(/^\//, '');
+      a.textContent = name;
+      td1.appendChild(a);
+      var td2 = document.createElement('td');
+      td2.textContent = fmt(d.byPage[page]);
+      tr.appendChild(td1);
+      tr.appendChild(td2);
+      tbody.appendChild(tr);
+    });
+    document.getElementById('statsUpdated').textContent = 'Updated just now · Days are in UTC · Counts are page loads, not unique people.';
+    loading.hidden = true;
+    body.hidden = false;
+  }
+  function load() {
+    var mine = ++attempt;
+    showLoading();
+    getJSON(API, TIMEOUT_MS)
+      .then(function (d) { if (mine === attempt) render(d); })
+      .catch(function (e) { if (mine === attempt) fail(!!(e && e.timeout)); });
+  }
+  retryBtn.addEventListener('click', load);
+  load();
 })();
 </script>
 </body>

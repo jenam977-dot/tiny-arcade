@@ -1,0 +1,20 @@
+/* Data for the newer games. Each entry becomes games/<slug>.html, a card in
+   the "New games" section of index.html, and a sitemap URL.
+   Game code lives in js/<slug>.js and uses js/kit.js.
+   Each game's page data lives in tools/entries/<slug>.js and exports one object:
+   slug, title, tag, tagClass, category, v (cache version), flagship (optional),
+   desc (card text), meta (page description), intro (start screen, HTML),
+   hint (controls line), modes (true for Endless + Today's run), stats
+   ([{id,label,init}] extra HUD boxes), controls (optional HTML buttons under the
+   canvas), howIntro, how (list of HTML lines), art (SVG inner markup, 400x225).
+   ORDER sets the order of cards on the home page. */
+'use strict';
+const ORDER = [
+  'nova-rush', 'cave-glider', 'beat-lanes', 'chain-pop', 'sky-hopper',
+  'ricochet', 'putt-planet', 'rail-switch', 'pipe-spin', 'sum-grid'
+];
+module.exports = ORDER.map(slug => {
+  const e = require('./entries/' + slug + '.js');
+  if (e.slug !== slug) throw new Error('entry slug mismatch: ' + slug);
+  return e;
+});

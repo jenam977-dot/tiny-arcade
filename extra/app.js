@@ -13,6 +13,10 @@ const controls = $('#gameControls');
 const messageEl = $('#gameMessage');
 const scoreValue = $('#scoreValue');
 const levelValue = $('#levelValue');
+/* extra/<id>.html pages set <body data-game="<id>"> and boot straight into
+   that game; extra/index.html (the hub) has no data-game. */
+const BOOT_ID = document.body.getAttribute('data-game') || '';
+const HUB_TITLE = document.title;
 
 const games = [
   { id:'stack', icon:'▰', name:'Stack Snap', tag:'TIMING', desc:'Drop each block cleanly. One imperfect landing can end the tower.', psychology:'Mastery and visible progress' },
@@ -26,6 +30,11 @@ const games = [
   { id:'color', icon:'●', name:'Color Rule', tag:'FOCUS', desc:'Follow the changing rule. Tap the right colors and protect your lives.', psychology:'Attention and cognitive flexibility' },
   { id:'second', icon:'◷', name:'One-Second Hero', tag:'INSTINCT', desc:'Estimate the target time by feel. Five attempts, one personal best.', psychology:'Self-challenge and measurable improvement' }
 ];
+
+const IS_GAME_PAGE = games.some(game => game.id === BOOT_ID);
+const isGame = id => games.some(game => game.id === id);
+const pageUrl = id => `${id}.html`;
+const pageTitle = info => `${info.name} — Play Free Online | Tiny Arcade`;
 
 let currentGame = null;
 let currentScore = 0;
@@ -79,22 +88,43 @@ function saveBest(id, value) {
 }
 
 function renderCards() {
+  if (!gameGrid) return;
   gameGrid.innerHTML = games.map((game, index) => `
-    <button class="game-card" type="button" data-game="${game.id}" aria-label="Play ${game.name}">
+    <a class="game-card" href="${pageUrl(game.id)}" data-game="${game.id}" aria-label="Play ${game.name}">
       <span class="game-icon" aria-hidden="true">${game.icon}</span>
       <h3>${game.name}</h3>
       <p>${game.desc}</p>
       <span class="card-bottom"><span>${String(index + 1).padStart(2, '0')} · ${game.tag}</span><span class="card-best">BEST ${getBest(game.id)}</span></span>
-    </button>`).join('');
-  gameGrid.querySelectorAll('[data-game]').forEach(button => {
-    button.addEventListener('click', () => launchGame(button.dataset.game));
+    </a>`).join('');
+  gameGrid.querySelectorAll('[data-game]').forEach(card => {
+    card.addEventListener('click', event => {
+      // Let new-tab / new-window clicks follow the real link.
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      openFromHub(card.dataset.game);
+    });
   });
 }
 
+/* Hub: opening a game pushes extra/<id>.html, so Back returns to the list
+   (popstate below) and the address bar holds the game's real page. */
+function openFromHub(id) {
+  try { history.pushState({ extraGame: id, fromHub: true }, '', pageUrl(id)); } catch (_) {}
+  launchGame(id);
+}
+function goHub() {
+  if (IS_GAME_PAGE) { location.href = './'; return; }
+  const state = history.state;
+  if (state && state.fromHub) { history.back(); return; } // popstate shows the list
+  try { history.replaceState(null, '', './'); } catch (_) {}
+  showHome();
+}
+
 function showHome() {
+  if (!homeView) { location.href = './'; return; }
   stopLoops();
   currentGame = null;
-  try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+  document.title = HUB_TITLE;
   gameView.hidden = true;
   homeView.hidden = false;
   backBtn.hidden = true;
@@ -106,7 +136,6 @@ function launchGame(id) {
   stopLoops();
   stopped = false;
   currentGame = id;
-  try { history.replaceState(null, '', '#' + id); } catch (_) {}
   try {
     var list = JSON.parse(localStorage.getItem('tinyarcade_recent') || '[]');
     if (!Array.isArray(list)) list = [];
@@ -120,7 +149,8 @@ function launchGame(id) {
   setLevel(1);
   const info = games.find(game => game.id === id);
   if (!info) return showHome();
-  homeView.hidden = true;
+  document.title = pageTitle(info);
+  if (homeView) homeView.hidden = true;
   gameView.hidden = false;
   backBtn.hidden = false;
   bestChip.hidden = false;
@@ -168,7 +198,7 @@ function finish(reason, score = currentScore) {
     </div>`;
   playfield.appendChild(overlay);
   $('#againBtn', overlay).addEventListener('click', () => launchGame(id));
-  $('#menuBtn', overlay).addEventListener('click', showHome);
+  $('#menuBtn', overlay).addEventListener('click', goHub);
 }
 
 function canvasField(width = 360, height = 440) {
@@ -279,7 +309,14 @@ function gameOrbitSwitch() {
   function loop(now) {
     const dt = Math.min(.04, (now - last) / 1000); last = now; elapsed += dt; angle = (angle + dt * 1.9) % (Math.PI * 2); spawn += dt;
     if (spawn > Math.max(.46, 1.05 - elapsed * .012)) {
-      spawn = 0; hazards.push({ lane: Math.random() < .5 ? 0 : 1, a: (angle + rand(.45, 2.5)) % (Math.PI * 2), drift: rand(-.25, .25) });
+      spawn = 0;
+      // Never place a hazard where the other lane is already blocked at
+      // nearly the same angle: that pair could not be dodged.
+      for (let tries = 0; tries < 6; tries++) {
+        const cand = { lane: Math.random() < .5 ? 0 : 1, a: (angle + rand(.6, 2.5)) % (Math.PI * 2), drift: 0 };
+        const clash = hazards.some(h => h.lane !== cand.lane && Math.abs(wrapAngle(h.a - cand.a)) < .55);
+        if (!clash) { hazards.push(cand); break; }
+      }
     }
     hazards.forEach(h => { h.a = (h.a + h.drift * dt + Math.PI * 2) % (Math.PI * 2); });
     const collision = hazards.some(h => h.lane === lane && Math.abs(wrapAngle(h.a - angle)) < .13);
@@ -350,7 +387,7 @@ function gameMemoryPulse() {
     if (!accepting || stopped) return;
     const chosen = Number(pad.dataset.pad);
     flash(chosen, 170);
-    if (chosen !== sequence[input]) return finish('That sequence did not match. Try remembering the full pattern.');
+    if (chosen !== sequence[input]) { pads.forEach(p => p.classList.remove('active')); return finish('That sequence did not match. Try remembering the full pattern.'); }
     input++;
     if (input === sequence.length) {
       accepting = false; round++; setLevel(round); setScore((round - 1) * 10);
@@ -462,7 +499,15 @@ function makeMaze(cols = 7, rows = 7) {
 function gameMazeDash() {
   const cols = 7, rows = 7, end = cols * rows - 1;
   let cells = makeMaze(cols, rows), position = 0, moves = 0, level = 1, mazeCleared = false;
-  setMessage('Find the gold exit. Use the arrow keys or the on-screen pad.');
+  let timeLeft = 60, lastT = performance.now();
+  setMessage('Clear as many mazes as you can in 60 seconds. Arrow keys or the pad.');
+  function clock(now) {
+    timeLeft -= Math.min(.1, (now - lastT) / 1000); lastT = now;
+    levelValue.textContent = `LEVEL ${currentLevel} · ${Math.max(0, Math.ceil(timeLeft))}s`;
+    if (timeLeft <= 0) return finish(`Time is up. You cleared ${level - 1} maze${level === 2 ? '' : 's'}.`);
+    rafId = requestAnimationFrame(clock);
+  }
+  rafId = requestAnimationFrame(clock);
   function render() {
     const maze = document.createElement('div'); maze.className = 'maze'; maze.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
     cells.forEach((cell, index) => {
@@ -631,7 +676,8 @@ function gameOneSecondHero() {
   nextRound();
 }
 
-backBtn.addEventListener('click', showHome);
+// On a game's own page the "All games" control is a plain link to the hub.
+if (!IS_GAME_PAGE) backBtn.addEventListener('click', goHub);
 renderCards();
 
 /* Fullscreen for the whole page, so the header controls stay reachable
@@ -661,23 +707,28 @@ renderCards();
   document.addEventListener('webkitfullscreenchange', onFs);
 })();
 
-(function () {
-  var h = (location.hash || '').replace('#', '');
-  if (games.some(function (g) { return g.id === h; })) launchGame(h);
-})();
-
-/* Same-document hash changes (e.g. going from extra/ home to extra/#stack
-   without a reload) do not re-run the boot block above, so handle them here.
-   launchGame/showHome use replaceState, which does not fire hashchange,
-   so this cannot loop. */
-window.addEventListener('hashchange', function () {
-  var h = (location.hash || '').replace('#', '');
-  if (games.some(function (g) { return g.id === h; })) {
-    if (currentGame !== h) launchGame(h);
-  } else if (currentGame) {
-    showHome();
+/* Boot. A game page starts its own game. The hub reads the address:
+   extra/<id>.html (after a pushState and Back/Forward) or an old hash link
+   such as extra/#stack, which is rewritten to extra/stack.html and opened. */
+function syncFromLocation(inDocument) {
+  const hashId = (location.hash || '').replace('#', '');
+  const fromHash = isGame(hashId) ? hashId : '';
+  if (fromHash) {
+    try { history.replaceState({ extraGame: fromHash, fromHub: inDocument }, '', pageUrl(fromHash)); } catch (_) {}
   }
-});
+  const match = /\/([a-z]+)\.html$/.exec(location.pathname);
+  const id = fromHash || (match && isGame(match[1]) ? match[1] : '');
+  if (id) { if (id !== currentGame) launchGame(id); }
+  else if (currentGame) showHome();
+}
+if (IS_GAME_PAGE) {
+  launchGame(BOOT_ID);
+} else {
+  syncFromLocation(false);
+  window.addEventListener('popstate', () => syncFromLocation(true));
+  // Same-document hash changes (an old #id link clicked on the hub).
+  window.addEventListener('hashchange', () => syncFromLocation(true));
+}
 
 /* Anonymous visit counter: one count per page load, sent to our own server.
    Page path + day only — no cookies, no personal data. Fails silently. */

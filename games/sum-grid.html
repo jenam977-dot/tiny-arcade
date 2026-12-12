@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sum Surge — Play Free Online | Tiny Arcade</title>
+<meta name="description" content="Sum Surge: a fast number puzzle. Drag through touching tiles that add up to the target, chain long paths for huge scores and beat the draining clock. Free in your browser.">
+<link rel="canonical" href="https://arcade.manasonroads.cv/games/sum-grid.html">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tiny Arcade">
+<meta property="og:title" content="Sum Surge — Play Free Online | Tiny Arcade">
+<meta property="og:description" content="Sum Surge: a fast number puzzle. Drag through touching tiles that add up to the target, chain long paths for huge scores and beat the draining clock. Free in your browser.">
+<meta property="og:url" content="https://arcade.manasonroads.cv/games/sum-grid.html">
+<meta property="og:image" content="https://arcade.manasonroads.cv/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sum Surge — Play Free Online | Tiny Arcade">
+<meta name="twitter:description" content="Sum Surge: a fast number puzzle. Drag through touching tiles that add up to the target, chain long paths for huge scores and beat the draining clock. Free in your browser.">
+<meta name="twitter:image" content="https://arcade.manasonroads.cv/og-image.png">
+<script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../styles.css?v=20261212-4">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3175371468463396"
+       crossorigin="anonymous"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to game</a>
+<header class="nav">
+<div class="nav-inner">
+<a class="brand" href="../index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l8-4.5Z" fill="#fff"/></svg></span>Tiny <em>Arcade</em></a>
+<nav class="nav-links" id="navLinks" aria-label="Main">
+<a href="../index.html">Home</a>
+<a href="../index.html#games">All Games</a>
+<a href="../about.html">About</a>
+<a href="../contact.html">Contact</a>
+</nav>
+<div class="nav-actions">
+<button class="icon-btn" id="themeBtn" type="button" aria-label="Switch to light theme">
+<svg class="theme-icon-moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 13.5A8 8 0 1 1 10.5 4 6.5 6.5 0 0 0 20 13.5Z"/></svg>
+<svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4 19 19M19 5l-1.6 1.6M6.6 17.4 5 19"/></svg>
+</button>
+<button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navLinks">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+</button>
+</div>
+</div>
+</header>
+<main id="main" class="wrap game-page" data-game="sum-grid">
+<div class="game-head">
+<a class="back-link" href="../index.html">← Arcade</a>
+<div class="game-title"><h1>Sum Surge</h1><span class="tag amber">Brain</span></div>
+<div class="game-actions">
+<button class="fav-btn" type="button" data-fav="sum-grid" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button>
+<button class="hud-btn" type="button" data-fullscreen aria-label="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg><span class="fs-label">Fullscreen</span></button>
+</div>
+</div>
+<div class="hud">
+<span class="stat">Score<b id="score">0</b></span>
+<span class="stat">Best<b id="best">0</b></span>
+<span class="stat">Target<b id="target">?</b></span>
+<span class="spacer"></span>
+<button class="hud-btn" id="muteBtn" type="button" aria-pressed="false">🔊 Sound on</button>
+<button class="hud-btn" id="pauseBtn" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>Pause</button>
+</div>
+<div class="stage kit-stage narrow" id="stage" tabindex="0" aria-label="Sum Surge game area">
+<button class="fs-exit" type="button" data-fs-exit aria-label="Exit fullscreen">✕ Exit</button>
+<canvas id="game"></canvas>
+<div class="overlay" id="overlay">
+<div class="overlay-card">
+<h2>Sum Surge</h2>
+<p>Drag through <strong>touching tiles</strong> (diagonals count) whose numbers add up to the <strong>target</strong>, then let go. Longer paths score much more, and every clear buys you time.</p>
+<div class="chips mode-row" id="modeRow" role="group" aria-label="Game mode"></div>
+<p class="mode-hint" id="modeHint"></p>
+<button class="btn btn-primary btn-lg" id="startBtn" type="button">▶ Start Game</button>
+<p class="keys-hint">Phone or mouse: drag across tiles, drag back to undo, let go to clear. Keys: arrows move, Space adds a tile, Enter clears, Backspace undoes.</p>
+</div>
+</div>
+<div class="overlay hidden" id="pauseOverlay">
+<div class="overlay-card">
+<h2>Paused</h2>
+<p>Take a breath. Ready when you are.</p>
+<div class="overlay-actions">
+<button class="btn btn-primary" id="resumeBtn" type="button">Resume</button>
+<button class="btn btn-ghost" id="pauseRestartBtn" type="button">Restart</button>
+</div>
+</div>
+</div>
+<div class="overlay hidden" id="gameover">
+<div class="overlay-card">
+<h2 id="overTitle">Game Over</h2>
+<p id="overMsg"></p>
+<div class="ov-stats"><span>Score<b id="finalScore">0</b></span><span>Your Best<b id="finalBest">0</b></span></div>
+<div class="ov-stats ov-extra" id="overStats"></div>
+<div class="overlay-actions">
+<button class="btn btn-primary" id="restartBtn" type="button">↻ Play Again</button>
+<a class="btn btn-ghost" href="../index.html#new-games">More Games</a>
+</div>
+</div>
+</div>
+</div>
+
+<details class="panel" open>
+<summary>How to play</summary>
+<div class="panel-body">
+<p>A grid of numbered tiles and a target number. Find a path of touching tiles that adds up to exactly the target. The clock drains all the time, so be quick.</p>
+<ul>
+<li><strong>Drag</strong> from tile to tile in any direction, diagonals included. Your running sum follows your finger: gold means it matches, red means you went over.</li>
+<li><strong>Undo</strong> by dragging back onto the tile before. Let go on a gold sum to clear the path.</li>
+<li><strong>Score:</strong> points grow with the square of the path length, so a path of 6 is worth four times a path of 3. Clear again within 5 seconds to build a streak multiplier.</li>
+<li><strong>Time:</strong> each clear adds time, more for longer paths. Every 6 clears the level rises: targets grow and the clock drains faster.</li>
+<li><strong>Special tiles:</strong> <strong>x2</strong> doubles the points for the whole path, the rainbow <strong>star</strong> counts as any number you need, and a <strong>bomb</strong> clears its whole row.</li>
+<li><strong>Chains:</strong> if a refill lines up three or more of the same number, they clear by themselves and leave a bonus tile behind.</li>
+<li><strong>Bonuses:</strong> a path of only prime numbers (2, 3, 5, 7) or of number steps like 3, 4, 5, 6 scores half as much again.</li>
+<li><strong>Keyboard:</strong> arrows move the cursor, <kbd>Space</kbd> starts or extends a path (hold it while pressing arrows to draw), <kbd>Enter</kbd> clears, <kbd>Backspace</kbd> undoes.</li>
+<li>There is always at least one path that makes the target. Stuck for a while? Two tiles of an answer start to glow.</li>
+<li><strong>Today's run</strong> gives everyone the same tiles and targets for the day.</li>
+<li>Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause. Your best score is saved on this device only.</li>
+</ul>
+</div>
+</details>
+<section class="panel" aria-label="More games on Tiny Arcade">
+<div class="panel-body" style="padding-top:16px">
+<p>Sum Surge is one of 24 free games on Tiny Arcade. Try <a href="nova-rush.html">Nova Rush</a>, <a href="cave-glider.html">Cave Glider</a>, <a href="beat-lanes.html">Beat Lanes</a>, or go back to the <a href="../index.html#games">full arcade</a>.</p>
+</div>
+</section>
+</main>
+<footer class="site">
+<div class="footer-grid">
+<div class="footer-brand">
+<a class="brand" href="../index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l8-4.5Z" fill="#fff"/></svg></span>Tiny <em>Arcade</em></a>
+<p>Free mini games in your browser. No downloads, no sign-up — just play.</p>
+<div class="share-row"><span style="color:var(--muted);font-size:.85rem;font-weight:600">Share:</span><a data-share="whatsapp" href="#" target="_blank" rel="noopener">WhatsApp</a><a data-share="telegram" href="#" target="_blank" rel="noopener">Telegram</a><a data-share="facebook" href="#" target="_blank" rel="noopener">Facebook</a></div>
+</div>
+<div class="footer-col">
+<h4>New games</h4>
+<ul>
+<li><a href="nova-rush.html">Nova Rush</a></li>
+<li><a href="cave-glider.html">Cave Glider</a></li>
+<li><a href="beat-lanes.html">Beat Lanes</a></li>
+<li><a href="chain-pop.html">Chain Pop</a></li>
+<li><a href="sky-hopper.html">Sky Hopper</a></li>
+</ul>
+</div>
+<div class="footer-col">
+<h4>Site</h4>
+<ul>
+<li><a href="../about.html">About</a></li>
+<li><a href="../privacy.html">Privacy Policy</a></li>
+<li><a href="../terms.html">Terms</a></li>
+<li><a href="../contact.html">Contact</a></li>
+</ul>
+</div>
+</div>
+<div class="footer-bottom">
+<span>© 2026 Tiny Arcade. All games are original and free to play.</span>
+<span>Made for players, in the browser.</span>
+</div>
+</footer>
+<script src="../js/arcade.js?v=20261212-4"></script>
+<script src="../js/kit.js?v=20261212-4"></script>
+<script src="../js/sum-grid.js?v=20261212-1"></script>
+</body>
+</html>
