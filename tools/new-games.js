@@ -11,7 +11,8 @@
 'use strict';
 const ORDER = [
   'nova-rush', 'cave-glider', 'beat-lanes', 'chain-pop', 'sky-hopper',
-  'ricochet', 'putt-planet', 'rail-switch', 'pipe-spin', 'sum-grid'
+  'ricochet', 'putt-planet', 'rail-switch', 'pipe-spin', 'sum-grid',
+  'hoop-arc', 'net-guard', 'tower-pulse', 'hex-claim', 'beat-hop', 'odd-glow', 'crate-glow', 'ore-drift', 'line-loose', 'core-guard'
 ];
 module.exports = ORDER.map(slug => {
   const e = require('./entries/' + slug + '.js');

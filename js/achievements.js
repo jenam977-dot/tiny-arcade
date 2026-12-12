@@ -1,7 +1,7 @@
 /* Tiny Arcade — badges (achievements). One source of truth for every page.
    No dependencies. Reads only this browser's localStorage; nothing is sent.
 
-   - The 24 games and where each keeps its scores (TABadges.games)
+   - The 34 games and where each keeps its scores (TABadges.games)
    - collect(): one snapshot of the player's own data (bests, runs, days, …)
    - list(): every badge with its real description, earned state and progress
    - check(): when a badge becomes earned that was not seen before, show one
@@ -19,7 +19,7 @@
   var INTERVAL = 3000;
   var MAX_TOASTS = 3;
 
-  /* All 24 games. kind: kit (js/kit.js), orig (the first four), extra (extra/app.js). */
+  /* All 34 games. kind: kit (js/kit.js), orig (the first four), extra (extra/app.js). */
   var GAMES = [
     { group: 'New games', kind: 'kit', slug: 'nova-rush', title: 'Nova Rush' },
     { kind: 'kit', slug: 'cave-glider', title: 'Cave Glider' },
@@ -31,6 +31,16 @@
     { kind: 'kit', slug: 'rail-switch', title: 'Rail Rush' },
     { kind: 'kit', slug: 'pipe-spin', title: 'Pipe Spin' },
     { kind: 'kit', slug: 'sum-grid', title: 'Sum Surge' },
+    { kind: 'kit', slug: 'hoop-arc', title: 'Hoop Arc' },
+    { kind: 'kit', slug: 'net-guard', title: 'Net Guard' },
+    { kind: 'kit', slug: 'tower-pulse', title: 'Tower Pulse' },
+    { kind: 'kit', slug: 'hex-claim', title: 'Hex Claim' },
+    { kind: 'kit', slug: 'beat-hop', title: 'Beat Hop' },
+    { kind: 'kit', slug: 'odd-glow', title: 'Odd Glow' },
+    { kind: 'kit', slug: 'crate-glow', title: 'Crate Glow' },
+    { kind: 'kit', slug: 'ore-drift', title: 'Ore Drift' },
+    { kind: 'kit', slug: 'line-loose', title: 'Line Loose' },
+    { kind: 'kit', slug: 'core-guard', title: 'Core Guard' },
     { group: 'Featured games', kind: 'orig', slug: 'fruit-slice', key: 'tinyarcade_fruit_best', title: 'Fruit Slice' },
     { kind: 'orig', slug: 'snake', key: 'tinyarcade_snake_best', title: 'Snake' },
     { kind: 'orig', slug: 'breaker', key: 'tinyarcade_breaker_best', title: 'Brick Breaker' },
@@ -161,7 +171,7 @@
     { id: 'first-game', icon: '🎮', name: 'First game', how: 'Play any game.', value: function (d) { return d.played; }, goal: 1 },
     { id: 'explorer', icon: '🧭', name: 'Explorer', how: 'Play 5 different games.', value: function (d) { return d.played; }, goal: 5 },
     { id: 'globetrotter', icon: '🗺️', name: 'Globetrotter', how: 'Play 12 different games.', value: function (d) { return d.played; }, goal: 12 },
-    { id: 'completionist', icon: '🏆', name: 'Completionist', how: 'Play all 24 games.', value: function (d) { return d.played; }, goal: 24 },
+    { id: 'completionist', icon: '🏆', name: 'Completionist', how: 'Play 24 different games.', value: function (d) { return d.played; }, goal: 24 },
     { id: 'warming-up', icon: '🔁', name: 'Warming up', how: 'Start 10 runs in the new games.', value: function (d) { return d.runs; }, goal: 10 },
     { id: 'centurion', icon: '💯', name: 'Centurion', how: 'Start 100 runs in the new games.', value: function (d) { return d.runs; }, goal: 100 },
     { id: 'hour-of-play', icon: '⏱️', name: 'Hour of play', how: 'Play the new games for 1 hour in total.', value: function (d) { return Math.floor(d.time / 60); }, goal: 60, unit: ' min' },
