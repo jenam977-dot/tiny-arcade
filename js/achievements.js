@@ -1,7 +1,7 @@
 /* Tiny Arcade — badges (achievements). One source of truth for every page.
    No dependencies. Reads only this browser's localStorage; nothing is sent.
 
-   - The 34 games and where each keeps its scores (TABadges.games)
+   - The 44 games and where each keeps its scores (TABadges.games)
    - collect(): one snapshot of the player's own data (bests, runs, days, …)
    - list(): every badge with its real description, earned state and progress
    - check(): when a badge becomes earned that was not seen before, show one
@@ -19,7 +19,7 @@
   var INTERVAL = 3000;
   var MAX_TOASTS = 3;
 
-  /* All 34 games. kind: kit (js/kit.js), orig (the first four), extra (extra/app.js). */
+  /* All 44 games. kind: kit (js/kit.js), orig (the first four), extra (extra/app.js). */
   var GAMES = [
     { group: 'New games', kind: 'kit', slug: 'nova-rush', title: 'Nova Rush' },
     { kind: 'kit', slug: 'cave-glider', title: 'Cave Glider' },
@@ -41,6 +41,16 @@
     { kind: 'kit', slug: 'ore-drift', title: 'Ore Drift' },
     { kind: 'kit', slug: 'line-loose', title: 'Line Loose' },
     { kind: 'kit', slug: 'core-guard', title: 'Core Guard' },
+    { kind: 'kit', slug: 'hurdle-dash', title: 'Hurdle Dash' },
+    { kind: 'kit', slug: 'pin-curve', title: 'Pin Curve' },
+    { kind: 'kit', slug: 'spin-match', title: 'Spin Match' },
+    { kind: 'kit', slug: 'light-bounce', title: 'Light Bounce' },
+    { kind: 'kit', slug: 'ice-slide', title: 'Ice Slide' },
+    { kind: 'kit', slug: 'dice-rows', title: 'Dice Rows' },
+    { kind: 'kit', slug: 'drum-ring', title: 'Drum Ring' },
+    { kind: 'kit', slug: 'dash-link', title: 'Dash Link' },
+    { kind: 'kit', slug: 'kite-drift', title: 'Kite Drift' },
+    { kind: 'kit', slug: 'rope-swing', title: 'Rope Swing' },
     { group: 'Featured games', kind: 'orig', slug: 'fruit-slice', key: 'tinyarcade_fruit_best', title: 'Fruit Slice' },
     { kind: 'orig', slug: 'snake', key: 'tinyarcade_snake_best', title: 'Snake' },
     { kind: 'orig', slug: 'breaker', key: 'tinyarcade_breaker_best', title: 'Brick Breaker' },

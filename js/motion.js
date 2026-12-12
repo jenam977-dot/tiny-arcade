@@ -205,7 +205,7 @@
     modal.innerHTML =
       '<div class="ta-sheet" role="dialog" aria-modal="true" aria-label="Search games">' +
       '<div class="gs-input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>' +
-      '<input type="search" placeholder="Search 34 games…" aria-label="Search games" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="gsList" aria-autocomplete="list"><kbd>Esc</kbd></div>' +
+      '<input type="search" placeholder="Search 44 games…" aria-label="Search games" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="gsList" aria-autocomplete="list"><kbd>Esc</kbd></div>' +
       '<ul class="gs-list" id="gsList" role="listbox" aria-label="Games"></ul><p class="gs-empty" hidden>No game matches that. Try "puzzle" or "rhythm".</p></div>';
     doc.body.appendChild(modal);
     var input = modal.querySelector('input'), list = modal.querySelector('.gs-list'), empty = modal.querySelector('.gs-empty');

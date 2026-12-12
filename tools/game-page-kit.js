@@ -1,6 +1,6 @@
 /* Tiny Arcade — shared parts of every game page (no dependencies).
    Used by tools/build-pages.js (games/*.html) and tools/build-extra-pages.js
-   (extra/*.html) so all 34 game pages share one layout:
+   (extra/*.html) so all 44 game pages share one layout:
      - breadcrumb (Home › Explore games › <game>) + BreadcrumbList JSON-LD
      - VideoGame JSON-LD
      - game header: h1, category tags, short description, your best, favourite
@@ -28,7 +28,7 @@ function catalog() {
   const sandbox = { window: {} };
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js', 'games-data.js'), 'utf8'), sandbox);
   const games = sandbox.window.TA_GAMES, cats = sandbox.window.TA_CATEGORIES;
-  if (!Array.isArray(games) || games.length !== 34) throw new Error('js/games-data.js: expected 34 games');
+  if (!Array.isArray(games) || games.length !== 44) throw new Error('js/games-data.js: expected 44 games');
   const label = {};
   cats.forEach(c => { label[c.id] = c.label; });
   return { games, label };
@@ -48,6 +48,7 @@ const ACCENT = {
   'sky-hopper': ['#ffb347', '#ff4f6b'], ricochet: ['#7df9ff', '#ff4fa3'], 'putt-planet': ['#ff9f1c', '#7df9ff'], 'rail-switch': ['#3ddc97', '#ff4f7b'],
   'pipe-spin': ['#3ef0ff', '#ff5fb8'], 'sum-grid': ['#ffd84a', '#3dbbff'],
   'hoop-arc': ['#ff9f1c', '#35d9f2'], 'net-guard': ['#a3e635', '#4d8dff'], 'tower-pulse': ['#8b5cf6', '#35d9f2'], 'hex-claim': ['#35d9f2', '#f472b6'], 'beat-hop': ['#f472b6', '#35d9f2'], 'odd-glow': ['#ffd166', '#8b5cf6'], 'crate-glow': ['#ffd166', '#35d9f2'], 'ore-drift': ['#ffb347', '#4d8dff'], 'line-loose': ['#35d9f2', '#f472b6'], 'core-guard': ['#4d8dff', '#f472b6'],
+  'hurdle-dash': ['#ffd166', '#f472b6'], 'pin-curve': ['#35d9f2', '#8b5cf6'], 'spin-match': ['#8b5cf6', '#ffd166'], 'light-bounce': ['#f472b6', '#35d9f2'], 'ice-slide': ['#7dd3fc', '#a3e635'], 'dice-rows': ['#a3e635', '#ffd166'], 'drum-ring': ['#f472b6', '#ffd166'], 'dash-link': ['#35d9f2', '#f472b6'], 'kite-drift': ['#ffb347', '#8b5cf6'], 'rope-swing': ['#a3e635', '#4d8dff'],
   'extra-stack': ['#ffd36d', '#7c5cff'], 'extra-orbit': ['#68e0df', '#ff777e'], 'extra-gravity': ['#ff777e', '#68e0df'], 'extra-memory': ['#2f7bff', '#ffb347'],
   'extra-pour': ['#22d3ee', '#38d996'], 'extra-gate': ['#88e8ab', '#ffd36d'], 'extra-maze': ['#68e0df', '#ffb347'], 'extra-echo': ['#7c5cff', '#ffd36d'],
   'extra-color': ['#f26778', '#5a9cf0'], 'extra-second': ['#ffd36d', '#7c5cff']
