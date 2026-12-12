@@ -144,6 +144,29 @@
   TA.tone = tone;
   TA.audioContext = function () { return audio(); };
   TA.isMuted = function () { return muted; };
+  /* One sound setting for the whole site (key tinyarcade_muted). */
+  var muteButtons = [];
+  function paintMuteButtons() {
+    muteButtons.forEach(function (b) {
+      b.textContent = muted ? '🔇 Sound off' : '🔊 Sound on';
+      b.setAttribute('aria-pressed', muted ? 'true' : 'false');
+      b.setAttribute('aria-label', muted ? 'Turn sound on' : 'Turn sound off');
+    });
+  }
+  TA.setMuted = function (v) {
+    muted = !!v; TA.store.set('tinyarcade_muted', muted); paintMuteButtons();
+    if (!muted) TA.sfx('select');
+  };
+  /* Wire a button (any page) to toggle the site-wide sound setting. */
+  TA.bindMuteButton = function (b) {
+    if (!b || muteButtons.indexOf(b) > -1) return;
+    muteButtons.push(b);
+    b.addEventListener('click', function () { TA.setMuted(!muted); });
+    paintMuteButtons();
+  };
+  window.addEventListener('storage', function (e) {
+    if (e.key === 'tinyarcade_muted') { muted = e.newValue === 'true'; paintMuteButtons(); }
+  });
   TA.buzz = function (ms) { try { if (!muted && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 
   /* ---------- effects ---------- */
@@ -444,17 +467,7 @@
     if ((b = $('pauseRestartBtn'))) b.addEventListener('click', start);
 
     /* mute button */
-    var muteBtn = $('muteBtn');
-    function paintMute() {
-      if (!muteBtn) return;
-      muteBtn.textContent = muted ? '🔇 Sound off' : '🔊 Sound on';
-      muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
-    }
-    if (muteBtn) muteBtn.addEventListener('click', function () {
-      muted = !muted; TA.store.set('tinyarcade_muted', muted); paintMute();
-      if (!muted) TA.sfx('select');
-    });
-    paintMute();
+    TA.bindMuteButton($('muteBtn'));
 
     /* modes (e.g. Endless / Daily) */
     function paintModes() {
