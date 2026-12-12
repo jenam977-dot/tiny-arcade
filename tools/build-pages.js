@@ -10,7 +10,12 @@
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
-const games = require('./new-games.js');
+// --only <slug>: write just games/<slug>.html from tools/entries/<slug>.js, and
+// leave index.html and sitemap.xml alone (for working on one game at a time).
+const onlyAt = process.argv.indexOf('--only');
+const ONLY = onlyAt > -1 ? process.argv[onlyAt + 1] : null;
+let games = require('./new-games.js');
+if (ONLY && !games.some(x => x.slug === ONLY)) games = games.concat([require('./entries/' + ONLY + '.js')]);
 const SITE = 'https://arcade.manasonroads.cv';
 const today = new Date().toISOString().slice(0, 10);
 const TOTAL = 14 + games.length;
@@ -198,9 +203,12 @@ ${g.flagship ? '<span class="flag-badge">★ Featured</span>\n' : ''}</div>
 
 /* pages */
 games.forEach((g, i) => {
+  if (ONLY && g.slug !== ONLY) return;
   const others = games.slice(i + 1).concat(games.slice(0, i));
   fs.writeFileSync(path.join(ROOT, 'games', g.slug + '.html'), page(g, others));
 });
+
+if (ONLY) { console.log('wrote games/' + ONLY + '.html only'); process.exit(0); }
 
 /* index section */
 const idxPath = path.join(ROOT, 'index.html');
