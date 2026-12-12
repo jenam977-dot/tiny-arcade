@@ -810,3 +810,28 @@ footer.site {
   touch-action: none; user-select: none; -webkit-user-select: none;
 }
 .kit-controls button:active, .kit-controls button.on { background: var(--surface-3); }
+
+/* Today's challenge card (index.html, rendered by js/arcade.js) */
+.challenge-section { padding-top: 28px; }
+.challenge-card {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 28px;
+  background: var(--grad-soft), var(--surface); border: 1px solid var(--border-strong);
+  border-radius: var(--radius); padding: 22px 24px; box-shadow: var(--shadow-sm);
+}
+.challenge-card.done { border-color: rgba(52, 211, 153, 0.55); }
+.challenge-main { flex: 1 1 320px; min-width: 0; }
+.challenge-kicker { margin: 0 0 4px; color: var(--cyan); font-size: 0.82rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.challenge-card h2 { margin: 0 0 4px; font-size: clamp(1.35rem, 3.2vw, 1.75rem); letter-spacing: -0.02em; }
+.challenge-goal { margin: 0 0 12px; color: var(--ink-soft); }
+.challenge-track { height: 10px; border-radius: 999px; background: var(--surface-3); overflow: hidden; max-width: 460px; }
+.challenge-fill { height: 100%; width: 0; background: var(--grad); border-radius: 999px; transition: width 0.4s ease; }
+.challenge-card.done .challenge-fill { background: var(--green); }
+.challenge-status { margin: 8px 0 0; color: var(--muted); font-size: 0.92rem; }
+.challenge-card.done .challenge-status { color: var(--green); font-weight: 700; }
+.challenge-badge {
+  display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; letter-spacing: 0.02em;
+  background: rgba(52, 211, 153, 0.16); border: 1px solid rgba(52, 211, 153, 0.45); color: var(--green); text-transform: none;
+}
+.challenge-cta { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.challenge-more { color: var(--muted); font-size: 0.9rem; font-weight: 600; text-decoration: none; }
+.challenge-more:hover { color: var(--ink); }

@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Arcade — Bests, Streak &amp; Badges | Tiny Arcade</title>
+<meta name="description" content="Your Tiny Arcade: personal bests for every game, games played, day streak and badges. Built only from data saved in your own browser — no account, no sign-up.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://arcade.manasonroads.cv/me.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tiny Arcade">
+<meta property="og:title" content="Your Arcade — Tiny Arcade">
+<meta property="og:description" content="Personal bests, day streak and badges, saved only in your browser.">
+<meta property="og:url" content="https://arcade.manasonroads.cv/me.html">
+<meta property="og:image" content="https://arcade.manasonroads.cv/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Your Arcade — Tiny Arcade">
+<meta name="twitter:description" content="Personal bests, day streak and badges, saved only in your browser.">
+<meta name="twitter:image" content="https://arcade.manasonroads.cv/og-image.png">
+<script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<link rel="stylesheet" href="styles.css?v=20261212-4">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3175371468463396"
+       crossorigin="anonymous"></script>
+<style>
+.me-page{padding:34px 0 10px}
+.me-page h1{font-size:clamp(1.6rem,4vw,2.1rem);margin:0 0 8px;letter-spacing:-.02em}
+.me-page h2{margin:34px 0 6px;font-size:1.2rem}
+.me-lead{color:var(--ink-soft);max-width:680px;margin:0}
+.me-note{color:var(--muted);font-size:.9rem;margin:4px 0 12px}
+.me-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:20px 0 8px}
+.me-stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow-sm);min-width:0}
+.me-stat .num{font-size:1.9rem;font-weight:800;line-height:1.15;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;overflow-wrap:anywhere}
+.me-stat .num.small{font-size:1.3rem}
+.me-stat .lbl{color:var(--muted);font-size:.9rem;margin-top:4px}
+.me-table{width:100%;border-collapse:collapse;margin:6px 0 4px}
+.me-table th,.me-table td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--border);font-size:.95rem}
+.me-table th{color:var(--muted);font-weight:600}
+.me-table td.n,.me-table th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.me-table tr.grp td{color:var(--cyan);font-weight:800;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;padding-top:18px;border-bottom-color:var(--border-strong)}
+.me-table td a{color:var(--ink);font-weight:600;text-decoration:none}
+.me-table td a:hover{text-decoration:underline}
+.me-table .sub{display:block;color:var(--muted);font-size:.8rem;font-weight:400}
+.me-table .none{color:var(--muted)}
+.me-table-wrap{overflow-x:auto}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:12px}
+.badge{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius-sm);padding:14px}
+.badge .ico{font-size:1.6rem;line-height:1;width:2rem;text-align:center;flex:none}
+.badge h3{margin:0 0 2px;font-size:1rem}
+.badge p{margin:0;color:var(--muted);font-size:.86rem}
+.badge.on{background:var(--grad-soft),var(--surface);border-color:rgba(124,92,255,.55)}
+.badge.on .state{color:var(--green)}
+.badge.off{opacity:.5;border-style:dashed}
+.badge.off .ico{filter:grayscale(1)}
+.badge .state{font-size:.78rem;font-weight:700;margin-top:4px;color:var(--ink-soft)}
+.me-reset{margin:36px 0 10px;padding:18px 20px;border:1px dashed var(--border-strong);border-radius:var(--radius);display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between}
+.me-reset p{margin:0;color:var(--muted);max-width:620px;font-size:.92rem}
+.me-reset .btn-danger{border-color:rgba(251,77,109,.6);color:var(--red)}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="nav">
+<div class="nav-inner">
+<a class="brand" href="index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l8-4.5Z" fill="#fff"/></svg></span>Tiny <em>Arcade</em></a>
+<nav class="nav-links" id="navLinks" aria-label="Main">
+<a href="index.html">Home</a>
+<a href="index.html#games">All Games</a>
+<a href="me.html" aria-current="page">Your arcade</a>
+<a href="about.html">About</a>
+<a href="contact.html">Contact</a>
+</nav>
+<div class="nav-actions">
+<button class="icon-btn" id="themeBtn" type="button" aria-label="Switch theme">
+<svg class="theme-icon-moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 13.5A8 8 0 1 1 10.5 4 6.5 6.5 0 0 0 20 13.5Z"/></svg>
+<svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4 19 19M19 5l-1.6 1.6M6.6 17.4 5 19"/></svg>
+</button>
+<button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navLinks">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+</button>
+</div>
+</div>
+</header>
+<main id="main" class="wrap">
+<div class="me-page">
+<h1>Your arcade</h1>
+<p class="me-lead">Your best scores, play history and badges. Everything here is read from your own browser — nothing is sent anywhere, and there is no account. Another browser or device starts fresh.</p>
+
+<div class="me-stats">
+<div class="me-stat"><div class="num" id="meGames">0 / 24</div><div class="lbl">Games played</div></div>
+<div class="me-stat"><div class="num" id="meRuns">0</div><div class="lbl">Runs started*</div></div>
+<div class="me-stat"><div class="num" id="meTime">0 min</div><div class="lbl">Time played*</div></div>
+<div class="me-stat"><div class="num small" id="meTop">—</div><div class="lbl">Most played*</div></div>
+<div class="me-stat"><div class="num" id="meStreak">0 days</div><div class="lbl" id="meStreakLbl">Current day streak</div></div>
+<div class="me-stat"><div class="num" id="meBadges">0 / 0</div><div class="lbl">Badges unlocked</div></div>
+</div>
+<p class="me-note">* Runs and time are counted for the 10 new games from now on. Bests are kept for all 24 games.</p>
+
+<h2>Badges</h2>
+<p class="me-note">Dim badges are still locked — each one says what unlocks it.</p>
+<div class="badges" id="meBadgeGrid"></div>
+
+<h2>Personal bests</h2>
+<div class="me-table-wrap">
+<table class="me-table">
+<thead><tr><th>Game</th><th class="n">Best</th><th class="n">Runs</th><th class="n">Time</th></tr></thead>
+<tbody id="meBests"></tbody>
+</table>
+</div>
+
+<div class="me-reset">
+<p><strong>Reset my data.</strong> Deletes your best scores, play history, streak, badges, favourites and recently played games from this browser. Your theme and sound settings are kept. This can't be undone.</p>
+<button class="btn btn-ghost btn-danger" id="meReset" type="button">Reset my data</button>
+</div>
+</div>
+</main>
+<footer class="site">
+<div class="footer-grid">
+<div class="footer-brand">
+<a class="brand" href="index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l8-4.5Z" fill="#fff"/></svg></span>Tiny <em>Arcade</em></a>
+<p>Free mini games in your browser. No downloads, no sign-up — just play.</p>
+<div class="share-row"><span style="color:var(--muted);font-size:.85rem;font-weight:600">Share:</span><a data-share="whatsapp" href="#" target="_blank" rel="noopener">WhatsApp</a><a data-share="telegram" href="#" target="_blank" rel="noopener">Telegram</a><a data-share="facebook" href="#" target="_blank" rel="noopener">Facebook</a></div>
+</div>
+<div class="footer-col">
+<h4>Games</h4>
+<ul>
+<li><a href="games/nova-rush.html">Nova Rush</a></li>
+<li><a href="games/fruit-slice.html">Fruit Slice</a></li>
+<li><a href="games/snake.html">Snake</a></li>
+<li><a href="games/breaker.html">Brick Breaker</a></li>
+<li><a href="games/memory.html">Memory Match</a></li>
+</ul>
+</div>
+<div class="footer-col">
+<h4>Site</h4>
+<ul>
+<li><a href="about.html">About</a></li>
+<li><a href="privacy.html">Privacy Policy</a></li>
+<li><a href="terms.html">Terms</a></li>
+<li><a href="contact.html">Contact</a></li>
+<li><a href="me.html" aria-current="page">Your arcade</a></li>
+<li><a href="stats.html">Site Stats</a></li>
+</ul>
+</div>
+</div>
+<div class="footer-bottom">
+<span>© 2026 Tiny Arcade. All games are original and free to play.</span>
+<span>Made for players, in the browser.</span>
+</div>
+</footer>
+<script src="js/arcade.js?v=20261212-4"></script>
+<script>
+(function () {
+  'use strict';
+  /* All 24 games. kind: kit (js/kit.js), orig (the first four), extra (extra/app.js). */
+  var GAMES = [
+    { group: 'New games', kind: 'kit', slug: 'nova-rush', title: 'Nova Rush' },
+    { kind: 'kit', slug: 'cave-glider', title: 'Cave Glider' },
+    { kind: 'kit', slug: 'beat-lanes', title: 'Beat Lanes' },
+    { kind: 'kit', slug: 'chain-pop', title: 'Chain Pop' },
+    { kind: 'kit', slug: 'sky-hopper', title: 'Sky Hopper' },
+    { kind: 'kit', slug: 'ricochet', title: 'Ricochet Lab' },
+    { kind: 'kit', slug: 'putt-planet', title: 'Putt Planet' },
+    { kind: 'kit', slug: 'rail-switch', title: 'Rail Rush' },
+    { kind: 'kit', slug: 'pipe-spin', title: 'Pipe Spin' },
+    { kind: 'kit', slug: 'sum-grid', title: 'Sum Surge' },
+    { group: 'Featured games', kind: 'orig', slug: 'fruit-slice', key: 'tinyarcade_fruit_best', title: 'Fruit Slice' },
+    { kind: 'orig', slug: 'snake', key: 'tinyarcade_snake_best', title: 'Snake' },
+    { kind: 'orig', slug: 'breaker', key: 'tinyarcade_breaker_best', title: 'Brick Breaker' },
+    { kind: 'orig', slug: 'memory', key: 'tinyarcade_memory_best', title: 'Memory Match', lower: true, unit: ' moves' },
+    { group: 'More games', kind: 'extra', slug: 'extra-stack', id: 'stack', title: 'Stack Snap' },
+    { kind: 'extra', slug: 'extra-orbit', id: 'orbit', title: 'Orbit Switch' },
+    { kind: 'extra', slug: 'extra-gravity', id: 'gravity', title: 'Gravity Flip' },
+    { kind: 'extra', slug: 'extra-memory', id: 'memory', title: 'Memory Pulse' },
+    { kind: 'extra', slug: 'extra-pour', id: 'pour', title: 'Perfect Pour' },
+    { kind: 'extra', slug: 'extra-gate', id: 'gate', title: 'Gatekeeper' },
+    { kind: 'extra', slug: 'extra-maze', id: 'maze', title: 'Maze Dash' },
+    { kind: 'extra', slug: 'extra-echo', id: 'echo', title: 'Echo Hunt' },
+    { kind: 'extra', slug: 'extra-color', id: 'color', title: 'Color Rule' },
+    { kind: 'extra', slug: 'extra-second', id: 'second', title: 'One-Second Hero' }
+  ];
+  var KEEP = { tinyarcade_theme: 1, tinyarcade_muted: 1 };
+
+  function raw(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function num(k) {
+    var v = raw(k);
+    if (v == null) return 0;
+    var n;
+    try { n = JSON.parse(v); } catch (e) { n = parseFloat(v); }
+    return typeof n === 'number' && isFinite(n) && n > 0 ? n : 0;
+  }
+  function list(k) {
+    try { var v = JSON.parse(raw(k)); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  function allKeys() {
+    var out = [];
+    try { for (var i = 0; i < localStorage.length; i++) out.push(localStorage.key(i)); } catch (e) {}
+    return out;
+  }
+  function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+  function fmtTime(sec) {
+    sec = Math.round(sec || 0);
+    if (sec < 60) return sec + ' s';
+    var m = Math.round(sec / 60);
+    if (m < 60) return m + ' min';
+    var h = Math.floor(m / 60), r = m % 60;
+    return h + ' h' + (r ? ' ' + r + ' min' : '');
+  }
+  function stamp(d) {
+    var m = d.getMonth() + 1, dd = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd;
+  }
+  function dayNum(s) {
+    var p = s.split('-');
+    return Math.floor(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000);
+  }
+  function href(g) {
+    if (g.kind === 'extra') return 'extra/' + g.id + '.html';
+    return 'games/' + g.slug + '.html';
+  }
+
+  /* ---------- read everything from localStorage ---------- */
+  function collect() {
+    var recent = list('tinyarcade_recent');
+    var favs = list('tinyarcade_favs');
+    var dailies = []; /* { slug, key (YYYYMMDD), date (YYYY-MM-DD), score } */
+    allKeys().forEach(function (k) {
+      var m = /^tinyarcade_(.+)_daily_(\d{8})$/.exec(k || '');
+      if (!m) return;
+      var s = num(k);
+      if (!s) return;
+      dailies.push({ slug: m[1], key: +m[2], date: m[2].slice(0, 4) + '-' + m[2].slice(4, 6) + '-' + m[2].slice(6), score: s });
+    });
+    var rows = GAMES.map(function (g) {
+      var r = { g: g, best: 0, plays: 0, time: 0, dailyBest: 0, played: false };
+      if (g.kind === 'kit') {
+        r.best = num('tinyarcade_' + g.slug + '_best');
+        r.plays = num('tinyarcade_plays_' + g.slug);
+        r.time = num('tinyarcade_time_' + g.slug);
+        dailies.forEach(function (d) { if (d.slug === g.slug && d.score > r.dailyBest) r.dailyBest = d.score; });
+      } else if (g.kind === 'orig') {
+        r.best = num(g.key);
+      } else {
+        r.best = num('tinyArcadeExtra.best.' + g.id);
+      }
+      r.played = r.best > 0 || r.plays > 0 || r.dailyBest > 0 || recent.indexOf(g.slug) > -1;
+      return r;
+    });
+    var bySlug = {};
+    rows.forEach(function (r) { bySlug[r.g.slug] = r; });
+
+    /* days played: kit/arcade.js day log + any day with a Today's run score */
+    var daySet = {};
+    list('tinyarcade_days').forEach(function (d) { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) daySet[d] = 1; });
+    dailies.forEach(function (d) { daySet[d.date] = 1; });
+    var nums = Object.keys(daySet).map(dayNum).sort(function (a, b) { return a - b; });
+    var longest = 0, run = 0, prev = null;
+    nums.forEach(function (n) { run = prev !== null && n === prev + 1 ? run + 1 : 1; if (run > longest) longest = run; prev = n; });
+    var today = dayNum(stamp(new Date()));
+    var have = {}; nums.forEach(function (n) { have[n] = 1; });
+    var cur = 0, start = have[today] ? today : (have[today - 1] ? today - 1 : null);
+    if (start !== null) for (var n = start; have[n]; n--) cur++;
+
+    var dailyDays = {};
+    dailies.forEach(function (d) { dailyDays[d.date] = 1; });
+    var challenges = 0;
+    var C = window.TinyArcadeChallenge;
+    if (C) dailies.forEach(function (d) {
+      var ch = C.forDate(d.key);
+      if (ch.slug === d.slug && d.score >= ch.target) challenges++;
+    });
+
+    var totalPlays = num('tinyarcade_plays_total');
+    var sumPlays = 0, totalTime = 0, top = null;
+    rows.forEach(function (r) {
+      sumPlays += r.plays; totalTime += r.time;
+      if (r.plays > 0 && (!top || r.plays > top.plays)) top = r;
+    });
+    return {
+      rows: rows, bySlug: bySlug, favs: favs, dailies: dailies,
+      played: rows.filter(function (r) { return r.played; }).length,
+      extrasScored: rows.filter(function (r) { return r.g.kind === 'extra' && r.best > 0; }).length,
+      runs: Math.max(totalPlays, sumPlays), time: totalTime, top: top,
+      streak: cur, playedToday: !!have[today], longest: longest,
+      dailyDays: Object.keys(dailyDays).length, challenges: challenges
+    };
+  }
+
+  /* ---------- badges ---------- */
+  function best(d, slug) { return d.bySlug[slug] ? d.bySlug[slug].best : 0; }
+  function prog(v, goal, unit) { return Math.min(v, goal).toLocaleString('en-US') + ' / ' + goal.toLocaleString('en-US') + (unit || ''); }
+  var BADGES = [
+    { ico: '🎮', name: 'First game', how: 'Play any game.', test: function (d) { return d.played >= 1; } },
+    { ico: '🧭', name: 'Explorer', how: 'Play 5 different games.', test: function (d) { return d.played >= 5; }, p: function (d) { return prog(d.played, 5); } },
+    { ico: '🗺️', name: 'Globetrotter', how: 'Play 12 different games.', test: function (d) { return d.played >= 12; }, p: function (d) { return prog(d.played, 12); } },
+    { ico: '🏆', name: 'Completionist', how: 'Play all 24 games.', test: function (d) { return d.played >= 24; }, p: function (d) { return prog(d.played, 24); } },
+    { ico: '🔁', name: 'Warming up', how: 'Start 10 runs in the new games.', test: function (d) { return d.runs >= 10; }, p: function (d) { return prog(d.runs, 10); } },
+    { ico: '💯', name: 'Centurion', how: 'Start 100 runs in the new games.', test: function (d) { return d.runs >= 100; }, p: function (d) { return prog(d.runs, 100); } },
+    { ico: '⏱️', name: 'Hour of play', how: 'Play the new games for 1 hour in total.', test: function (d) { return d.time >= 3600; }, p: function (d) { return prog(Math.floor(d.time / 60), 60, ' min'); } },
+    { ico: '📅', name: 'Daily runner', how: 'Score in a "Today’s run" of any new game.', test: function (d) { return d.dailies.length > 0; } },
+    { ico: '🗓️', name: 'Daily habit', how: 'Score in a "Today’s run" on 5 different days.', test: function (d) { return d.dailyDays >= 5; }, p: function (d) { return prog(d.dailyDays, 5, ' days'); } },
+    { ico: '🎯', name: 'Challenge met', how: 'Reach the target of Today’s challenge on the home page.', test: function (d) { return d.challenges >= 1; } },
+    { ico: '🥇', name: 'Challenger', how: 'Reach the target of 5 daily challenges.', test: function (d) { return d.challenges >= 5; }, p: function (d) { return prog(d.challenges, 5); } },
+    { ico: '🔥', name: 'On a roll', how: 'Play on 3 days in a row.', test: function (d) { return d.longest >= 3; }, p: function (d) { return prog(d.longest, 3, ' days'); } },
+    { ico: '⚡', name: 'Week streak', how: 'Play on 7 days in a row.', test: function (d) { return d.longest >= 7; }, p: function (d) { return prog(d.longest, 7, ' days'); } },
+    { ico: '⭐', name: 'Favourite', how: 'Star a game on the home page.', test: function (d) { return d.favs.length > 0; } },
+    { ico: '🍉', name: 'Juicy', how: 'Score 300 in Fruit Slice.', test: function (d) { return best(d, 'fruit-slice') >= 300; }, p: function (d) { return prog(best(d, 'fruit-slice'), 300); } },
+    { ico: '🐍', name: 'Snake charmer', how: 'Score 200 in Snake.', test: function (d) { return best(d, 'snake') >= 200; }, p: function (d) { return prog(best(d, 'snake'), 200); } },
+    { ico: '🧱', name: 'Wall breaker', how: 'Score 500 in Brick Breaker.', test: function (d) { return best(d, 'breaker') >= 500; }, p: function (d) { return prog(best(d, 'breaker'), 500); } },
+    { ico: '🧠', name: 'Sharp memory', how: 'Finish Memory Match in 20 moves or fewer.', test: function (d) { var b = best(d, 'memory'); return b > 0 && b <= 20; } },
+    { ico: '🌟', name: 'Nova star', how: 'Score 5,000 in Nova Rush.', test: function (d) { return best(d, 'nova-rush') >= 5000; }, p: function (d) { return prog(best(d, 'nova-rush'), 5000); } },
+    { ico: '🦇', name: 'Deep diver', how: 'Score 1,000 in Cave Glider.', test: function (d) { return best(d, 'cave-glider') >= 1000; }, p: function (d) { return prog(best(d, 'cave-glider'), 1000); } },
+    { ico: '☁️', name: 'Cloud climber', how: 'Score 2,000 in Sky Hopper.', test: function (d) { return best(d, 'sky-hopper') >= 2000; }, p: function (d) { return prog(best(d, 'sky-hopper'), 2000); } },
+    { ico: '➕', name: 'Number cruncher', how: 'Score 50,000 in Sum Surge.', test: function (d) { return best(d, 'sum-grid') >= 50000; }, p: function (d) { return prog(best(d, 'sum-grid'), 50000); } },
+    { ico: '🎲', name: 'Side quests', how: 'Set a best in 5 of the More games.', test: function (d) { return d.extrasScored >= 5; }, p: function (d) { return prog(d.extrasScored, 5); } }
+  ];
+
+  /* ---------- render ---------- */
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function set(id, text) { var e = document.getElementById(id); if (e) e.textContent = text; }
+
+  function render() {
+    var d = collect();
+    set('meGames', d.played + ' / ' + GAMES.length);
+    set('meRuns', fmt(d.runs));
+    set('meTime', fmtTime(d.time));
+    set('meTop', d.top ? d.top.g.title + ' (' + fmt(d.top.plays) + ')' : '—');
+    set('meStreak', d.streak + (d.streak === 1 ? ' day' : ' days'));
+    set('meStreakLbl', 'Current day streak' + (d.streak && !d.playedToday ? ' — play today to keep it' : '') + (d.longest > d.streak ? ' · longest ' + d.longest : ''));
+
+    var tbody = document.getElementById('meBests');
+    tbody.innerHTML = '';
+    d.rows.forEach(function (r) {
+      var g = r.g;
+      if (g.group) {
+        var gr = el('tr', 'grp'); var gtd = el('td', '', g.group); gtd.colSpan = 4; gr.appendChild(gtd); tbody.appendChild(gr);
+      }
+      var tr = el('tr');
+      var td = el('td');
+      var a = el('a', '', g.title); a.href = href(g); td.appendChild(a);
+      if (g.kind === 'kit' && r.dailyBest > 0) td.appendChild(el('span', 'sub', 'Best Today’s run: ' + fmt(r.dailyBest)));
+      else if (g.lower) td.appendChild(el('span', 'sub', 'Fewer moves is better'));
+      tr.appendChild(td);
+      tr.appendChild(r.best > 0 ? el('td', 'n', fmt(r.best) + (g.unit || '')) : el('td', 'n none', r.played ? '—' : 'Not played'));
+      tr.appendChild(el('td', 'n' + (g.kind === 'kit' ? '' : ' none'), g.kind === 'kit' ? fmt(r.plays) : '—'));
+      tr.appendChild(el('td', 'n' + (g.kind === 'kit' ? '' : ' none'), g.kind === 'kit' ? (r.time ? fmtTime(r.time) : '0 s') : '—'));
+      tbody.appendChild(tr);
+    });
+
+    var grid = document.getElementById('meBadgeGrid');
+    grid.innerHTML = '';
+    var on = 0;
+    BADGES.forEach(function (b) {
+      var ok = false;
+      try { ok = !!b.test(d); } catch (e) {}
+      if (ok) on++;
+      var card = el('div', 'badge ' + (ok ? 'on' : 'off'));
+      card.setAttribute('data-badge', b.name);
+      var ico = el('span', 'ico', b.ico); ico.setAttribute('aria-hidden', 'true');
+      card.appendChild(ico);
+      var txt = el('div');
+      txt.appendChild(el('h3', '', b.name));
+      txt.appendChild(el('p', '', b.how));
+      txt.appendChild(el('div', 'state', ok ? '✓ Unlocked' : 'Locked' + (b.p ? ' · ' + b.p(d) : '')));
+      card.appendChild(txt);
+      card.setAttribute('aria-label', b.name + ': ' + (ok ? 'unlocked' : 'locked') + '. ' + b.how);
+      grid.appendChild(card);
+    });
+    set('meBadges', on + ' / ' + BADGES.length);
+  }
+
+  /* ---------- reset ---------- */
+  document.getElementById('meReset').addEventListener('click', function () {
+    var ok = window.confirm('Reset your Tiny Arcade data on this device?\n\nThis deletes your best scores, play history, streak, badges, favourites and recently played games. It can’t be undone.');
+    if (!ok) return;
+    allKeys().forEach(function (k) {
+      if (!k || KEEP[k]) return;
+      if (k.indexOf('tinyarcade') === 0 || k.indexOf('tinyArcadeExtra') === 0) {
+        try { localStorage.removeItem(k); } catch (e) {}
+      }
+    });
+    render();
+  });
+
+  window.addEventListener('storage', render);
+  render();
+})();
+</script>
+</body>
+</html>

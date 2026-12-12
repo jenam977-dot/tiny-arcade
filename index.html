@@ -21,7 +21,7 @@
 <meta name="twitter:description" content="Tiny Arcade: free mini games you can play instantly in your browser. Slice fruit, play Snake, break bricks and match cards. No downloads, no sign-up.">
 <meta name="twitter:image" content="https://arcade.manasonroads.cv/og-image.png">
 <script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<link rel="stylesheet" href="styles.css?v=20261113-6">
+<link rel="stylesheet" href="styles.css?v=20261212-4">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3175371468463396"
        crossorigin="anonymous"></script>
 </head>
@@ -55,7 +55,7 @@
 <h1>PLAY. EXPLORE.<br><span class="grad-text">REPEAT.</span></h1>
 <p class="hero-sub">Your favourite mini arcade games. Instantly playable, completely free.</p>
 <div class="hero-cta">
-<a class="btn btn-primary btn-lg" href="games/fruit-slice.html">▶ Play Now</a>
+<a class="btn btn-primary btn-lg" href="games/nova-rush.html">▶ Play Now</a>
 <a class="btn btn-ghost btn-lg" href="#games">Explore Games</a>
 </div>
 <div class="hero-notes">
@@ -95,6 +95,24 @@
 </div>
 <span class="float-chip chip-a"><span class="dot" style="background:#38d996"></span>Instant play</span>
 <span class="float-chip chip-b"><span class="dot" style="background:#7c5cff"></span>24 games live</span>
+</div>
+</div>
+</section>
+
+<section class="section challenge-section" id="challenge" aria-labelledby="challengeTitle">
+<div class="wrap">
+<div class="challenge-card" id="challengeCard">
+<div class="challenge-main">
+<p class="challenge-kicker">Today's challenge <span class="challenge-badge hidden" id="challengeBadge">✓ Done</span></p>
+<h2 id="challengeTitle"><span id="challengeGame">One game, everyone, every day</span></h2>
+<p class="challenge-goal" id="challengeGoal">A new game and target score each day. Same game for every player.</p>
+<div class="challenge-track" aria-hidden="true"><div class="challenge-fill" id="challengeBar"></div></div>
+<p class="challenge-status" id="challengeStatus" aria-live="polite"></p>
+</div>
+<div class="challenge-cta">
+<a class="btn btn-primary btn-lg" id="challengeBtn" href="#new-games">▶ Play today's challenge</a>
+<a class="challenge-more" href="me.html">Your arcade: bests, streak &amp; badges →</a>
+</div>
 </div>
 </div>
 </section>
@@ -626,13 +644,13 @@
 <rect x="138" y="172" width="136" height="18" rx="4" fill="#38d996"/>
 <rect x="110" y="200" width="180" height="8" rx="4" fill="#232848"/>
 </svg>
-<a class="art-link" href="extra/#stack" aria-label="Play Stack Snap"></a>
+<a class="art-link" href="extra/stack.html" aria-label="Play Stack Snap"></a>
 <button class="fav-btn" type="button" data-fav="extra-stack" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button>
 </div>
 <div class="card-body">
-<h3><a href="extra/#stack">Stack Snap</a></h3>
+<h3><a href="extra/stack.html">Stack Snap</a></h3>
 <p>Drop each block cleanly and build the tallest tower. One bad landing ends the run.</p>
-<div class="card-foot"><span class="tag">Action</span><a class="btn btn-primary btn-sm" href="extra/#stack">Play Now</a></div>
+<div class="card-foot"><span class="tag">Action</span><a class="btn btn-primary btn-sm" href="extra/stack.html">Play Now</a></div>
 </div>
 </article>
 <article class="card" data-slug="extra-orbit" data-category="arcade" data-title="Orbit Switch" data-desc="Switch orbit lanes and slip past incoming hazards. How long can you survive?">
@@ -647,13 +665,13 @@
 <circle cx="152" cy="148" r="9" fill="#ff777e"/>
 <circle cx="248" cy="112" r="10" fill="#68e0df"/>
 </svg>
-<a class="art-link" href="extra/#orbit" aria-label="Play Orbit Switch"></a>
+<a class="art-link" href="extra/orbit.html" aria-label="Play Orbit Switch"></a>
 <button class="fav-btn" type="button" data-fav="extra-orbit" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button>
 </div>
 <div class="card-body">
-<h3><a href="extra/#orbit">Orbit Switch</a></h3>
+<h3><a href="extra/orbit.html">Orbit Switch</a></h3>
 <p>Switch orbit lanes and slip past incoming hazards. How long can you survive?</p>
-<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="extra/#orbit">Play Now</a></div>
+<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="extra/orbit.html">Play Now</a></div>
 </div>
 </article>
 <article class="card" data-slug="extra-gravity" data-category="action" data-title="Gravity Flip" data-desc="Run between floor and ceiling. Flip gravity before the next block.">
@@ -669,13 +687,13 @@
 <path d="M330 80v65" stroke="#ffd36d" stroke-width="4" stroke-linecap="round"/>
 <path d="M322 88l8-12 8 12M322 137l8 12 8-12" stroke="#ffd36d" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
-<a class="art-link" href="extra/#gravity" aria-label="Play Gravity Flip"></a>
+<a class="art-link" href="extra/gravity.html" aria-label="Play Gravity Flip"></a>
 <button class="fav-btn" type="button" data-fav="extra-gravity" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button>
 </div>
 <div class="card-body">
-<h3><a href="extra/#gravity">Gravity Flip</a></h3>
+<h3><a href="extra/gravity.html">Gravity Flip</a></h3>
 <p>Run between floor and ceiling. Flip gravity before the next block.</p>
-<div class="card-foot"><span class="tag">Action</span><a class="btn btn-primary btn-sm" href="extra/#gravity">Play Now</a></div>
+<div class="card-foot"><span class="tag">Action</span><a class="btn btn-primary btn-sm" href="extra/gravity.html">Play Now</a></div>
 </div>
 </article>
 <article class="card" data-slug="extra-memory" data-category="puzzle" data-title="Memory Pulse" data-desc="Watch the light sequence, then repeat it without missing a beat.">
@@ -689,13 +707,13 @@
 <rect x="210" y="120" width="70" height="62" rx="12" fill="#ffb347" opacity="0.45"/>
 <circle cx="155" cy="73" r="8" fill="#ffffff" opacity="0.8"/>
 </svg>
-<a class="art-link" href="extra/#memory" aria-label="Play Memory Pulse"></a>
+<a class="art-link" href="extra/memory.html" aria-label="Play Memory Pulse"></a>
 <button class="fav-btn" type="button" data-fav="extra-memory" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button>
 </div>
 <div class="card-body">
-<h3><a href="extra/#memory">Memory Pulse</a></h3>
+<h3><a href="extra/memory.html">Memory Pulse</a></h3>
 <p>Watch the light sequence, then repeat it without missing a beat.</p>
-<div class="card-foot"><span class="tag amber">Puzzle</span><a class="btn btn-primary btn-sm" href="extra/#memory">Play Now</a></div>
+<div class="card-foot"><span class="tag amber">Puzzle</span><a class="btn btn-primary btn-sm" href="extra/memory.html">Play Now</a></div>
 </div>
 </article>
 <article class="card" data-slug="extra-pour" data-category="arcade" data-title="Perfect Pour" data-desc="Hold to fill, release inside the green zone. Don't let it overflow.">
@@ -709,13 +727,13 @@
 <path d="M296 60c14 18 20 28 20 38a20 20 0 1 1-40 0c0-10 6-20 20-38Z" fill="#22d3ee"/>
 <path d="M96 60c10 13 15 21 15 28a15 15 0 1 1-30 0c0-7 5-15 15-28Z" fill="#22d3ee" opacity="0.5"/>
 </svg>
-<a class="art-link" href="extra/#pour" aria-label="Play Perfect Pour"></a>
+<a class="art-link" href="extra/pour.html" aria-label="Play Perfect Pour"></a>
 <button class="fav-btn" type="button" data-fav="extra-pour" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button>
 </div>
 <div class="card-body">
-<h3><a href="extra/#pour">Perfect Pour</a></h3>
+<h3><a href="extra/pour.html">Perfect Pour</a></h3>
 <p>Hold to fill, release inside the green zone. Don't let it overflow.</p>
-<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="extra/#pour">Play Now</a></div>
+<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="extra/pour.html">Play Now</a></div>
 </div>
 </article>
 <article class="card" data-slug="extra-gate" data-category="arcade" data-title="Gatekeeper" data-desc="Tap when the moving pointer enters the shrinking opening.">
@@ -729,13 +747,13 @@
 <circle cx="246" cy="70" r="9" fill="#ffd36d"/>
 <circle cx="200" cy="112" r="12" fill="#12152b" stroke="#ffd36d" stroke-width="2"/>
 </svg>
-<a class="art-link" href="extra/#gate" aria-label="Play Gatekeeper"></a>
+<a class="art-link" href="extra/gate.html" aria-label="Play Gatekeeper"></a>
 <button class="fav-btn" type="button" data-fav="extra-gate" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button>
 </div>
 <div class="card-body">
-<h3><a href="extra/#gate">Gatekeeper</a></h3>
+<h3><a href="extra/gate.html">Gatekeeper</a></h3>
 <p>Tap when the moving pointer enters the shrinking opening.</p>
-<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="extra/#gate">Play Now</a></div>
+<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="extra/gate.html">Play Now</a></div>
 </div>
 </article>
 <article class="card" data-slug="extra-maze" data-category="puzzle" data-title="Maze Dash" data-desc="Find the exit through a fresh maze, in as few moves as you can.">
@@ -750,13 +768,13 @@
 <circle cx="140" cy="60" r="9" fill="#68e0df"/>
 <path d="M260 158l5 11 12 1.7-8.7 8.5 2 12-10.3-5.5-10.3 5.5 2-12-8.7-8.5 12-1.7Z" fill="#ffb347"/>
 </svg>
-<a class="art-link" href="extra/#maze" aria-label="Play Maze Dash"></a>
+<a class="art-link" href="extra/maze.html" aria-label="Play Maze Dash"></a>
 <button class="fav-btn" type="button" data-fav="extra-maze" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button>
 </div>
 <div class="card-body">
-<h3><a href="extra/#maze">Maze Dash</a></h3>
+<h3><a href="extra/maze.html">Maze Dash</a></h3>
 <p>Find the exit through a fresh maze, in as few moves as you can.</p>
-<div class="card-foot"><span class="tag amber">Puzzle</span><a class="btn btn-primary btn-sm" href="extra/#maze">Play Now</a></div>
+<div class="card-foot"><span class="tag amber">Puzzle</span><a class="btn btn-primary btn-sm" href="extra/maze.html">Play Now</a></div>
 </div>
 </article>
 <article class="card" data-slug="extra-echo" data-category="puzzle" data-title="Echo Hunt" data-desc="Remember the glowing tile, then find it in a growing grid.">
@@ -774,13 +792,13 @@
 <rect x="178" y="156" width="52" height="52" rx="10" fill="#1a1e3d" stroke="#7c5cff" stroke-width="2"/>
 <rect x="238" y="156" width="52" height="52" rx="10" fill="#1a1e3d" stroke="#7c5cff" stroke-width="2"/>
 </svg>
-<a class="art-link" href="extra/#echo" aria-label="Play Echo Hunt"></a>
+<a class="art-link" href="extra/echo.html" aria-label="Play Echo Hunt"></a>
 <button class="fav-btn" type="button" data-fav="extra-echo" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button>
 </div>
 <div class="card-body">
-<h3><a href="extra/#echo">Echo Hunt</a></h3>
+<h3><a href="extra/echo.html">Echo Hunt</a></h3>
 <p>Remember the glowing tile, then find it in a growing grid.</p>
-<div class="card-foot"><span class="tag amber">Puzzle</span><a class="btn btn-primary btn-sm" href="extra/#echo">Play Now</a></div>
+<div class="card-foot"><span class="tag amber">Puzzle</span><a class="btn btn-primary btn-sm" href="extra/echo.html">Play Now</a></div>
 </div>
 </article>
 <article class="card" data-slug="extra-color" data-category="puzzle" data-title="Color Rule" data-desc="Follow the changing rule and tap the right colors before time runs out.">
@@ -795,13 +813,13 @@
 <circle cx="240" cy="155" r="20" fill="#f26778"/>
 <circle cx="200" cy="60" r="27" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.7"/>
 </svg>
-<a class="art-link" href="extra/#color" aria-label="Play Color Rule"></a>
+<a class="art-link" href="extra/color.html" aria-label="Play Color Rule"></a>
 <button class="fav-btn" type="button" data-fav="extra-color" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button>
 </div>
 <div class="card-body">
-<h3><a href="extra/#color">Color Rule</a></h3>
+<h3><a href="extra/color.html">Color Rule</a></h3>
 <p>Follow the changing rule and tap the right colors before time runs out.</p>
-<div class="card-foot"><span class="tag amber">Puzzle</span><a class="btn btn-primary btn-sm" href="extra/#color">Play Now</a></div>
+<div class="card-foot"><span class="tag amber">Puzzle</span><a class="btn btn-primary btn-sm" href="extra/color.html">Play Now</a></div>
 </div>
 </article>
 <article class="card" data-slug="extra-second" data-category="arcade" data-title="One-Second Hero" data-desc="Estimate short time intervals by feel. Five attempts, one personal best.">
@@ -814,13 +832,13 @@
 <path d="M200 112 L200 62" stroke="#ffd36d" stroke-width="5" stroke-linecap="round"/>
 <circle cx="200" cy="112" r="8" fill="#ffd36d"/>
 </svg>
-<a class="art-link" href="extra/#second" aria-label="Play One-Second Hero"></a>
+<a class="art-link" href="extra/second.html" aria-label="Play One-Second Hero"></a>
 <button class="fav-btn" type="button" data-fav="extra-second" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button>
 </div>
 <div class="card-body">
-<h3><a href="extra/#second">One-Second Hero</a></h3>
+<h3><a href="extra/second.html">One-Second Hero</a></h3>
 <p>Estimate short time intervals by feel. Five attempts, one personal best.</p>
-<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="extra/#second">Play Now</a></div>
+<div class="card-foot"><span class="tag violet">Arcade</span><a class="btn btn-primary btn-sm" href="extra/second.html">Play Now</a></div>
 </div>
 </article>
 </div>
@@ -920,6 +938,7 @@
 <li><a href="privacy.html">Privacy Policy</a></li>
 <li><a href="terms.html">Terms</a></li>
 <li><a href="contact.html">Contact</a></li>
+<li><a href="me.html">Your arcade</a></li>
 <li><a href="stats.html">Site Stats</a></li>
 </ul>
 </div>
@@ -929,6 +948,6 @@
 <span>Made for players, in the browser.</span>
 </div>
 </footer>
-<script src="js/arcade.js?v=20261114-1"></script>
+<script src="js/arcade.js?v=20261212-4"></script>
 </body>
 </html>

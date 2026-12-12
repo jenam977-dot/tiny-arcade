@@ -98,6 +98,19 @@
     list.unshift(slug);
     write(recentKey, list.slice(0, 4));
   }
+  /* Days played (local only; me.html uses it for the day streak). js/kit.js
+     adds to the same list when a run starts; this also covers the
+     original games that do not use the kit. */
+  function recordDay() {
+    var d = new Date(), m = d.getMonth() + 1, dd = d.getDate();
+    var today = d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd;
+    var days = read('tinyarcade_days', []);
+    if (!Array.isArray(days)) days = [];
+    if (days.indexOf(today) > -1) return;
+    days.push(today);
+    days.sort();
+    write('tinyarcade_days', days.slice(-60));
+  }
   var mainEl = document.querySelector('main[data-game]');
   if (mainEl) {
     var slug = mainEl.getAttribute('data-game');
@@ -107,6 +120,7 @@
       if (recorded) return;
       recorded = true;
       recordRecent(slug);
+      recordDay();
     };
     if (stage) {
       stage.addEventListener('pointerdown', rec);
@@ -192,7 +206,7 @@
   /* Recently played + favourites sections (cloned from the main grid) */
   function cloneCard(slug) {
     if (!grid) return null;
-    var src = document.querySelector('.card[data-slug="' + slug + '"]');
+    var src = document.querySelector('#gameGrid .card[data-slug="' + slug + '"], #newGrid .card[data-slug="' + slug + '"], #moreGrid .card[data-slug="' + slug + '"]');
     if (!src) return null;
     var clone = src.cloneNode(true);
     clone.classList.remove('hidden');
@@ -216,6 +230,85 @@
   renderRecent();
   renderFavourites();
   paintFavButtons();
+})();
+
+/* Today's challenge: one of the ten kit games per local calendar day, the
+   same for everyone, with a target score. Done when the visitor's best in
+   that game's "Today's run" (stored by js/kit.js) meets the target.
+   Pure data + helpers here (me.html uses them too); the home page card is
+   rendered below only when #challengeCard exists. */
+window.TinyArcadeChallenge = (function () {
+  'use strict';
+  /* Order is fixed: changing it changes which game falls on which day. */
+  var GAMES = [
+    { slug: 'nova-rush', title: 'Nova Rush', target: 2500, goal: 'Score 2,500 points in today’s run' },
+    { slug: 'sum-grid', title: 'Sum Surge', target: 20000, goal: 'Score 20,000 points in today’s run' },
+    { slug: 'cave-glider', title: 'Cave Glider', target: 600, goal: 'Score 600 in today’s cave' },
+    { slug: 'ricochet', title: 'Ricochet Lab', target: 3000, goal: 'Score 3,000 points in today’s levels' },
+    { slug: 'beat-lanes', title: 'Beat Lanes', target: 20000, goal: 'Score 20,000 points on today’s song' },
+    { slug: 'rail-switch', title: 'Rail Rush', target: 2000, goal: 'Score 2,000 points in today’s run' },
+    { slug: 'sky-hopper', title: 'Sky Hopper', target: 1500, goal: 'Score 1,500 in today’s climb' },
+    { slug: 'chain-pop', title: 'Chain Pop', target: 15000, goal: 'Score 15,000 points in today’s levels' },
+    { slug: 'putt-planet', title: 'Putt Planet', target: 3000, goal: 'Score 3,000 points on today’s course' },
+    { slug: 'pipe-spin', title: 'Pipe Spin', target: 1500, goal: 'Score 1,500 points on today’s boards' }
+  ];
+  /* Same format as TA.todaySeed() in js/kit.js: local date as YYYYMMDD. */
+  function dateKey(d) {
+    d = d || new Date();
+    return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  }
+  /* Whole days since 1970-01-01 for a local calendar date. */
+  function dayNumber(key) {
+    var y = Math.floor(key / 10000), m = Math.floor(key / 100) % 100, d = key % 100;
+    return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+  }
+  function forDate(d) {
+    var key = typeof d === 'number' ? d : dateKey(d);
+    var n = dayNumber(key);
+    var g = GAMES[((n % GAMES.length) + GAMES.length) % GAMES.length];
+    return { slug: g.slug, title: g.title, target: g.target, goal: g.goal, dateKey: key, href: 'games/' + g.slug + '.html' };
+  }
+  function dailyBest(slug, key) {
+    try {
+      var v = JSON.parse(localStorage.getItem('tinyarcade_' + slug + '_daily_' + key));
+      return typeof v === 'number' && isFinite(v) ? v : 0;
+    } catch (e) { return 0; }
+  }
+  function isDone(ch) { return dailyBest(ch.slug, ch.dateKey) >= ch.target; }
+  /* Make the game open in today's run (js/kit.js reads this on load). */
+  function selectDaily(slug) {
+    try { localStorage.setItem('tinyarcade_' + slug + '_mode', JSON.stringify('daily')); } catch (e) {}
+  }
+  return { games: GAMES, dateKey: dateKey, forDate: forDate, dailyBest: dailyBest, isDone: isDone, selectDaily: selectDaily };
+})();
+
+(function () {
+  'use strict';
+  var card = document.getElementById('challengeCard');
+  if (!card || !window.TinyArcadeChallenge) return;
+  var C = window.TinyArcadeChallenge;
+  var ch = C.forDate(new Date());
+  var best = C.dailyBest(ch.slug, ch.dateKey);
+  var done = best >= ch.target;
+  function set(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; }
+  function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+  set('challengeGame', ch.title);
+  set('challengeGoal', ch.goal + '.');
+  set('challengeStatus', done
+    ? 'Done! Your best today: ' + fmt(best) + '. Come back tomorrow for a new game.'
+    : best > 0 ? 'Your best today: ' + fmt(best) + ' of ' + fmt(ch.target) + '.' : 'Not played yet today.');
+  var bar = document.getElementById('challengeBar');
+  if (bar) bar.style.width = Math.min(100, Math.round(best / ch.target * 100)) + '%';
+  card.classList.toggle('done', done);
+  card.setAttribute('data-slug', ch.slug);
+  var btn = document.getElementById('challengeBtn');
+  if (btn) {
+    btn.href = ch.href;
+    btn.textContent = done ? '↻ Play again' : '▶ Play today’s challenge';
+    btn.addEventListener('click', function () { C.selectDaily(ch.slug); });
+  }
+  var badge = document.getElementById('challengeBadge');
+  if (badge) badge.classList.toggle('hidden', !done);
 })();
 
 /* Global all-time best scores: anonymous score numbers only, sent to our own

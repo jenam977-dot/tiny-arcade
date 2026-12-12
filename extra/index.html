@@ -21,7 +21,7 @@
 <meta name="twitter:description" content="Ten more free browser games on Tiny Arcade: Stack Snap, Orbit Switch, Gravity Flip, Memory Pulse, Perfect Pour, Gatekeeper, Maze Dash, Echo Hunt, Color Rule and One-Second Hero. No downloads, no sign-up.">
 <meta name="twitter:image" content="https://arcade.manasonroads.cv/og-image.png">
   <title>Tiny Arcade Extra — 10 More Free Browser Games</title>
-  <link rel="stylesheet" href="style.css?v=20261113-3">
+  <link rel="stylesheet" href="style.css?v=20261212-1">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3175371468463396"
        crossorigin="anonymous"></script>
 </head>
@@ -38,6 +38,7 @@
     </header>
 
     <main id="app" class="app-main">
+      <!-- hub -->
       <section id="homeView">
         <div class="hero">
           <div class="eyebrow">10 NEW WAYS TO PLAY</div>
@@ -47,12 +48,74 @@
           <div class="hero-pills"><span>◈ 10 mini-games</span><span>◉ Works on mobile</span><span>↗ Saves best scores here</span></div>
         </div>
         <div class="section-heading"><div><span class="eyebrow">THE ARCADE</span><h2>Choose your challenge</h2></div><span class="game-count">10 GAMES</span></div>
-        <div id="gameGrid" class="game-grid"></div>
+        <div id="gameGrid" class="game-grid"><!-- cards -->
+          <a class="game-card" href="stack.html" data-game="stack" aria-label="Play Stack Snap">
+            <span class="game-icon" aria-hidden="true">▰</span>
+            <h3>Stack Snap</h3>
+            <p>Drop each block cleanly. One imperfect landing can end the tower.</p>
+            <span class="card-bottom"><span>01 · TIMING</span><span class="card-best">BEST 0</span></span>
+          </a>
+          <a class="game-card" href="orbit.html" data-game="orbit" aria-label="Play Orbit Switch">
+            <span class="game-icon" aria-hidden="true">◉</span>
+            <h3>Orbit Switch</h3>
+            <p>Switch orbital lanes and slip past incoming hazards.</p>
+            <span class="card-bottom"><span>02 · REFLEX</span><span class="card-best">BEST 0</span></span>
+          </a>
+          <a class="game-card" href="gravity.html" data-game="gravity" aria-label="Play Gravity Flip">
+            <span class="game-icon" aria-hidden="true">⇅</span>
+            <h3>Gravity Flip</h3>
+            <p>Run between floor and ceiling. Flip gravity before the next obstacle.</p>
+            <span class="card-bottom"><span>03 · ACTION</span><span class="card-best">BEST 0</span></span>
+          </a>
+          <a class="game-card" href="memory.html" data-game="memory" aria-label="Play Memory Pulse">
+            <span class="game-icon" aria-hidden="true">▦</span>
+            <h3>Memory Pulse</h3>
+            <p>Watch the sequence, then repeat it without missing a beat.</p>
+            <span class="card-bottom"><span>04 · MEMORY</span><span class="card-best">BEST 0</span></span>
+          </a>
+          <a class="game-card" href="pour.html" data-game="pour" aria-label="Play Perfect Pour">
+            <span class="game-icon" aria-hidden="true">▥</span>
+            <h3>Perfect Pour</h3>
+            <p>Hold to fill. Release inside the target zone without overflowing.</p>
+            <span class="card-bottom"><span>05 · PRECISION</span><span class="card-best">BEST 0</span></span>
+          </a>
+          <a class="game-card" href="gate.html" data-game="gate" aria-label="Play Gatekeeper">
+            <span class="game-icon" aria-hidden="true">◌</span>
+            <h3>Gatekeeper</h3>
+            <p>Tap when the moving pointer enters the opening. The gap keeps shrinking.</p>
+            <span class="card-bottom"><span>06 · TIMING</span><span class="card-best">BEST 0</span></span>
+          </a>
+          <a class="game-card" href="maze.html" data-game="maze" aria-label="Play Maze Dash">
+            <span class="game-icon" aria-hidden="true">⌘</span>
+            <h3>Maze Dash</h3>
+            <p>Find the exit through a fresh maze. Use the shortest route you can.</p>
+            <span class="card-bottom"><span>07 · PUZZLE</span><span class="card-best">BEST 0</span></span>
+          </a>
+          <a class="game-card" href="echo.html" data-game="echo" aria-label="Play Echo Hunt">
+            <span class="game-icon" aria-hidden="true">✦</span>
+            <h3>Echo Hunt</h3>
+            <p>Remember the tile that flashed, then find it in a larger grid.</p>
+            <span class="card-bottom"><span>08 · MEMORY</span><span class="card-best">BEST 0</span></span>
+          </a>
+          <a class="game-card" href="color.html" data-game="color" aria-label="Play Color Rule">
+            <span class="game-icon" aria-hidden="true">●</span>
+            <h3>Color Rule</h3>
+            <p>Follow the changing rule. Tap the right colors and protect your lives.</p>
+            <span class="card-bottom"><span>09 · FOCUS</span><span class="card-best">BEST 0</span></span>
+          </a>
+          <a class="game-card" href="second.html" data-game="second" aria-label="Play One-Second Hero">
+            <span class="game-icon" aria-hidden="true">◷</span>
+            <h3>One-Second Hero</h3>
+            <p>Estimate the target time by feel. Five attempts, one personal best.</p>
+            <span class="card-bottom"><span>10 · INSTINCT</span><span class="card-best">BEST 0</span></span>
+          </a>
+        <!-- /cards --></div>
       </section>
+      <!-- /hub -->
 
       <section id="gameView" hidden>
         <div class="game-heading">
-          <div><div class="eyebrow" id="gameCategory">ARCADE GAME</div><h1 id="gameTitle">Game title</h1><p id="gameDescription"></p></div>
+          <div><div class="eyebrow" id="gameCategory">ARCADE GAME</div><h1 id="gameTitle"></h1><p id="gameDescription"></p></div>
           <div class="score-card"><span id="scoreLabel">SCORE</span><strong id="scoreValue">0</strong><small id="levelValue">LEVEL 1</small></div>
         </div>
         <div class="game-panel">
@@ -61,10 +124,11 @@
           <div id="gameControls" class="game-controls"></div>
         </div>
         <p class="game-footnote">No sign-in. No purchases. Your best score is saved on this device.</p>
+        <!-- howto -->
       </section>
     </main>
     <footer class="footer"><span>Made for short, satisfying play sessions.</span><span>PLAY FAIR · TAKE A BREAK</span></footer>
   </div>
-  <script src="app.js?v=20261114-1"></script>
+  <script src="app.js?v=20261212-1"></script>
 </body>
 </html>

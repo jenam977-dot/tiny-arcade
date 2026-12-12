@@ -18,6 +18,9 @@ let games = require('./new-games.js');
 if (ONLY && !games.some(x => x.slug === ONLY)) games = games.concat([require('./entries/' + ONLY + '.js')]);
 const SITE = 'https://arcade.manasonroads.cv';
 const today = new Date().toISOString().slice(0, 10);
+// Cache version for the shared files (styles.css, arcade.js, kit.js). Bump it
+// whenever one of them changes; each game's own script uses its entry's v.
+const SHARED_V = '20261212-4';
 const TOTAL = 14 + games.length;
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -53,7 +56,7 @@ function page(g, others) {
 <meta name="twitter:description" content="${meta}">
 <meta name="twitter:image" content="${SITE}/og-image.png">
 <script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<link rel="stylesheet" href="../styles.css?v=${g.v}">
+<link rel="stylesheet" href="../styles.css?v=${SHARED_V}">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3175371468463396"
        crossorigin="anonymous"></script>
 </head>
@@ -175,8 +178,8 @@ ${games.slice(0, 5).map(o => `<li><a href="${o.slug}.html">${esc(o.title)}</a></
 <span>Made for players, in the browser.</span>
 </div>
 </footer>
-<script src="../js/arcade.js?v=${g.v}"></script>
-<script src="../js/kit.js?v=${g.v}"></script>
+<script src="../js/arcade.js?v=${SHARED_V}"></script>
+<script src="../js/kit.js?v=${SHARED_V}"></script>
 <script src="../js/${g.slug}.js?v=${g.v}"></script>
 </body>
 </html>

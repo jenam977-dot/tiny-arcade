@@ -37,6 +37,31 @@
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
 
+  /* ---------- play tracking (local only, read by me.html) ---------- */
+  TA.dayStamp = function (d) {
+    d = d || new Date();
+    var m = d.getMonth() + 1, dd = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd;
+  };
+  function num(k) { var v = TA.store.get(k, 0); return typeof v === 'number' && isFinite(v) ? v : 0; }
+  function trackStart(slug) {
+    try {
+      TA.store.set('tinyarcade_plays_' + slug, num('tinyarcade_plays_' + slug) + 1);
+      TA.store.set('tinyarcade_plays_total', num('tinyarcade_plays_total') + 1);
+      var days = TA.store.get('tinyarcade_days', []), today = TA.dayStamp();
+      if (!Array.isArray(days)) days = [];
+      if (days.indexOf(today) < 0) { days.push(today); days.sort(); }
+      TA.store.set('tinyarcade_days', days.slice(-60));
+    } catch (e) {}
+  }
+  function trackTime(slug, sec) {
+    try {
+      if (!(sec > 0)) return;
+      var k = 'tinyarcade_time_' + slug;
+      TA.store.set(k, Math.round((num(k) + sec) * 10) / 10);
+    } catch (e) {}
+  }
+
   /* ---------- sound: tiny synth, no files ---------- */
   var AC = null, master = null, noise = null;
   var muted = TA.store.get('tinyarcade_muted', false) === true;
@@ -212,6 +237,7 @@
     var els = { score: $('score'), best: $('best'), finalScore: $('finalScore'), finalBest: $('finalBest'), overTitle: $('overTitle'), overStats: $('overStats'), overMsg: $('overMsg'), modeRow: $('modeRow') };
     var fx = new Fx();
     var state = 'ready', last = 0, raf = 0;
+    var runTime = 0; /* real seconds spent in 'play' this run (for play tracking) */
     var modes = cfg.modes || null, mode = modes ? (TA.store.get('tinyarcade_' + slug + '_mode', modes[0].id)) : 'main';
     if (modes && !modes.some(function (m) { return m.id === mode; })) mode = modes[0].id;
 
@@ -261,6 +287,9 @@
     function show(el, on) { if (el) el.classList.toggle('hidden', !on); }
 
     function start() {
+      if (state === 'play' || state === 'paused') trackTime(slug, runTime); /* restarted mid-run */
+      runTime = 0;
+      trackStart(slug);
       g.mode = mode;
       g.best = readBest();
       g.score = 0; g.t = 0; g.timeScale = 1;
@@ -295,6 +324,7 @@
       if (state !== 'play') return;
       opts = opts || {};
       state = 'over';
+      trackTime(slug, runTime); runTime = 0;
       var isBest = g.score > g.best && g.score > 0;
       if (isBest) { g.best = g.score; TA.store.set(bestKey(), g.best); }
       paintHud();
@@ -336,6 +366,7 @@
       var dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
       if (state === 'play') {
+        runTime += dt;
         if (fx.stop > 0) { fx.stop -= dt; }
         else {
           var sdt = dt * g.timeScale;
