@@ -23,6 +23,19 @@
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3175371468463396" crossorigin="anonymous"></script>
 <style>
 #stage{position:relative;width:100%;height:min(78vh,720px);min-height:420px;border-radius:16px;overflow:hidden;background:#2fb3d8;touch-action:none;user-select:none}
+body.vs-lock{overflow:hidden}
+body.vs-playing #stage{position:fixed;inset:0;width:100dvw;height:100dvh;min-height:0;border-radius:0;z-index:9999}
+#stage:fullscreen{width:100dvw;height:100dvh;border-radius:0}
+#fsGate{position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(180deg,rgba(10,6,40,.55),rgba(5,5,25,.82));color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px}
+#fsGate h2{font-size:clamp(38px,9vw,76px);margin:0;font-weight:900;letter-spacing:2px;color:#ff4fa3;text-shadow:0 3px 0 #35d9f2,0 8px 24px rgba(0,0,0,.6)}
+#fsGate p{margin:0;font-size:clamp(14px,2.6vw,19px);font-weight:700;max-width:560px;text-shadow:0 2px 8px #000}
+#playFsBtn{font-size:clamp(20px,4.5vw,30px);font-weight:900;padding:18px 42px;border:0;border-radius:99px;background:#7dff8a;color:#063;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.5);animation:vsPulse 1.4s infinite}
+@keyframes vsPulse{50%{transform:scale(1.06)}}
+#fsNote{font-size:13px!important;opacity:.9;font-weight:600!important}
+body.vs-playing #minimap{width:min(17vmin,140px);height:min(17vmin,140px)}
+body.vs-playing .vs-bars{width:clamp(120px,18vw,190px)}
+body.vs-playing .vs-cash{font-size:clamp(24px,4.5vmin,38px)}
+body.vs-playing #stars{font-size:clamp(22px,4.5vmin,36px)}
 #game{width:100%;height:100%;display:block}
 .vs-hud{position:absolute;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;font-family:system-ui,sans-serif;text-shadow:0 2px 6px rgba(0,0,0,.6);color:#fff;z-index:5}
 .vs-cash{font-size:28px;font-weight:900;color:#7dff8a}
@@ -66,6 +79,7 @@
 <div id="bustWrap" style="display:none">BUSTED<div class="bar"><i id="bustBar" style="width:0%"></i></div></div></div>
 <div id="speed">On foot</div>
 <canvas id="minimap" width="236" height="236"></canvas>
+<div id="fsGate"><h2>🌴 VICE STREETS</h2><p id="fsGateText">Open-world city driving — steal cars, run missions, outrun the police. Fullscreen only, for the real experience.</p><button id="playFsBtn" type="button">▶ PLAY FULLSCREEN</button><p id="fsNote"></p></div>
 <div id="overlay"><div id="overTitle">BUSTED!</div><p id="overScore"></p>
 <div class="vs-btns"><button class="btn btn-primary" id="againBtn" type="button">▶ Play again</button>
 <a class="btn btn-ghost" id="shareScore" href="#" target="_blank" rel="noopener">Share score on WhatsApp</a></div></div>
@@ -116,6 +130,7 @@ function angLerp(a, b, t) {
   return a + d * t;
 }
 
+function shade(hex,f){var n=parseInt(hex.slice(1),16);var r=Math.min(255,((n>>16)&255)*f),g=Math.min(255,((n>>8)&255)*f),b=Math.min(255,(n&255)*f);return 'rgb('+(r|0)+','+(g|0)+','+(b|0)+')';}
 var ROOFS = ['#f7c8d8', '#f9e2ae', '#b8e6d9', '#c3d9f7', '#e6ccf5', '#ffd9b8',
              '#f5b8c4', '#cdeac0', '#fdeec9', '#d6ecfa', '#f3d1f4', '#ffe3c2'];
 var WALLS = ['#e58bb1', '#e8b96a', '#6fc7ae', '#7fa8dd', '#b18fd6', '#eda06b',
@@ -170,7 +185,7 @@ function genWorld() {
           x: x0 + m + cell[0] * inner + gap / 2,
           y: y0 + m + cell[1] * inner + gap / 2,
           w: bw, h: bh, roof: ROOFS[ci], wall: WALLS[ci],
-          hgt: rr(10, 30),                                   // pseudo-3D wall depth
+          hgt: rr(20, 68),                                   // pseudo-3D wall depth
           pool: rng() < 0.22 && bw > 90 && bh > 90,
           ac: [], winSeed: ri(1, 99999)
         };
@@ -609,7 +624,7 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
-function drawStaticCity(ctx) {
+function drawStaticCity(ctx, withBuildings) {
   // base ground: warm pavement
   ctx.fillStyle = '#e8dcc8'; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
   // city blocks: sidewalk slabs
@@ -692,46 +707,86 @@ function drawStaticCity(ctx) {
       ctx.fillRect(cx + ROAD / 2 + 4, cy + s * 26 - 6, 16, 12);
     }
   }); });
-  // buildings: long sunset shadow, walls, roof, details, lit windows
-  state.buildings.forEach(function (b) {
-    ctx.fillStyle = 'rgba(90,50,90,0.30)';
-    ctx.fillRect(b.x + b.hgt * 1.7, b.y + b.hgt * 1.15, b.w, b.h);          // shadow SE
-    ctx.fillStyle = b.wall;
-    ctx.fillRect(b.x, b.y, b.w, b.h);                                        // walls
-    // lit windows on south + east wall strips
-    var wr = mulberry32(b.winSeed);
-    ctx.fillStyle = '#ffe9a3';
-    var cols = Math.floor(b.w / 22), rows = Math.floor(b.h / 22), i;
-    for (i = 0; i < cols; i++) if (wr() < 0.72)
-      ctx.fillRect(b.x + 8 + i * 22, b.y + b.h - 11, 11, 7);
-    for (i = 0; i < rows; i++) if (wr() < 0.72)
-      ctx.fillRect(b.x + b.w - 11, b.y + 8 + i * 22, 7, 11);
-    // roof slab (offset up-left for pseudo-3D), parapet
-    var rx = b.x - b.hgt * 0.45, ry = b.y - b.hgt * 0.45;
-    ctx.fillStyle = b.roof; ctx.fillRect(rx, ry, b.w, b.h);
-    ctx.strokeStyle = 'rgba(120,70,90,0.45)'; ctx.lineWidth = 5;
-    ctx.strokeRect(rx + 4, ry + 4, b.w - 8, b.h - 8);
-    ctx.fillStyle = 'rgba(255,255,255,0.20)';
-    ctx.fillRect(rx + 8, ry + 8, b.w - 16, 10);
-    // rooftop pool
-    if (b.pool) {
-      ctx.fillStyle = '#ffffff';
-      roundRect(ctx, rx + b.w * 0.18, ry + b.h * 0.16, b.w * 0.52, b.h * 0.34, 12); ctx.fill();
-      ctx.fillStyle = '#3ec6e0';
-      roundRect(ctx, rx + b.w * 0.18 + 6, ry + b.h * 0.16 + 6, b.w * 0.52 - 12, b.h * 0.34 - 12, 9); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.5)';
-      ctx.fillRect(rx + b.w * 0.24, ry + b.h * 0.22, b.w * 0.3, 5);
+  if (withBuildings) state.buildings.forEach(function (b) { drawBuilding(ctx, b); });
+}
+function drawBuilding(ctx, b) {
+  var dx = -b.hgt * 0.38, dy = -b.hgt * 0.92;      // extrusion: roof up-left (tilt feel)
+  var rx = b.x + dx, ry = b.y + dy;
+  // long sunset shadow on ground (SE)
+  ctx.fillStyle = 'rgba(90,50,90,0.28)';
+  ctx.beginPath();
+  ctx.moveTo(b.x, b.y + b.h);
+  ctx.lineTo(b.x + b.w, b.y + b.h);
+  ctx.lineTo(b.x + b.w + b.hgt * 1.5, b.y + b.h + b.hgt * 0.95);
+  ctx.lineTo(b.x + b.hgt * 1.5, b.y + b.h + b.hgt * 0.95);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(90,50,90,0.18)';
+  ctx.beginPath();
+  ctx.moveTo(b.x + b.w, b.y);
+  ctx.lineTo(b.x + b.w + b.hgt * 1.5, b.y + b.hgt * 0.95);
+  ctx.lineTo(b.x + b.w + b.hgt * 1.5, b.y + b.h + b.hgt * 0.95);
+  ctx.lineTo(b.x + b.w, b.y + b.h);
+  ctx.closePath(); ctx.fill();
+  // east wall (mid shade)
+  ctx.fillStyle = shade(b.wall, 0.82);
+  ctx.beginPath();
+  ctx.moveTo(b.x + b.w, b.y); ctx.lineTo(rx + b.w, ry);
+  ctx.lineTo(rx + b.w, ry + b.h); ctx.lineTo(b.x + b.w, b.y + b.h);
+  ctx.closePath(); ctx.fill();
+  // south wall (darker)
+  ctx.fillStyle = shade(b.wall, 0.62);
+  ctx.beginPath();
+  ctx.moveTo(b.x, b.y + b.h); ctx.lineTo(b.x + b.w, b.y + b.h);
+  ctx.lineTo(rx + b.w, ry + b.h); ctx.lineTo(rx, ry + b.h);
+  ctx.closePath(); ctx.fill();
+  // windows on south + east walls (grid following extrusion)
+  var wr = mulberry32(b.winSeed);
+  var floors = Math.max(1, Math.round(b.hgt / 17));
+  var cols = Math.max(2, Math.floor(b.w / 24)), i, f;
+  for (f = 0; f < floors; f++) {
+    var t = (f + 0.55) / floors;                    // 0 at base, 1 at roof
+    var wy = b.y + b.h + dy * t, wx = b.x + dx * t;
+    for (i = 0; i < cols; i++) {
+      if (wr() < 0.38) continue;
+      ctx.fillStyle = wr() < 0.75 ? '#ffe9a3' : 'rgba(40,50,80,0.75)';
+      ctx.fillRect(wx + 9 + i * 24, wy - 8, 12, 7);
     }
-    // AC units with fan circles
-    b.ac.forEach(function (ac) {
-      var ax = rx + ac.x * (b.w - ac.w), ay = ry + ac.y * (b.h - ac.h);
-      ctx.fillStyle = 'rgba(90,50,90,0.25)'; ctx.fillRect(ax + 4, ay + 5, ac.w, ac.h);
-      ctx.fillStyle = '#cfd6dd'; ctx.fillRect(ax, ay, ac.w, ac.h);
-      ctx.strokeStyle = '#8d99a6'; ctx.lineWidth = 2; ctx.strokeRect(ax, ay, ac.w, ac.h);
-      ctx.beginPath();
-      ctx.arc(ax + ac.w / 2, ay + ac.h / 2, Math.min(ac.w, ac.h) * 0.32, 0, TAU);
-      ctx.stroke();
-    });
+  }
+  var ecols = Math.max(2, Math.floor(b.h / 24));
+  for (f = 0; f < floors; f++) {
+    var t2 = (f + 0.55) / floors;
+    var ey = b.y + dy * t2, ex = b.x + b.w + dx * t2;
+    for (i = 0; i < ecols; i++) {
+      if (wr() < 0.42) continue;
+      ctx.fillStyle = wr() < 0.7 ? '#ffe9a3' : 'rgba(40,50,80,0.7)';
+      ctx.fillRect(ex - 4, ey + 9 + i * 24, 7, 12);
+    }
+  }
+  // roof slab + parapet + sunlit edge
+  ctx.fillStyle = b.roof; ctx.fillRect(rx, ry, b.w, b.h);
+  ctx.strokeStyle = 'rgba(120,70,90,0.5)'; ctx.lineWidth = 5;
+  ctx.strokeRect(rx + 4, ry + 4, b.w - 8, b.h - 8);
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.fillRect(rx, ry, b.w, 5); ctx.fillRect(rx, ry, 5, b.h);
+  ctx.fillStyle = 'rgba(120,60,90,0.18)';
+  ctx.fillRect(rx, ry + b.h - 7, b.w, 7);
+  if (b.pool) {
+    ctx.fillStyle = '#ffffff';
+    roundRect(ctx, rx + b.w * 0.18, ry + b.h * 0.16, b.w * 0.52, b.h * 0.34, 12); ctx.fill();
+    ctx.fillStyle = '#3ec6e0';
+    roundRect(ctx, rx + b.w * 0.18 + 6, ry + b.h * 0.16 + 6, b.w * 0.52 - 12, b.h * 0.34 - 12, 9); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fillRect(rx + b.w * 0.24, ry + b.h * 0.22, b.w * 0.3, 5);
+  }
+  b.ac.forEach(function (ac) {
+    var ax = rx + ac.x * (b.w - ac.w), ay = ry + ac.y * (b.h - ac.h);
+    ctx.fillStyle = 'rgba(90,50,90,0.3)'; ctx.fillRect(ax + 5, ay + 6, ac.w, ac.h);
+    ctx.fillStyle = '#d7dee6'; ctx.fillRect(ax, ay - 4, ac.w, ac.h);
+    ctx.fillStyle = '#aeb9c4'; ctx.fillRect(ax, ay + ac.h - 4, ac.w, 4);
+    ctx.strokeStyle = '#8d99a6'; ctx.lineWidth = 2; ctx.strokeRect(ax, ay - 4, ac.w, ac.h);
+    ctx.beginPath();
+    ctx.arc(ax + ac.w / 2, ay - 4 + ac.h / 2, Math.min(ac.w, ac.h) * 0.3, 0, TAU);
+    ctx.stroke();
   });
 }
 function prerenderCity() {
@@ -740,7 +795,7 @@ function prerenderCity() {
   try {
     cityCanvas = document.createElement('canvas');
     cityCanvas.width = WORLD_W; cityCanvas.height = WORLD_H;
-    drawStaticCity(cityCanvas.getContext('2d'));
+    drawStaticCity(cityCanvas.getContext('2d'), false);
   } catch (e) { cityCanvas = null; }
 }
 
@@ -780,11 +835,17 @@ function drawWater(ctx, view) {
     ctx.fillRect(sx, sy, 14 * tw + 4, 3);
   }
   ctx.globalAlpha = 1;
+  var gl = ctx.createLinearGradient(WATER_X, 0, WORLD_W, 0);
+  gl.addColorStop(0, 'rgba(255,170,110,0)');
+  gl.addColorStop(0.55, 'rgba(255,170,110,0.20)');
+  gl.addColorStop(1, 'rgba(255,140,120,0.05)');
+  ctx.fillStyle = gl;
+  ctx.fillRect(WATER_X, view.y0, WORLD_W - WATER_X, view.y1 - view.y0);
 }
 function drawPalm(ctx, palm) {
   var sway = Math.sin(state.time * 1.3 + palm.ph) * 3;
   ctx.fillStyle = 'rgba(90,50,90,0.28)';
-  ctx.beginPath(); ctx.ellipse(palm.x + 14, palm.y + 10, 20 * palm.s, 9 * palm.s, 0.5, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(palm.x + 26, palm.y + 16, 30 * palm.s, 13 * palm.s, 0.5, 0, TAU); ctx.fill();
   ctx.strokeStyle = '#9a6b4f'; ctx.lineWidth = 5 * palm.s; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(palm.x, palm.y);
   ctx.quadraticCurveTo(palm.x + 4, palm.y - 12 * palm.s, palm.x + sway, palm.y - 22 * palm.s);
@@ -817,8 +878,12 @@ function drawCar(ctx, car, isPlayer) {
     ctx.fillRect(-6, -3.5, 12, 7); ctx.restore();
   });
   // body
-  ctx.fillStyle = car.color;
+  var bg = ctx.createLinearGradient(0, -car.wid / 2, 0, car.wid / 2);
+  bg.addColorStop(0, shade(car.color, 1.18)); bg.addColorStop(0.45, car.color); bg.addColorStop(1, shade(car.color, 0.68));
+  ctx.fillStyle = bg;
   roundRect(ctx, -car.len / 2, -car.wid / 2, car.len, car.wid, 9); ctx.fill();
+  ctx.strokeStyle = 'rgba(40,20,50,0.35)'; ctx.lineWidth = 1.5;
+  roundRect(ctx, -car.len / 2, -car.wid / 2, car.len, car.wid, 9); ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,0.28)';
   roundRect(ctx, -car.len / 2 + 3, -car.wid / 2 + 2, car.len - 6, 6, 3); ctx.fill();
   if (isPlayer) {                                   // racing stripe
@@ -895,6 +960,33 @@ function drawPlayer(ctx) {
   ctx.beginPath(); ctx.arc(p.x, p.y, 16 + Math.sin(state.time * 4) * 1.6, 0, TAU); ctx.stroke();
 }
 
+var CLOUDS = [];
+(function () { var r = mulberry32(4242); for (var i = 0; i < 16; i++) CLOUDS.push({ x: r() * 2800, y: r() * 2400, s: 0.7 + r() * 1.1, v: 9 + r() * 14 }); })();
+function cloudPos(c) {
+  var x = (c.x + state.time * c.v) % 2900 - 250;
+  return { x: x, y: c.y + Math.sin(state.time * 0.05 + c.x) * 18 };
+}
+function drawCloudShadows(ctx, view) {
+  ctx.fillStyle = 'rgba(70,40,100,0.13)';
+  CLOUDS.forEach(function (c) {
+    var q = cloudPos(c), sx = q.x + 95, sy = q.y + 130;
+    if (sx < view.x0 - 260 || sx > view.x1 + 260 || sy < view.y0 - 160 || sy > view.y1 + 160) return;
+    ctx.beginPath(); ctx.ellipse(sx, sy, 150 * c.s, 52 * c.s, 0.25, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(sx + 80 * c.s, sy + 14, 95 * c.s, 38 * c.s, 0.25, 0, TAU); ctx.fill();
+  });
+}
+function drawClouds(ctx, view) {
+  CLOUDS.forEach(function (c) {
+    var q = cloudPos(c);
+    if (q.x < view.x0 - 280 || q.x > view.x1 + 280 || q.y < view.y0 - 180 || q.y > view.y1 + 180) return;
+    ctx.fillStyle = 'rgba(255,235,240,0.20)';
+    [[0,0,150,50],[85,14,100,38],[-85,16,95,34],[30,-24,90,36]].forEach(function (o) {
+      ctx.beginPath(); ctx.ellipse(q.x + o[0] * c.s, q.y + o[1] * c.s, o[2] * c.s, o[3] * c.s, 0, 0, TAU); ctx.fill();
+    });
+    ctx.fillStyle = 'rgba(255,180,160,0.12)';
+    ctx.beginPath(); ctx.ellipse(q.x, q.y + 26 * c.s, 140 * c.s, 30 * c.s, 0, 0, TAU); ctx.fill();
+  });
+}
 function render(ctx, w, h) {
   var cam = state.camera, p = state.player;
   var base = Math.max(w, h) / 980;                       // fit ~980 world units on long side
@@ -916,7 +1008,7 @@ function render(ctx, w, h) {
     y0: cam.y - h / 2 / zoom - 80, y1: cam.y + h / 2 / zoom + 80
   };
   if (cityCanvas) ctx.drawImage(cityCanvas, 0, 0);
-  else drawStaticCity(ctx);
+  else drawStaticCity(ctx, false);
   if (view.x1 > WATER_X - 30) drawWater(ctx, view);
 
   // skid marks
@@ -930,25 +1022,35 @@ function render(ctx, w, h) {
   });
   ctx.globalAlpha = 1;
 
-  state.peds.forEach(function (ped) {
-    if (ped.x > view.x0 && ped.x < view.x1 && ped.y > view.y0 && ped.y < view.y1)
-      drawPed(ctx, ped);
-  });
+  drawCloudShadows(ctx, view);
   // headlight glow under cars, then cars, then player
   state.cars.forEach(function (car) {
     if (car.kind !== 'parked' && car.x > view.x0 - 180 && car.x < view.x1 + 180 &&
         car.y > view.y0 - 180 && car.y < view.y1 + 180)
       drawHeadlights(ctx, car);
   });
+  // y-sorted draw: buildings occlude cars/peds behind them (2.5D depth)
+  var drawables = [];
+  state.buildings.forEach(function (b) {
+    if (b.x + b.w > view.x0 - 90 && b.x < view.x1 + 90 && b.y + b.h > view.y0 - 90 && b.y - b.hgt < view.y1 + 90)
+      drawables.push({ y: b.y + b.h, fn: function () { drawBuilding(ctx, b); } });
+  });
+  state.peds.forEach(function (ped) {
+    if (ped.x > view.x0 && ped.x < view.x1 && ped.y > view.y0 && ped.y < view.y1)
+      drawables.push({ y: ped.y, fn: function () { drawPed(ctx, ped); } });
+  });
   state.cars.forEach(function (car) {
     if (car.x > view.x0 - 60 && car.x < view.x1 + 60 && car.y > view.y0 - 60 && car.y < view.y1 + 60)
-      drawCar(ctx, car, p.inCar && p.car === car);
+      drawables.push({ y: car.y, fn: function () { drawCar(ctx, car, p.inCar && p.car === car); } });
   });
-  drawPlayer(ctx);
+  if (!p.inCar) drawables.push({ y: p.y, fn: function () { drawPlayer(ctx); } });
   state.palms.forEach(function (palm) {
     if (palm.x > view.x0 - 40 && palm.x < view.x1 + 40 && palm.y > view.y0 - 40 && palm.y < view.y1 + 40)
-      drawPalm(ctx, palm);
+      drawables.push({ y: palm.y, fn: function () { drawPalm(ctx, palm); } });
   });
+  drawables.sort(function (a, b) { return a.y - b.y; });
+  drawables.forEach(function (d) { d.fn(); });
+  drawClouds(ctx, view);
   // particles
   state.particles.forEach(function (pt) {
     ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
@@ -1955,6 +2057,59 @@ if (typeof module !== 'undefined' && module.exports) module.exports = VS;
 var cv=document.getElementById('game'),ctx=cv.getContext('2d'),stage=document.getElementById('stage');
 var mm=document.getElementById('minimap'),mmx=mm.getContext('2d');
 var paused=false,over=false,last=performance.now(),toastT=0;
+var started=false,fsPaused=false;
+var fsSupported=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
+var isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var enforceFs=fsSupported; // iOS Safari: no element fullscreen -> not supported -> fallback below
+var gate=document.getElementById('fsGate'),gateBtn=document.getElementById('playFsBtn'),gateText=document.getElementById('fsGateText'),gateNote=document.getElementById('fsNote');
+function isFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
+function showGate(resume){
+ gate.style.display='flex';
+ gateBtn.textContent=resume?'▶ TAP TO RETURN TO FULLSCREEN':'▶ PLAY FULLSCREEN';
+ gateText.textContent=resume?'Paused — Vice Streets is fullscreen only. Tap to jump back in.':'Open-world city driving — steal cars, run missions, outrun the police. Fullscreen only, for the real experience.';
+ gateNote.textContent=enforceFs?'Landscape recommended · Esc exits fullscreen and pauses the game':(isIOS?'iPhone/iPad: Add to Home Screen for true fullscreen — tap Share ⬆ then “Add to Home Screen”. You can still play here.':'Fullscreen is not supported in this browser — you can still play here.');
+}
+function hideGate(){gate.style.display='none';}
+function beginPlay(){
+ started=true;fsPaused=false;hideGate();
+ document.body.classList.add('vs-playing','vs-lock');
+ setTimeout(resize,60);setTimeout(resize,350);
+ VSSound.init();
+ toast('Walk to the pink car — press E / ENTER to drive!');
+}
+function enterFs(){
+ var el=document.documentElement;
+ var req=el.requestFullscreen||el.webkitRequestFullscreen;
+ if(!req)return Promise.reject(new Error('no fullscreen'));
+ var r=req.call(el);
+ return Promise.resolve(r).then(function(){
+   if(screen.orientation&&screen.orientation.lock){return screen.orientation.lock('landscape').catch(function(){});}
+ }).catch(function(e){
+   // orientation lock failure must not block; only fullscreen failure matters
+   if(isFs())return;
+   throw e;
+ });
+}
+gateBtn.onclick=function(){
+ if(!enforceFs){beginPlay();return;}
+ if(isFs()){beginPlay();return;}
+ enterFs().then(function(){if(isFs())beginPlay();}).catch(function(){
+   gateNote.textContent='Fullscreen was blocked — tap the button again, or allow fullscreen for this site.';
+ });
+};
+function onFsChange(){
+ resize();setTimeout(resize,120);
+ if(!enforceFs)return;
+ if(isFs()){
+   if(started&&fsPaused)beginPlay();
+ }else if(started){
+   fsPaused=true;showGate(true);
+   VSSound.setSiren(false);VSSound.stopEngine();
+ }
+}
+document.addEventListener('fullscreenchange',onFsChange);
+document.addEventListener('webkitfullscreenchange',onFsChange);
+showGate(false);
 function resize(){var r=stage.getBoundingClientRect();var d=Math.min(devicePixelRatio||1,2);cv.width=r.width*d;cv.height=r.height*d;}
 addEventListener('resize',resize);
 VS.init();VS.player=VS.state.player;VS.cars=VS.state.cars;VSCtrl.init(stage);
@@ -2016,6 +2171,9 @@ function frame(now){
  var dt=Math.min(0.033,(now-last)/1000);last=now;
  if(toastT>0){toastT-=dt;if(toastT<=0)document.getElementById('toast').style.opacity=0;}
  if(VSCtrl.input.pausePressed){paused=!paused;VSCtrl.clearEdges();}
+ if(!started||fsPaused){
+   var gw=cv.width,gh=cv.height;VS.render(ctx,gw,gh);hud();return;
+ }
  if(paused||over){return;}
  var inp=VSCtrl.input;
  if(inp.horn)VSSound.play('horn');
@@ -2033,7 +2191,6 @@ function frame(now){
  VSSound.setSiren(VSSys.state.stars>0);
 }
 resize();setTimeout(resize,300);
-toast('Walk to the pink car — press E / ENTER to drive!');
 requestAnimationFrame(frame);
 })();
 
