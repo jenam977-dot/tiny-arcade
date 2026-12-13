@@ -2075,6 +2075,7 @@ function beginPlay(){
  document.body.classList.add('vs-playing','vs-lock');
  setTimeout(resize,60);setTimeout(resize,350);
  VSSound.init();
+ if(story.phase==='togiver')phone('📱 Rosa: Leo, come see me. Follow the R marker.');
  toast('Walk to the pink car — press E / ENTER to drive!');
 }
 function enterFs(){
@@ -2138,11 +2139,148 @@ function gameOver(reason){
  document.getElementById('shareScore').href='https://wa.me/?text='+encodeURIComponent(text);
  document.getElementById('overlay').style.display='flex';VSSound.setSiren(false);VSSound.stopEngine();
 }
-document.getElementById('againBtn').onclick=function(){VS.reset();VS.player=VS.state.player;VS.cars=VS.state.cars;VSSys.reset();over=false;document.getElementById('overlay').style.display='none';toast('New run — good luck!');};
+document.getElementById('againBtn').onclick=function(){VS.reset();VS.player=VS.state.player;VS.cars=VS.state.cars;VSSys.reset();over=false;document.getElementById('overlay').style.display='none';if(storyIdx<6)story.phase='togiver';toast('New run — good luck!');};
 document.getElementById('pauseBtn').onclick=function(){paused=!paused;this.textContent=paused?'▶ Resume':'⏸ Pause';};
 document.getElementById('muteBtn').onclick=function(){VSSound.init();var m=VSSound.toggleMute();this.textContent=m?'🔇 Muted':'🔊 Sound';};
 document.getElementById('radioBtn').onclick=function(){VSSound.init();var on=VSSound.toggleRadio();this.textContent=on?'📻 Radio on':'📻 Radio';toast(on?'Vice FM 📻':'Radio off');};
 stage.addEventListener('pointerdown',function(){VSSound.init();},{once:true});
+/* ---- Story missions (original characters/story) ---- */
+var GIVER={x:1215,y:1605,name:'Rosa',letter:'R'};
+var storyIdx=0;try{storyIdx=Math.min(6,JSON.parse(localStorage.getItem('vice_story_progress')||'0'));}catch(e){}
+var story={phase:storyIdx>=6?'complete':'togiver',step:0,timer:0,rival:null,drops:[],collected:0,need:0,dialog:null,phoneT:0};
+var MISSIONS=[
+ {name:'1. First Ride',reward:150,lines:[['Rosa','Leo. You came back to Vice Streets. Good — I need a driver I can trust.'],['Leo','I told you, Rosa. One job. Then I am out.'],['Rosa','One job becomes six, cariño. First: take a car and bring it to my garage. South, follow the marker.']],
+  steps:[{t:'Get in a car',check:function(p){return p.inCar;}},{t:'Drive to Rosa\'s garage',x:1215,y:1605,r:70}]},
+ {name:'2. Package Run',reward:300,lines:[['Rosa','A package. No questions, no opening it. Pick it up at the docks road, deliver it north — fast.'],['Leo','And if the police ask?'],['Rosa','Then drive like you mean it.']],
+  steps:[{t:'Pick up the package',x:1995,y:1995,r:65},{t:'Deliver the package — hurry!',x:435,y:435,r:65,timer:75,heat:2}]},
+ {name:'3. Street Race',reward:450,lines:[['Marco','So you are Rosa\'s new wheelman. Race me through the checkpoints, Leo. Winner takes the street.'],['Leo','You will eat my dust, Marco.']],
+  steps:[{t:'Race! Checkpoint 1/4',x:1605,y:1215,r:75,race:true},{t:'Race! Checkpoint 2/4',x:1605,y:435,r:75},{t:'Race! Checkpoint 3/4',x:825,y:435,r:75},{t:'Race! Final checkpoint',x:825,y:1605,r:75,timer:110}]},
+ {name:'4. Getaway',reward:600,lines:[['Rosa','The police have your plate, Leo. Three stars. Lose them — hide, run, whatever it takes.'],['Leo','Consider them lost.']],
+  steps:[{t:'Lose the police (3★ wanted)',loseStars:true,heat:3,timer:120}]},
+ {name:'5. Cash Convoy',reward:800,lines:[['Rosa','A cash convoy rolls through the shore road. Ram the escort, grab every cash drop it spills.'],['Leo','Now that sounds like a payday.']],
+  steps:[{t:'Collect the cash drops',convoy:true,need:6,timer:100,heat:2}]},
+ {name:'6. Final Escape',reward:1500,lines:[['Rosa','Last job, Leo. Every cop in the city wants you. Get to the boat at the beach — I will be waiting.'],['Leo','Then we sail out of Vice Streets. For good.']],
+  steps:[{t:'Escape to the boat at the beach!',x:2280,y:1215,r:80,timer:110,heat:4}]}
+];
+var dlgEl=document.createElement('div');
+dlgEl.style.cssText='position:absolute;left:50%;bottom:4%;transform:translateX(-50%);width:min(92%,720px);z-index:60;display:none;background:rgba(8,8,28,.92);border:2px solid #ff4fa3;border-radius:16px;color:#fff;font-family:system-ui;padding:16px 20px;cursor:pointer;box-shadow:0 12px 40px rgba(0,0,0,.6)';
+dlgEl.innerHTML='<div id="dlgName" style="color:#35d9f2;font-weight:900;font-size:15px;letter-spacing:1px"></div><div id="dlgText" style="font-size:clamp(16px,2.6vw,21px);font-weight:600;margin:6px 0"></div><div style="text-align:right;opacity:.75;font-size:13px;font-weight:700">Tap to continue ▶</div>';
+stage.appendChild(dlgEl);
+var phoneEl=document.createElement('div');
+phoneEl.style.cssText='position:absolute;top:12%;left:50%;transform:translateX(-50%);z-index:55;display:none;background:rgba(8,8,28,.92);border:2px solid #7dff8a;border-radius:14px;color:#fff;font-family:system-ui;font-weight:700;padding:12px 18px;cursor:pointer;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.55);max-width:92%';
+stage.appendChild(phoneEl);
+var passEl=document.createElement('div');
+passEl.style.cssText='position:absolute;inset:0;z-index:58;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,5,20,.68);color:#fff;font-family:system-ui;text-align:center;padding:20px;cursor:pointer';
+stage.appendChild(passEl);
+function saveStory(){try{localStorage.setItem('vice_story_progress',JSON.stringify(storyIdx));}catch(e){}}
+function phone(msg,onclick){phoneEl.textContent=msg;phoneEl.style.display='block';story.phoneT=7;phoneEl.onclick=onclick||function(){phoneEl.style.display='none';};}
+function showDialog(lines,done){story.dialog={lines:lines,i:0,done:done};dlgEl.style.display='block';renderDlg();}
+function renderDlg(){var d=story.dialog;document.getElementById('dlgName').textContent=d.lines[d.i][0].toUpperCase();document.getElementById('dlgText').textContent='“'+d.lines[d.i][1]+'”';}
+dlgEl.onclick=function(){var d=story.dialog;if(!d)return;d.i++;VSSound.play('click');if(d.i>=d.lines.length){dlgEl.style.display='none';story.dialog=null;if(d.done)d.done();}else renderDlg();};
+function missionPassed(reward){
+ VSSys.addCash(reward,'story');VSSound.play('success');
+ passEl.innerHTML='<div style="font-size:clamp(38px,9vw,72px);font-weight:900;letter-spacing:3px;color:#7dff8a;text-shadow:0 4px 0 #063">MISSION PASSED</div><div style="font-size:22px;font-weight:800;margin:8px 0">'+MISSIONS[storyIdx].name+' · +$'+reward+'</div><div style="opacity:.85;font-weight:700">Tap to continue — free roam</div>';
+ passEl.style.display='flex';story.phase='passed';
+ passEl.onclick=function(){passEl.style.display='none';storyIdx++;saveStory();
+   if(storyIdx>=6){story.phase='complete';phone('📱 Rosa: We made it, Leo. Story complete! Tap to replay the story.',function(){storyIdx=0;saveStory();story.phase='togiver';phoneEl.style.display='none';toast('Story reset — go to Rosa (R)');});}
+   else{story.phase='togiver';phone('📱 Rosa: New job ready. Come see me — follow the R marker.');}
+ };
+}
+function missionFailed(why){
+ VSSound.play('wanted');
+ passEl.innerHTML='<div style="font-size:clamp(38px,9vw,72px);font-weight:900;letter-spacing:3px;color:#ff3355;text-shadow:0 4px 0 #600">MISSION FAILED</div><div style="font-size:20px;font-weight:800;margin:8px 0">'+why+'</div><div style="opacity:.85;font-weight:700">Tap to continue — retry at Rosa (R)</div>';
+ passEl.style.display='flex';story.phase='failed';
+ passEl.onclick=function(){passEl.style.display='none';story.phase='togiver';VSSys.state.stars=0;};
+}
+function startStoryMission(){
+ var m=MISSIONS[storyIdx];story.phase='active';story.step=0;story.collected=0;story.drops=[];story.rival=null;
+ var s=m.steps[0];story.timer=s.timer||0;
+ if(s.heat)VSSys.addWanted(s.heat-VSSys.state.stars);
+ if(s.race){var p=VS.state.player;story.rival={x:p.x+40,y:p.y-60,angle:0,cp:0,speed:295};}
+ if(s.convoy){story.need=s.need;for(var i=0;i<s.need;i++)story.drops.push({x:435+i*300,y:1995,got:false});}
+ toast(m.name+' — '+s.t);
+}
+function advanceStep(){
+ var m=MISSIONS[storyIdx];story.step++;
+ if(story.step>=m.steps.length){missionPassed(m.reward);return;}
+ var s=m.steps[story.step];if(s.timer)story.timer=s.timer;
+ if(s.heat&&VSSys.state.stars<s.heat)VSSys.addWanted(s.heat-VSSys.state.stars);
+ toast(s.t);
+}
+function storyObjective(){
+ var p=VS.state.player;
+ if(story.phase==='togiver')return {t:'Go to Rosa (R) — '+MISSIONS[storyIdx].name,x:GIVER.x,y:GIVER.y};
+ if(story.phase==='complete')return {t:'Story complete — free roam 🏖️'};
+ if(story.phase!=='active')return {t:'Vice Streets'};
+ var m=MISSIONS[storyIdx],s=m.steps[story.step];
+ var dist=s.x!=null?Math.round(Math.hypot(s.x-p.x,s.y-p.y)):null;
+ return {t:m.name+': '+s.t+(dist!=null?' · '+dist+'m':'')+(story.timer>0?' · '+Math.ceil(story.timer)+'s':''),x:s.x,y:s.y};
+}
+function updateStory(dt){
+ if(VSSys.state.mission)VSSys.state.mission.active=false; // story replaces generic chain
+ if(story.phoneT>0){story.phoneT-=dt;if(story.phoneT<=0)phoneEl.style.display='none';}
+ if(story.dialog||story.phase==='passed'||story.phase==='failed')return;
+ var p=VS.state.player;
+ if(story.phase==='togiver'){
+   if(Math.hypot(p.x-GIVER.x,p.y-GIVER.y)<65){
+     var m=MISSIONS[storyIdx];
+     showDialog(m.lines,function(){startStoryMission();});
+     story.phase='dialog';
+   }
+   return;
+ }
+ if(story.phase!=='active')return;
+ var s=MISSIONS[storyIdx].steps[story.step];
+ if(story.timer>0){story.timer-=dt;if(story.timer<=0){missionFailed('Out of time!');return;}}
+ // rival AI for race
+ if(story.rival){
+   var r=story.rival,cps=MISSIONS[storyIdx].steps,cp=cps[Math.min(r.cp,cps.length-1)];
+   if(cp.x!=null){
+     var ang=Math.atan2(cp.y-r.y,cp.x-r.x);
+     r.angle=ang;r.x+=Math.cos(ang)*r.speed*dt;r.y+=Math.sin(ang)*r.speed*dt;
+     if(Math.hypot(cp.x-r.x,cp.y-r.y)<70)r.cp++;
+     if(r.cp>=cps.length){missionFailed('Marco won the race!');story.rival=null;return;}
+   }
+ }
+ if(s.convoy){
+   var got=0;
+   story.drops.forEach(function(d){if(!d.got&&Math.hypot(d.x-p.x,d.y-p.y)<52){d.got=true;VSSys.addCash(60,'convoy');VSSound.play('pickup');toast('Cash drop!');}if(d.got)got++;});
+   story.collected=got;
+   if(got>=story.need)advanceStep();
+   return;
+ }
+ if(s.loseStars){if(VSSys.state.stars===0)advanceStep();return;}
+ if(s.check){if(s.check(p))advanceStep();return;}
+ if(s.x!=null&&Math.hypot(s.x-p.x,s.y-p.y)<(s.r||65))advanceStep();
+}
+function drawStoryMarkers(w,h){
+ var cam=VS.state.camera,base=Math.max(w,h)/980,zoom=base*cam.zoom;
+ var camX=Math.max(w/2/zoom-60,Math.min(2460-w/2/zoom,cam.x));
+ var camY=Math.max(h/2/zoom-60,Math.min(2460-h/2/zoom,cam.y));
+ if(w/zoom>2520)camX=1200;if(h/zoom>2520)camY=1200;
+ ctx.save();ctx.translate(w/2,h/2);ctx.scale(zoom,zoom);ctx.translate(-camX,-camY);
+ var t=performance.now()/1000,pulse=1+Math.sin(t*5)*0.15;
+ function beacon(x,y,col,label){
+   ctx.globalAlpha=.18;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,54*pulse,0,7);ctx.fill();ctx.globalAlpha=1;
+   ctx.strokeStyle=col;ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,y,34*pulse,0,7);ctx.stroke();
+   ctx.fillStyle=col;ctx.font='900 26px system-ui';ctx.textAlign='center';ctx.fillText(label,x,y-46);
+   // light pillar
+   ctx.globalAlpha=.25;ctx.fillRect(x-5,y-190,10,190);ctx.globalAlpha=1;
+ }
+ if(story.phase==='togiver')beacon(GIVER.x,GIVER.y,'#ff4fa3','R');
+ if(story.phase==='active'){
+   var s=MISSIONS[storyIdx].steps[story.step];
+   if(s.x!=null)beacon(s.x,s.y,'#ffe27a','▼');
+   story.drops.forEach(function(d){if(!d.got)beacon(d.x,d.y,'#7dff8a','$');});
+   if(story.rival){var r=story.rival;ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.angle);
+     ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(-24,-9,52,26);
+     ctx.fillStyle='#111';ctx.fillRect(-26,-13,52,26);ctx.fillStyle='#ff3355';ctx.fillRect(-26,-3,52,6);
+     ctx.fillStyle='#26303c';ctx.fillRect(-12,-9,26,18);ctx.restore();
+     ctx.fillStyle='#ff3355';ctx.font='900 15px system-ui';ctx.textAlign='center';ctx.fillText('MARCO',r.x,r.y-24);}
+ }
+ ctx.restore();
+}
+
 function hud(){
  var s=VSSys.state,p=VS.state.player;
  document.getElementById('cash').textContent='$'+s.cash;
@@ -2152,8 +2290,8 @@ function hud(){
  document.getElementById('healthBar').style.width=Math.max(0,s.health)+'%';
  document.getElementById('nitroBar').style.width=Math.max(0,VS.state.nitro)+'%';
  document.getElementById('speed').textContent=p.inCar?Math.round(Math.abs(p.speed)*0.36)+' km/h':'On foot';
- var m=s.mission;
- document.getElementById('mission').textContent=m?(m.label+' · '+Math.ceil(m.timeLeft||0)+'s'):'Free roam';
+ var obj=storyObjective();
+ document.getElementById('mission').textContent=obj.t;
  document.getElementById('bustWrap').style.display=s.bust>2?'block':'none';
  document.getElementById('bustBar').style.width=Math.min(100,s.bust)+'%';
  // minimap
@@ -2161,7 +2299,8 @@ function hud(){
  mmx.fillStyle='#2fb3d8';mmx.fillRect(W*0.88,0,W*0.12,W);
  mmx.strokeStyle='rgba(255,255,255,.35)';mmx.lineWidth=2;
  for(var i=0;i<=8;i++){var q=i*300/2400*W;mmx.beginPath();mmx.moveTo(q,0);mmx.lineTo(q,W);mmx.stroke();mmx.beginPath();mmx.moveTo(0,q);mmx.lineTo(W,q);mmx.stroke();}
- if(m&&m.x!=null){mmx.fillStyle='#ffe27a';mmx.beginPath();mmx.arc(m.x/2400*W,m.y/2400*W,5,0,7);mmx.fill();}
+ if(obj.x!=null){mmx.fillStyle=story.phase==='togiver'?'#ff4fa3':'#ffe27a';mmx.beginPath();mmx.arc(obj.x/2400*W,obj.y/2400*W,7,0,7);mmx.fill();
+   if(story.phase==='togiver'){mmx.fillStyle='#fff';mmx.font='900 11px system-ui';mmx.textAlign='center';mmx.fillText('R',obj.x/2400*W,obj.y/2400*W+4);}}
  (s.police||[]).forEach(function(c){mmx.fillStyle='#ff3355';mmx.fillRect(c.x/2400*W-2,c.y/2400*W-2,4,4);});
  mmx.fillStyle='#fff';mmx.beginPath();mmx.arc(p.x/2400*W,p.y/2400*W,4,0,7);mmx.fill();
  mmx.strokeStyle='#ff4fa3';mmx.stroke();
@@ -2174,17 +2313,19 @@ function frame(now){
  if(!started||fsPaused){
    var gw=cv.width,gh=cv.height;VS.render(ctx,gw,gh);hud();return;
  }
+ if(story.dialog||story.phase==='passed'||story.phase==='failed'){var dw=cv.width,dh=cv.height;VS.render(ctx,dw,dh);hud();return;}
  if(paused||over){return;}
  var inp=VSCtrl.input;
  if(inp.horn)VSSound.play('horn');
  VS.update(dt,{up:inp.up,down:inp.down,left:inp.left,right:inp.right,action:inp.action,boost:inp.boost,handbrake:false});
- VSSys.update(dt);
+ VSSys.update(dt);updateStory(dt);
  VSCtrl.clearEdges();
  if(VSSys.state.gameOver&&!over)gameOver(VSSys.state.reason||'wasted');
  var w=cv.width,h=cv.height;
  VS.render(ctx,w,h);
  var cam=VS.state.camera,base=Math.max(w,h)/980,zoom=base*cam.zoom;
  VSSys.render(ctx,{x:cam.x-w/2/zoom,y:cam.y-h/2/zoom,zoom:zoom,w:w,h:h});
+ drawStoryMarkers(w,h);
  hud();
  var p=VS.state.player;
  VSSound.setEngine(p.inCar?Math.min(1,Math.abs(p.speed)/640):0,p.inCar);
