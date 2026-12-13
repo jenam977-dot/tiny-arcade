@@ -15,7 +15,8 @@ const ORDER = [
   'hoop-arc', 'net-guard', 'tower-pulse', 'hex-claim', 'beat-hop', 'odd-glow', 'crate-glow', 'ore-drift', 'line-loose', 'core-guard',
   'hurdle-dash', 'pin-curve', 'spin-match', 'light-bounce', 'ice-slide', 'dice-rows', 'drum-ring', 'dash-link', 'kite-drift', 'rope-swing',
   'rally-volley', 'arrow-wind', 'count-flash', 'tide-fill', 'gear-link', 'port-trader', 'pulse-copy', 'grid-dodge', 'bloom-tap', 'tube-run',
-  'slope-ski', 'sky-vault', 'scale-sense', 'key-slide', 'lamp-grid', 'tile-tactics', 'ribbon-beat', 'trap-line', 'pond-cast', 'planet-hop'
+  'slope-ski', 'sky-vault', 'scale-sense', 'key-slide', 'lamp-grid', 'tile-tactics', 'ribbon-beat', 'trap-line', 'pond-cast', 'planet-hop',
+  'stone-slide', 'drift-loop', 'beat-stones', 'garden-plot', 'trace-back', 'ring-sort', 'orbit-dock', 'market-stall', 'lantern-float', 'sonar-dive'
 ];
 module.exports = ORDER.map(slug => {
   const e = require('./entries/' + slug + '.js');
