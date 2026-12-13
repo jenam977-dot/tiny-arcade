@@ -386,7 +386,7 @@
       if (px !== py) return py - px;
       return order.indexOf(x) - order.indexOf(y);
     });
-    var lead = last || 'nova-rush';
+    var lead = last || 'vice-streets';
     ranked = [lead].concat(ranked.filter(function (x) { return x !== lead; })).filter(function (x) { return bySlug[x]; });
     ranked.forEach(function (slug) {
       var card = bySlug[slug];

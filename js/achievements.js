@@ -1,7 +1,7 @@
 /* Tiny Arcade — badges (achievements). One source of truth for every page.
    No dependencies. Reads only this browser's localStorage; nothing is sent.
 
-   - The 74 games and where each keeps its scores (TABadges.games)
+   - The 75 games and where each keeps its scores (TABadges.games)
    - collect(): one snapshot of the player's own data (bests, runs, days, …)
    - list(): every badge with its real description, earned state and progress
    - check(): when a badge becomes earned that was not seen before, show one
@@ -19,9 +19,10 @@
   var INTERVAL = 3000;
   var MAX_TOASTS = 3;
 
-  /* All 74 games. kind: kit (js/kit.js), orig (the first four), extra (extra/app.js). */
+  /* All 75 games. kind: kit (js/kit.js), orig (the first four), extra (extra/app.js). */
   var GAMES = [
-    { group: 'New games', kind: 'kit', slug: 'nova-rush', title: 'Nova Rush' },
+    { group: 'New games', kind: 'kit', slug: 'vice-streets', title: 'Vice Streets' },
+    { kind: 'kit', slug: 'nova-rush', title: 'Nova Rush' },
     { kind: 'kit', slug: 'cave-glider', title: 'Cave Glider' },
     { kind: 'kit', slug: 'beat-lanes', title: 'Beat Lanes' },
     { kind: 'kit', slug: 'chain-pop', title: 'Chain Pop' },
