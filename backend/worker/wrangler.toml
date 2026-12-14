@@ -1,0 +1,16 @@
+name = "tiny-arcade-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Free tier only. Route on the arcade domain under /api/* so the static
+# site (GitHub Pages via Cloudflare DNS) is untouched. Alternative:
+# custom domain api.manasonroads.cv (needs DNS record; workers.dev works too).
+# [[routes]]
+# pattern = "arcade.manasonroads.cv/api/*"
+# zone_name = "manasonroads.cv"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tiny-arcade"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"

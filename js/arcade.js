@@ -834,3 +834,6 @@ window.TinyArcadeScores = (function () {
     }).catch(function () {});
   } catch (e) {}
 })();
+
+/* Leaderboard + cloud-save client loader (js/leaderboard.js) */
+(function(){var s=document.createElement("script");s.src="/js/leaderboard.js?v=20261214-1";s.defer=true;document.head.appendChild(s);})();
