@@ -13,4 +13,4 @@ workers_dev = true
 [[d1_databases]]
 binding = "DB"
 database_name = "tiny-arcade"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "dac7f82f-a87f-4be2-8a9e-3cc4a3b5ad1c"
