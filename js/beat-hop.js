@@ -270,6 +270,7 @@
       roll: 0, flashHit: 0, hint: 1, firsts: {}, stars: [], shown: { spike: 0, gap: 0, long: 0, pillar: 0 }, lastLayers: 1
     };
     S.ghost.b = -2;
+    S.warmB = !demo && g.mode !== 'daily' && TA.store.get('tinyarcade_plays_beat-hop', 0) <= 3 ? SEC_BEATS : 0;
     ensureSec(2);
     S.T = -4 * 60 / bpmOf(0); S.B = -4; S.P = newP(-4);
     var sr = TA.rng(77);
@@ -407,7 +408,11 @@
       return;
     }
     if (o) { o.done = 'miss'; o.skip = true; }
-    S.hearts--; S.crashes++;
+    /* a crash costs no heart before the first cleared obstacle (first half of
+       section 1), nor anywhere in section 1 during a player's first Endless runs */
+    var free = P.b < S.warmB || (S.cleared === 0 && P.b < SEC_BEATS / 2);
+    if (!free) S.hearts--;
+    S.crashes++;
     var sc = secAtBeat(P.b); sc.crashes++;
     var lost = S.combo;
     S.combo = 0;
@@ -419,7 +424,7 @@
     g.fx.flash('#ff2e5b', 0.22);
     g.sfx('hurt'); g.buzz(60);
     S.flashHit = 1;
-    S.jdg = { txt: res.kind === 'fall' ? 'FELL IN' : 'CRASH', col: '#ff6b8b', t: 0, el: lost >= 4 ? 'Combo ' + lost + ' lost' : '' };
+    S.jdg = { txt: res.kind === 'fall' ? 'FELL IN' : 'CRASH', col: '#ff6b8b', t: 0, el: free ? (P.b < S.warmB ? 'Warm-up: no heart lost' : 'Tap just as you reach it') : lost >= 4 ? 'Combo ' + lost + ' lost' : '' };
     if (S.hearts <= 0) { die(g); return; }
     // recover: a short shield, the next two beats of obstacles fade out
     P.inv = P.b + 2;
@@ -920,7 +925,11 @@
       TA.text(ctx, 'x1', W / 2, 246, 26, 'rgba(255,255,255,0.35)', 'center', '900');
     }
     // count-in
-    if (S.B < 0) {
+    if (S.B >= 0 && S.B < S.warmB) TA.text(ctx, 'WARM-UP: crashes are free', 14, 44, 10, '#A3E635', 'left', '800');
+    if (g.begun === false && g.state() === 'play') {
+      TA.text(ctx, 'Tap to hop the spikes', W / 2, 244, 28, '#ffffff', 'center', '900');
+      TA.text(ctx, 'Jump on the beat', W / 2, 284, 15, '#35D9F2', 'center', '800');
+    } else if (S.B < 0) {
       var n = Math.ceil(-S.B);
       TA.text(ctx, n >= 1 && n <= 4 ? String(n) : '', W / 2, 244, 54 + S.pulse * 10, '#ffffff', 'center', '900');
       TA.text(ctx, 'Jump on the beat', W / 2, 290, 15, '#35D9F2', 'center', '800');
@@ -1016,6 +1025,8 @@
       { id: 'daily', label: "Today's run", hint: 'The same song and track for everyone today. Your best for today is kept.' }
     ],
     seedSalt: 61,
+    /* the track waits for the first touch (that hop lands in the count-in) */
+    waitForInput: true, waitText: 'Tap to start the song',
     setup: function (g) { newRun(g, false); S.key = KEYS[Math.floor(S.rng() * KEYS.length)]; },
     update: function (g, dt, raw) {
       if (!S) return;

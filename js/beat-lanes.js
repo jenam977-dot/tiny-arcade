@@ -494,7 +494,7 @@
       hp: 100, combo: 0, bestCombo: 0, hits: 0, judged: 0, accSum: 0, perfects: 0, misses: 0,
       held: [0, 0, 0, 0], srcLane: {}, holding: [null, null, null, null],
       flash: [0, 0, 0, 0], hitGlow: [0, 0, 0, 0],
-      env: { kick: 0, snare: 0, hat: 0, bass: 0, lead: 0, leadP: 3 },
+      env: { kick: 0, snare: 0, hat: 0, bass: 0, lead: 0, leadP: 3, crash: 0, stick: 0 },
       eq: [], dip: 0, pulse: 0, beatN: -99, bar: -1, sec: -1, maxSec: 0, secMiss: 0,
       banner: null, jdg: null, errs: [], errSum: 0, errN: 0, hpFlash: 0, resumeT: 0, resumeMax: 0,
       demo: true, demoT0: null, speed: 260 + BPM0 * 1.3
@@ -527,6 +527,13 @@
       S.misses++; S.secMiss++;
       if (S.combo >= 10) g.fx.text(W / 2, 330, 'Combo lost', '#ff8fa8', 14);
       S.combo = 0;
+      /* until the first hit, the first two bars cost no health: a newcomer
+         gets to find the beat before the song starts to bite */
+      if (S.hits === 0 && n.t < 8 * 60 / BPM0) {
+        S.jdg = { txt: 'MISS', col: G.col, t: 0, el: 'Tap as notes reach the line' };
+        g.stat('combo', 0);
+        return;
+      }
       S.hp = C(S.hp - (7 + Math.min(5, Math.max(0, S.sec) * 0.8)), 0, 100);
       S.dip = 1; S.hpFlash = 0.5;
       g.fx.shake(4, 0.12);
@@ -1002,6 +1009,10 @@
 
   function drawTop(g, ctx) {
     if (!S) return;
+    if (g.begun === false && g.state() === 'play') {
+      TA.text(ctx, 'Tap a lane as its note', W / 2, 300, 24, '#ffffff');
+      TA.text(ctx, 'reaches the line', W / 2, 330, 24, '#ffffff');
+    }
     var t = S.now, i;
     // top bar backing
     var tg = ctx.createLinearGradient(0, 0, 0, 64);
@@ -1164,6 +1175,8 @@
       { id: 'daily', label: "Today's run", hint: 'Everyone gets the same song today. Your best for today is kept.' }
     ],
     seedSalt: 53,
+    /* the count-in starts on the player's first touch (that touch is free) */
+    waitForInput: true, waitText: 'Tap to start the song',
     setup: function (g) { stopAll(); busOff(); newRun(g); },
     update: update,
     draw: draw,

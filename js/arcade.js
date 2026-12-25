@@ -414,6 +414,16 @@
       a.appendChild(name);
       rail.appendChild(a);
     });
+    /* Returning players: the big button picks up where they left off. */
+    var hero = document.getElementById('heroPlay');
+    if (hero && last && playHref(last)) {
+      hero.href = playHref(last);
+      var t = bySlug[last].getAttribute('data-title') || last;
+      for (var n = hero.lastChild; n; n = n.previousSibling) {
+        if (n.nodeType === 3 && n.nodeValue.trim()) { n.nodeValue = 'Continue ' + t; break; }
+      }
+      hero.setAttribute('data-continue', last);
+    }
     var surprise = document.getElementById('surpriseBtn');
     if (surprise) surprise.addEventListener('click', function () {
       var items = Array.prototype.slice.call(rail.querySelectorAll('.quick-item'));
@@ -656,9 +666,9 @@ window.TinyArcadeChallenge = (function () {
   'use strict';
   /* Order is fixed: changing it changes which game falls on which day. */
   var GAMES = [
-    { slug: 'nova-rush', title: 'Nova Rush', target: 2500, goal: 'Score 2,500 points in today’s run' },
+    { slug: 'nova-rush', title: 'Nova Rush', target: 8000, goal: 'Score 8,000 points in today’s run' },
     { slug: 'sum-grid', title: 'Sum Surge', target: 20000, goal: 'Score 20,000 points in today’s run' },
-    { slug: 'cave-glider', title: 'Cave Glider', target: 600, goal: 'Score 600 in today’s cave' },
+    { slug: 'cave-glider', title: 'Cave Glider', target: 2000, goal: 'Score 2,000 in today’s cave' },
     { slug: 'ricochet', title: 'Ricochet Lab', target: 3000, goal: 'Score 3,000 points in today’s levels' },
     { slug: 'beat-lanes', title: 'Beat Lanes', target: 20000, goal: 'Score 20,000 points on today’s song' },
     { slug: 'rail-switch', title: 'Rail Rush', target: 2000, goal: 'Score 2,000 points in today’s run' },
@@ -836,4 +846,4 @@ window.TinyArcadeScores = (function () {
 })();
 
 /* Leaderboard + cloud-save client loader (js/leaderboard.js) */
-(function(){var s=document.createElement("script");s.src="/js/leaderboard.js?v=20261214-1";s.defer=true;document.head.appendChild(s);})();
+(function(){var s=document.createElement("script");s.src="/js/leaderboard.js?v=20261225-1";s.defer=true;document.head.appendChild(s);})();

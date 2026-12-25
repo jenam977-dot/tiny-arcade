@@ -1,6 +1,6 @@
 /* Tiny Arcade — shared parts of every game page (no dependencies).
    Used by tools/build-pages.js (games/*.html) and tools/build-extra-pages.js
-   (extra/*.html) so all 74 game pages share one layout:
+   (extra/*.html) so all 75 game pages share one layout:
      - breadcrumb (Home › Explore games › <game>) + BreadcrumbList JSON-LD
      - VideoGame JSON-LD
      - game header: h1, category tags, short description, your best, favourite
@@ -28,7 +28,7 @@ function catalog() {
   const sandbox = { window: {} };
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js', 'games-data.js'), 'utf8'), sandbox);
   const games = sandbox.window.TA_GAMES, cats = sandbox.window.TA_CATEGORIES;
-  if (!Array.isArray(games) || games.length !== 74) throw new Error('js/games-data.js: expected 74 games');
+  if (!Array.isArray(games) || games.length !== 75) throw new Error('js/games-data.js: expected 75 games');
   const label = {};
   cats.forEach(c => { label[c.id] = c.label; });
   return { games, label };

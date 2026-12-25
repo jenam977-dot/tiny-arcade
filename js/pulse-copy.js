@@ -20,7 +20,7 @@
   var PERF = 0.045, GOOD = 0.095;          // judge windows (seconds either side)
   var GAP_PAD = 0.14, GAP_ANY = 0.12;      // generator: same pad / any two notes
   var V_PAD = 0.135, V_ANY = 0.115;        // independent validator limits
-  var LIVES = 3, DAILY_N = 12, STRAY_OK = 1;
+  var LIVES = 3, DAILY_N = 12, STRAY_OK = 1, PRACTICE = 2;
   var BG = '#080A12', BG2 = '#111522', VIOLET = '#8B5CF6', LILAC = '#B9A2FF', BLUE = '#4D8DFF', CYAN = '#35D9F2',
     PINK = '#F472B6', LIME = '#A3E635', GOLD = '#FFD166', GREY = '#7C84A6', INK = '#E6EAFF';
   var PADCOL = { C: LILAC, L: PINK, R: CYAN };
@@ -116,7 +116,7 @@
     S = {
       rng: TA.rng(seed), seed: seed, daily: g.mode === 'daily', demo: !!demo, silent: false,
       rounds: [], ev: [], ei: 0, jr: 0, T: 0, frameMs: 0, aoff: null,
-      lives: LIVES, passed: 0, played: 0, combo: 0, maxCombo: 0, perfect: 0, good: 0, miss: 0, stray: 0,
+      lives: LIVES, practice: 0, passed: 0, played: 0, combo: 0, maxCombo: 0, perfect: 0, good: 0, miss: 0, stray: 0,
       flawless: 0, maxBpm: 0, review: null, lastBanner: -1, seenTier: {}, padHit: { C: 0, L: 0, R: 0 }, padGlow: { C: 0, L: 0, R: 0 },
       split: 0, dead: false, finished: false, deadT: 0, overSent: false, specs: null, listen: 0, beatPulse: 0,
       verdict: null, danger: 0, auto: demo ? TA.rng(77) : null, autoDone: {}, offs: []
@@ -331,6 +331,14 @@
         g.sfx(flaw ? 'power' : 'coin', 4);
       }
       S.verdict = { txt: flaw ? 'FLAWLESS' : 'CLEAN', col: flaw ? GOLD : LIME, t: 0 };
+    } else if (!S.daily && !S.demo && S.perfect + S.good === 0 && S.practice < PRACTICE) {
+      /* Endless: until the player has hit a single note, a failed bar is a
+         practice bar and costs no life, so a newcomer learns the turn-taking
+         (listen, then copy) before the run can be lost */
+      S.practice++;
+      S.verdict = { txt: 'PRACTICE', col: CYAN, t: 0 };
+      g.sfx('miss');
+      g.fx.text(200, 352, 'No life lost · tap it back after the next call', CYAN, 15);
     } else {
       S.lives--;
       S.verdict = { txt: 'FAILED', col: PINK, t: 0 };
@@ -736,6 +744,8 @@
 
   TA.run({
     slug: 'pulse-copy', width: W, height: H, maxScale: 1.25,
+    /* the beat and the count-in wait for the player's first touch */
+    waitForInput: true, waitText: 'Tap the pad to start the beat',
     modes: [
       { id: 'endless', label: 'Endless', hint: 'New patterns every run, faster and longer as you go. Three failed bars and it ends.' },
       { id: 'daily', label: "Today's run", hint: 'The same 12 patterns for everyone today. Copy them all and chase the top rank.' }

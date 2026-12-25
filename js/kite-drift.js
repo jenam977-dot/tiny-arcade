@@ -948,7 +948,7 @@
   };
 
   TA.run({
-    slug: 'kite-drift', width: W, height: H, maxScale: 1.25,
+    slug: 'kite-drift', width: W, height: H, maxScale: 1.25, waitForInput: true,
     modes: [
       { id: 'endless', label: 'Endless flight', hint: 'Fly as far as you can. The wind and the birds get busier the farther you go.' },
       { id: 'daily', label: "Today's run", hint: 'One fixed 1500 m course for everyone today. Reach the finish lanterns. Your best for today is kept.' }
