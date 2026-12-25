@@ -105,7 +105,7 @@ p.rb-score{font-size:18px!important}p.rb-score b{font-size:28px;color:#ffc46e}
 <div class="rb-left"><div class="rb-score" ><span class="rb-cap">SCORE</span> <b id="score">0</b></div><div id="nightLbl">Night 1 of 5</div>
 <div class="rb-bat"><span class="rb-cap">BATTERY</span> <span id="batTxt">100%</span><div class="bar"><i id="batBar" style="width:100%"></i></div></div>
 <div id="comboLbl"></div><div id="sparksLbl">✦ 0</div></div>
-<div class="rb-right"><div id="stormBox"><span class="rb-cap">STORM IN</span> <b id="stormLbl">0:00</b></div><div id="towersLbl">0 / 0 lit</div><div id="dist"></div></div>
+<div class="rb-right"><div id="stormBox"><span class="rb-cap">STORM IN</span> <b id="stormLbl">--:--</b></div><div id="towersLbl">0 / 3 lit</div><div id="dist"></div></div>
 </div>
 <div class="rb-tools"><button class="hud-btn" id="exitBtn" type="button" aria-label="Leave fullscreen">✕</button></div>
 <div id="toast"></div>
@@ -3252,6 +3252,10 @@ var SLUG='vice-streets'; /* page address and saved scores keep the old name */
 
 /* ---------- renderer / scene ---------- */
 var stage=$('stage'), canvas=$('game');
+/* a browser with 3D graphics switched off gets a clear message, not a dead Play button */
+(function(){var ok=false;try{var c=document.createElement('canvas');ok=!!(window.WebGLRenderingContext&&(c.getContext('webgl2')||c.getContext('webgl')))}catch(e){}
+ if(ok)return;var g=$('fsGate');if(g){var b=$('playFsBtn');if(b)b.style.display='none';var m=document.createElement('p');m.className='rb-nogl';m.style.cssText='margin:14px auto 0;max-width:30em;color:#ffd58a;font-weight:600';m.textContent='Relight Bay needs 3D graphics (WebGL), and this browser has them turned off. Try another browser, or turn on hardware acceleration in your browser settings.';b&&b.parentNode?b.parentNode.insertBefore(m,b):g.appendChild(m)}
+ throw new Error('Relight Bay: WebGL is not available');})();
 var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,powerPreference:'high-performance'});
 var isMobile=/Android|iPhone|iPad/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer: coarse)').matches);
 var quality=isMobile?0.75:1;
