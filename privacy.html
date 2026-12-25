@@ -43,12 +43,20 @@
 <main id="main" class="wrap">
 <article class="page-article">
 <h1>Privacy Policy</h1>
-<p class="updated">Last updated: 13 November 2026.</p>
+<p class="updated">Last updated: 25 December 2026.</p>
 <p>Tiny Arcade ("the site") is a free mini-games website. This policy explains what data the site does — and does not — collect.</p>
-<h2>No accounts, no personal data</h2>
-<p>The site does not ask you to create an account, sign in, or provide your name, email address, or any other personal information to play. We do not collect, store, or sell personal data about visitors.</p>
+<h2>No accounts</h2>
+<p>The site does not ask you to create an account, sign in, or give your email address to play. We do not sell data about visitors. The only things the site sends to its own servers are described below: leaderboard entries, best scores for the four main games, and an anonymous visit count.</p>
 <h2>Best scores</h2>
-<p>When you play a game, your best score is saved in your own browser using local storage. The same applies to your favourite games, recently played games, and theme choice. Clearing your browser data removes them. The extra games in the More Games section save their best scores the same way, under separate storage keys. Separately, the four main games send only your score number — no name, account, or location — to our own server so the site can show the all-time best score across all players. Only the highest score (or fewest moves, for Memory Match) and a count of games played are kept; nothing that identifies you is stored.</p>
+<p>When you play a game, your best score is saved in your own browser using local storage. The same applies to your favourite games, recently played games, and theme choice. Clearing your browser data removes them. The extra games in the More Games section save their best scores the same way, under separate storage keys. The four main games (Fruit Slice, Snake, Brick Breaker and Memory Match) also send your score number to a separate server of ours so the site can show the all-time best score across all players. For that, only the highest score (or fewest moves, for Memory Match) and a count of games played are kept.</p>
+<h2>Leaderboards</h2>
+<p>Each game page shows a leaderboard. When you finish a run (an Endless run in most games, or a finished game in the four main games and Vice Streets), your browser sends these to the site's own server, which runs on Cloudflare (a Cloudflare Worker that stores entries in a Cloudflare D1 database):</p>
+<ul>
+<li>the game and your score,</li>
+<li>the leaderboard name in the "Your name on the board" box ("Player" until you change it, up to 16 letters),</li>
+<li>a random ID that your browser makes the first time and keeps in local storage, so your entries can be told apart.</li>
+</ul>
+<p>The server adds the date and time. Your leaderboard name and best score for each game are shown publicly on that game's leaderboard; the random ID is not shown. The ID is not linked to an account or email address, and clearing your browser data makes a new one. Your IP address is used only briefly, in the server's memory, to limit how often scores can be sent, and is not stored with your entries. Please don't use your real name or other personal details as your leaderboard name. To have your leaderboard entries removed, write to us through the <a href="contact.html">contact page</a> and tell us the name and game.</p>
 <h2>Cookies and analytics</h2>
 <p>The site itself does not set advertising cookies. It counts page visits anonymously: when a page loads, only the page address is sent to our own server, where it is added to a per-day total. No cookies are set for this, and nothing that identifies you — no name, address, device details, or location — is stored. Your browser may still store ordinary technical data (such as cached files) to make pages load faster.</p>
 <h2>Advertising (future)</h2>
@@ -56,7 +64,7 @@
 <h2>External links</h2>
 <p>The site contains share links (for example, WhatsApp, Telegram, and Facebook). Using a share link takes you to that service, whose own privacy policy applies. The site does not control those services.</p>
 <h2>Children</h2>
-<p>The games are suitable for general audiences. The site does not knowingly collect personal information from children, because it does not collect personal information from anyone.</p>
+<p>The games are suitable for general audiences. The site does not knowingly collect personal information from children. The leaderboard name is the only thing a player types in, and we ask players not to use their real names there.</p>
 <h2>Changes to this policy</h2>
 <p>If this policy changes, the new version will be posted on this page with a new "last updated" date.</p>
 <h2>Contact</h2>

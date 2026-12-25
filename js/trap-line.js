@@ -105,7 +105,10 @@
       phase: 'play', deathT: 0, banner: '', bannerT: 0, sub: '', elapsed: 0,
       ptrDraw: false, keyDraw: false, glide: null, touch: null, tgt: null, mouse: null, mouseLive: false,
       critTimer: 0, huntTimer: 0, warnT: 0, lowT: 0, comboFlash: null, lastSec: 99, idc: 0, clock: 0,
-      srng: TA.rng(Math.floor(g.rng() * 4294967296))
+      srng: TA.rng(Math.floor(g.rng() * 4294967296)),
+      /* a player's first runs in Endless: wave 1's hunters wake later and
+         move slower, so the first loops can be learned in peace */
+      easy: g.mode !== 'daily' && TA.store.get('tinyarcade_plays_trap-line', 0) <= 3
     };
     spawnLog = [];
     for (var i = 0; i < 8; i++) spawnCritter(g, true);
@@ -114,7 +117,7 @@
   }
 
   function isDaily(g) { return g.mode === 'daily'; }
-  function speedMul() { return 1 + Math.min(0.85, (S.wave - 1) * 0.065); }
+  function speedMul() { return (1 + Math.min(0.85, (S.wave - 1) * 0.065)) * (S.easy && S.wave === 1 ? 0.8 : 1); }
   function critTarget(g) { return (isDaily(g) ? 9 : 8) + Math.min(6, Math.floor(S.wave / 2)); }
   function quota(w) {
     return {
@@ -133,7 +136,7 @@
     if (!first && S.wave % 3 === 1 && S.lives < 3) { S.lives++; g.stat('lives', S.lives); g.fx.text(W / 2, H * 0.36 + 34, '+1 LIFE', COL.green, 18); }
     S.banner = 'WAVE ' + S.wave; S.bannerT = 1.7; S.sub = NEW_TYPE[S.wave] || '';
     if (!first) { g.sfx('power'); g.fx.flash(COL.violet, 0.12); }
-    S.huntTimer = first ? 0.8 : 0.2;
+    S.huntTimer = first ? (S.easy ? 3 : 0.8) : 0.2;
   }
 
   /* ---------- spawning (fair: never on or next to the player) ---------- */
@@ -791,6 +794,8 @@
 
   TA.run({
     slug: 'trap-line', width: W, height: H, maxScale: 1.25,
+    /* hunters wait for the player's first touch, click or key */
+    waitForInput: true,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Three lives. Every wave brings more hunters and new kinds.' },
       { id: 'daily', label: "Today's run", hint: 'A 90-second arena, seeded the same for everyone today. Waves rise every 12 seconds.' }

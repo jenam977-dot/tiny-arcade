@@ -666,9 +666,9 @@ window.TinyArcadeChallenge = (function () {
   'use strict';
   /* Order is fixed: changing it changes which game falls on which day. */
   var GAMES = [
-    { slug: 'nova-rush', title: 'Nova Rush', target: 2500, goal: 'Score 2,500 points in today’s run' },
+    { slug: 'nova-rush', title: 'Nova Rush', target: 8000, goal: 'Score 8,000 points in today’s run' },
     { slug: 'sum-grid', title: 'Sum Surge', target: 20000, goal: 'Score 20,000 points in today’s run' },
-    { slug: 'cave-glider', title: 'Cave Glider', target: 600, goal: 'Score 600 in today’s cave' },
+    { slug: 'cave-glider', title: 'Cave Glider', target: 2000, goal: 'Score 2,000 in today’s cave' },
     { slug: 'ricochet', title: 'Ricochet Lab', target: 3000, goal: 'Score 3,000 points in today’s levels' },
     { slug: 'beat-lanes', title: 'Beat Lanes', target: 20000, goal: 'Score 20,000 points on today’s song' },
     { slug: 'rail-switch', title: 'Rail Rush', target: 2000, goal: 'Score 2,000 points in today’s run' },

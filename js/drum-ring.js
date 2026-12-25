@@ -287,6 +287,10 @@
       setCombo(g, 0);
       showJ('MISS', GREY, opts.why || '');
       if (!S.demo) g.fx.shake(3, 0.12);
+      /* a newcomer's first notes are free: misses only count toward the five
+         in a row once a note has been hit, or after the first 16 beats */
+      var counts = S.perfect + S.good > 0 || n.b >= 16;
+      if (!counts) { S.missRow = 0; if (!S.demo && !S.first.tip) { S.first.tip = 1; showJ('MISS', GREY, 'hit on the ring'); } }
       if (!S.demo && S.missRow >= 3 && !S.daily) { g.fx.flash(PINK, 0.08 + 0.03 * S.missRow); S.danger = 1; }
       if (!S.demo && S.missRow >= 5 && !S.daily) die(g);
       n.fade = 1;
@@ -876,6 +880,8 @@
       { id: 'daily', label: "Today's run", hint: 'One five-part song, the same for everyone today. Play it through and chase the top rank.' }
     ],
     seedSalt: 83,
+    /* the count-in waits for the player's first touch (a free drum hit) */
+    waitForInput: true, waitText: 'Tap a drum to start the song',
     setup: function (g) { newRun(g, false); },
     update: function (g, dt, raw) {
       if (!S) return;

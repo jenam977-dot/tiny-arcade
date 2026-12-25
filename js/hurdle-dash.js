@@ -150,6 +150,11 @@
     S.race++;
     var daily = g.mode === 'daily';
     S.T = makeTrack(S.race, g.rng, daily);
+    /* a player's first three Endless runs: the first race's bronze line
+       starts slower, so a newcomer can learn the stride before it bites */
+    if (!daily && S.race === 1 && TA.store.get('tinyarcade_plays_hurdle-dash', 0) <= 3) {
+      S.T.bronze = Math.max(S.T.bronze, S.T.ref * 1.95); S.T.vb = ghostV(S.T.D, S.T.bronze); S.T.easy = true;
+    }
     S.R = newRunner();
     S.phase = 'count'; S.phaseT = 0; S.rt = 0; S.pend = null; S.camX = -2; S.lastRes = null; S.closing = 0;
     S.beeped = 0;
@@ -240,7 +245,7 @@
   }
   function press(g) {
     if (S.phase === 'result') { if (S.phaseT > 0.7) { g.sfx('select'); beginRace(g); } return; }
-    if (S.phase === 'count') { if (S.phaseT < 1.75) feedback('WAIT FOR GO', COL.dim); return; }
+    if (S.phase === 'count') { if (S.phaseT > 0.05 && S.phaseT < 1.75) feedback('WAIT FOR GO', COL.dim); return; }
     if (S.phase !== 'race') return;
     var R = S.R;
     var p = { t: R.t, judged: false, jumped: false, air: false, e: 0 };
@@ -931,6 +936,8 @@
       { id: 'endless', label: 'Endless', hint: 'Win a medal to reach the next race. Races get longer and the hurdles get tighter.' },
       { id: 'daily', label: "Today's run", hint: 'One 200 m track, the same for everyone today. Your best for today is kept.' }
     ],
+    /* the starting gun waits for the player's first touch */
+    waitForInput: true, waitText: 'Tap to get on your marks',
     seedSalt: 53,
     setup: function (g) { acc = 0; HK = null; newRun(g); },
     update: update,

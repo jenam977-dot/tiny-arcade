@@ -152,7 +152,11 @@
       perfect: 0, good: 0, miss: 0, offbeat: 0, hush: 0, rests: 0, coins: 0, hits: 0,
       lastHitT: -9, lastMissT: -9, lastOffT: -9, dipT: 0, splashT: 0, msg: '', msgT: 0, msgCol: '#fff',
       seen: {}, topBpm: 0, topTier: 0, endT: 0, songLen: 90, dailyBase: 100 + Math.floor(g.rng() * 9), key: 0, lastBar: -1,
-      lastStatBpm: 0, lastJudge: null
+      lastStatBpm: 0, lastJudge: null,
+      /* Endless warm-up: the first four stone bars (plain quarter notes) let
+         a newcomer find the beat; a miss there breaks the combo but costs no
+         footing. A player's first three runs also win footing back sooner. */
+      warmEnd: 0, graceEnd: 0, steady: STEADY
     };
     S.key = [0, 2, 3, 5, 7, -2][Math.floor(g.rng() * 6)];
     // the start bank stone the creature stands on
@@ -160,6 +164,14 @@
     S.hero.x = S.hero.fx = S.hero.tx = 200; S.hero.y = S.hero.fy = S.hero.ty = 0;
     if (S.mode === 'daily') { while (!S.bars.length || !S.bars[S.bars.length - 1].shore) newBar(g); }
     else while (S.nextT < 8) newBar(g);
+    // both modes: until the first hop, the first two bars of stones cost no footing
+    S.graceEnd = S.bars[0].dur + S.bars[1].dur * 2;
+    if (S.mode !== 'daily') {
+      var rookie = TA.store.get('tinyarcade_plays_beat-stones', 0) <= 3;
+      // bars 1-4 are 92 BPM; a rookie's warm-up also covers the first forks (bars 5-8, 95 BPM)
+      S.warmEnd = S.bars[0].dur + 4 * (240 / 92) + (rookie ? 4 * (240 / 95) : 0);
+      if (rookie) S.steady = 5;
+    }
     S.camY = S.hero.y - HERO_SY;
     g.stat('bpm', S.bars[0].bpm); g.stat('combo', 0);
   }
@@ -303,7 +315,7 @@
       g.fx.text(o.x, o.y - 62, 'COIN +' + cp, GOLD, 16);
     }
     if (S.combo > 0 && S.combo % 10 === 0 && S.combo <= 30) { g.fx.text(W / 2, 128, 'x' + mult() + ' COMBO', GOLD, 24); g.sfx('combo', S.combo / 10); }
-    if (S.clean >= STEADY && S.sinks > 0) {
+    if (S.clean >= S.steady && S.sinks > 0) {
       S.sinks--; S.clean = 0;
       g.fx.text(o.x, o.y - 84, 'STEADY! footing back', GREEN, 15); g.sfx('power');
     }
@@ -313,10 +325,28 @@
 
   function missStone(g, e, label) {
     e.judged = true; e.res = 'miss'; e.decT = S.T; S.miss++;
-    sink(g, label, e.x, e.y);
+    var warm = e.t < S.warmEnd || (S.hits === 0 && e.t < S.graceEnd);
+    if (warm && e.type === 'stone') {
+      /* warm-up: the creature scrambles onto the stone it missed, so the next
+         stones stay on screen while the player finds the beat */
+      var h = S.hero, pk = e.opts.length > 1 && Math.abs(e.opts[1].x - h.x) < Math.abs(e.opts[0].x - h.x) ? 1 : 0;
+      e.res = 'hit'; e.pick = pk;
+      if (S.cur) S.cur.leftT = S.T;
+      S.cur = e;
+      h.fx = h.x; h.fy = h.y; h.tx = e.opts[pk].x; h.ty = e.opts[pk].y; h.hopT = 0; h.hopDur = 0.24;
+    }
+    sink(g, label, e.x, e.y, warm);
   }
 
-  function sink(g, label, x, y) {
+  function sink(g, label, x, y, warm) {
+    if (warm || (warm == null && (S.T < S.warmEnd || (S.hits === 0 && S.T < S.graceEnd)))) { // warm-up: the combo breaks, the footing holds
+      S.combo = 0; S.clean = 0; g.stat('combo', 0);
+      S.lastJudge = { t: S.T, txt: label, col: PINK, d: 0 };
+      g.fx.text(x, y - 40, label, PINK, 15);
+      g.fx.text(x, y - 60, S.T < S.warmEnd ? 'warm-up: no footing lost' : 'tap as the ring closes', '#c9d6ff', 12);
+      g.sfx('miss');
+      return;
+    }
     S.sinks++; S.combo = 0; S.clean = 0; S.dipT = 0.45;
     g.stat('combo', 0);
     S.lastJudge = { t: S.T, txt: label, col: PINK, d: 0 };
@@ -410,6 +440,7 @@
         var b = S.bars[e.bar];
         if (!S.seen['tier' + b.tier] && TIER_MSG[b.tier] && e.k === 0) { S.seen['tier' + b.tier] = 1; say(TIER_MSG[b.tier], b.tier === 2 ? PINK : CYAN); }
         if (e.type === 'shore') say('The far bank! One last hop', GOLD);
+        if (!S.seen.warm && S.warmEnd && e.type === 'stone') { S.seen.warm = 1; say('Warm-up: misses are free for now', GREEN); }
       }
       if (e.type === 'eddy') {
         if (!e.kept && !e.tapped && S.T > e.t + e.win) { e.kept = true; S.rests++; g.addScore(10); g.fx.text(e.x, e.y - 24, 'rest', PINK, 12); }
@@ -752,9 +783,12 @@
       ctx.beginPath(); ctx.ellipse(x, y, 10, 7, 0, 0, 6.283); ctx.fill(); ctx.stroke();
       ctx.globalAlpha = 1;
     }
+    if (S.T < S.warmEnd && S.T >= S.bars[0].dur && S.phase === 'play') {
+      TA.text(ctx, 'WARM-UP ' + Math.ceil(S.warmEnd - S.T) + 's', 14, 60, 10, GREEN, 'left', '800');
+    }
     if (S.sinks > 0 && S.phase === 'play') {
       ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(12, 48, 70, 3);
-      ctx.fillStyle = GREEN; ctx.fillRect(12, 48, 70 * C(S.clean / STEADY, 0, 1), 3);
+      ctx.fillStyle = GREEN; ctx.fillRect(12, 48, 70 * C(S.clean / S.steady, 0, 1), 3);
     }
     // combo (top right)
     if (S.combo > 1) {
@@ -771,7 +805,10 @@
       TA.text(ctx, 'to the far bank', 200, 26, 10, '#9aa3c7', 'center', '700');
     }
     // count-in numbers
-    if (S.bars.length && S.T < S.bars[0].dur && S.phase === 'play' && g.state() !== 'ready') {
+    if (g.begun === false && g.state() === 'play') {
+      TA.text(ctx, 'Hop on the beat', W / 2, 250, 30, '#ffffff');
+      TA.text(ctx, 'Tap when the ring closes on a stone', W / 2, 286, 14, '#c9d6ff', 'center', '700');
+    } else if (S.bars.length && S.T < S.bars[0].dur && S.phase === 'play' && g.state() !== 'ready') {
       var b0 = S.bars[0], n = Math.floor(S.T / b0.beat), ph = (S.T % b0.beat) / b0.beat;
       ctx.globalAlpha = 1 - ph * 0.7;
       TA.text(ctx, n < 3 ? String(3 - n) : 'HOP!', W / 2, 250, Math.round(54 * (1.15 - ph * 0.2)), n < 3 ? '#ffffff' : GREEN);
@@ -817,6 +854,7 @@
       { id: 'daily', label: "Today's run", hint: 'A fixed 90-second song, the same for everyone today. Reach the far bank. Your best for today is kept.' }
     ],
     seedSalt: 61,
+    waitForInput: true, waitText: 'Tap to start the music',
     setup: function (g) { newRun(g); },
     update: update,
     draw: draw,

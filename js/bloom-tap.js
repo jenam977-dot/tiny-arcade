@@ -318,6 +318,9 @@
     TA.tone({ f: 330, f2: 140, d: 0.6, type: 'sine', v: 0.13 });
     TA.tone({ f: 165, f2: 90, d: 0.5, type: 'triangle', v: 0.06 });
     vineCut(g, 6);
+    /* the garden's first seconds are for learning: a flower that wilts
+       before the player has picked any costs no leaf */
+    if (S.now < 12 && S.perfects + S.goods + S.early + S.late === 0) { g.fx.text(it.x, it.y - 62, 'Tap at full bloom', '#ffe8a8', 14); return; }
     loseLife(g, it.x, it.y);
   }
 
@@ -749,6 +752,8 @@
       { id: 'daily', label: "Today's run", hint: 'One 90 second garden, the same for everyone today. No lives, just your best score.' }
     ],
     seedSalt: 53,
+    /* the first buds wait for the player's first touch */
+    waitForInput: true, waitText: 'Tap to wake the garden',
     setup: function (g) { newRun(g, false); },
     update: update,
     draw: draw,

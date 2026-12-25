@@ -6,6 +6,7 @@
 (function () {
   'use strict';
   var C = TA.clamp, W = 480, H = 640;
+  var WARM_T = 20;
   var COLS = 8, ROWS = 10, CELL = 54, AX = 24, AY = 82, AW = COLS * CELL, AH = ROWS * CELL, N = COLS * ROWS;
   var K = {
     SPEED: 270, DRAG_MAX: 640, V_EFF: 0.85, REACT: 0.25, PAD: 0.03, FIRE: 0.34, INSET: 2,
@@ -226,8 +227,8 @@
   }
   /* Try patterns until one keeps a safe path open. starts: cells that must stay
      survivable (the player's cell, or every survivable cell in Today's run). */
-  function tryVolley(r, L, now, existing, starts, fr, fc, vol) {
-    var warn = warnFor(L);
+  function tryVolley(r, L, now, existing, starts, fr, fc, vol, wmul) {
+    var warn = warnFor(L) * (wmul || 1);
     for (var tries = 0; tries < 10; tries++) {
       var pid = tries < 7 ? pickPattern(r, L) : (tries < 9 ? 'line' : 'diag');
       var lasers = makeLasers(build(pid, L, r, fr, fc), now, warn, pid, vol);
@@ -269,7 +270,7 @@
     S = {
       p: { x: cx(3) + CELL / 2, y: cy(6), vx: 0, vy: 0, fx: 0, fy: -1, inv: 0, trail: [] },
       t: 0, lasers: [], mines: [], cores: [], mineSpawns: [], pulses: [], sparks: [],
-      nextVol: 1.2, vol: 0, phase: 0, banner: 'SURVIVE', bannerSub: 'Beams fire where the lines glow', bannerT: 2.2,
+      nextVol: 1.2, vol: 0, phase: 0, easy: false, started: false, banner: 'SURVIVE', bannerSub: 'Beams fire where the lines glow', bannerT: 2.2,
       dash: null, dashCd: 0, dashReady: true, dead: false, deadT: 0, cause: '',
       streak: 1, cores_n: 0, grazes: 0, minesPopped: 0, beams: 0, survAcc: 0,
       nextCore: 2.2, nextMine: 16, coreIdx: 0, mineIdx: 0, volIdx: 0, fireMask: new Uint8Array(N),
@@ -277,6 +278,11 @@
       zapT: 0, won: false, demo: 0, idleT: 0
     };
     S.daily = g.mode === 'daily' ? buildDaily(g.rng) : null;
+    /* a player's first runs in Endless open with a short warm-up: the first
+       beam comes a little later and, for the first WARM_T seconds, beams
+       glow longer before they fire. Today's run is never changed. */
+    S.easy = !S.daily && TA.store.get('tinyarcade_plays_grid-dodge', 0) <= 3;
+    if (S.easy) S.nextVol = 2.4;
     g.stat('time', '0:00');
     g.stat('streak', 'x1');
   }
@@ -446,8 +452,9 @@
           var rr = r0 + dr, cc = c0 + dc;
           if ((dr || dc) && rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS && here[rr * COLS + cc]) starts.push(rr * COLS + cc);
         }
-        var nl = tryVolley(g.rng, lv, S.t, live, starts, r0, c0, ++S.vol);
-        if (nl) { addVolley(g, nl); S.nextVol = S.t + gapAfter(lv, nl, S.t); }
+        var warm = S.easy && S.t < WARM_T;
+        var nl = tryVolley(g.rng, lv, S.t, live, starts, r0, c0, ++S.vol, warm ? 1.4 : 1);
+        if (nl) { addVolley(g, nl); S.nextVol = S.t + gapAfter(lv, nl, S.t) + (warm ? 0.45 : 0); }
         else S.nextVol = S.t + 0.12;
       }
     }
@@ -846,6 +853,8 @@
   }
   TA.run({
     slug: 'grid-dodge', width: W, height: H, maxScale: 1.25,
+    /* beams wait for the player's first touch, click or key */
+    waitForInput: true,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Survive as long as you can. A new phase every 14 seconds adds patterns and shortens warnings.' },
       { id: 'daily', label: "Today's run", hint: 'Everyone gets the same 90 second laser pattern today. Survive it for +1000.' }
@@ -862,9 +871,10 @@
     },
     onMode: function (g) { newRun(g); },
     down: function (g, p, e) {
+      var first = !S.started; S.started = true;
       if (e && e.pointerType === 'mouse') {
         S.mouseSteer = true; S.aim = { x: p.x, y: p.y };
-        tryDash(g, p.x - S.p.x, p.y - S.p.y);
+        if (!first) tryDash(g, p.x - S.p.x, p.y - S.p.y); /* the click that starts the run is not a dash */
         return;
       }
       S.drag = { x: p.x, y: p.y }; S.pend.x = 0; S.pend.y = 0; S.mouseSteer = false;
@@ -892,7 +902,8 @@
       }
     },
     key: function (g, k) {
-      if (k === 'Space' || k === 'ShiftLeft' || k === 'ShiftRight' || k === 'KeyJ') {
+      var first = !S.started; S.started = true;
+      if (!first && (k === 'Space' || k === 'ShiftLeft' || k === 'ShiftRight' || k === 'KeyJ')) {
         var ax = 0, ay = 0, kk = g.keys;
         if (kk.ArrowLeft || kk.KeyA) ax -= 1; if (kk.ArrowRight || kk.KeyD) ax += 1;
         if (kk.ArrowUp || kk.KeyW) ay -= 1; if (kk.ArrowDown || kk.KeyS) ay += 1;

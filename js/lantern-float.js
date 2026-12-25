@@ -15,7 +15,7 @@
   'use strict';
   var C = TA.clamp, W = 400, H = 640;
   var LAUNCH_Y = 612, SAFE_Y = 516, TOP_SAVE = 6, LR = 11;
-  var GUST_R = 125, GUST_F = 230, DRAG = 1.7, LANE = 46, DAILY_LEN = 120;
+  var GUST_R = 125, GUST_F = 230, DRAG = 1.7, LANE = 46, DAILY_LEN = 120, SPARE = 2;
   var COL = { violet: '#8B5CF6', blue: '#4D8DFF', cyan: '#35D9F2', pink: '#F472B6', green: '#A3E635', gold: '#FFD166' };
   var DEBUG = /[?&]debug\b/.test(location.search);
 
@@ -306,8 +306,12 @@
       }
       L.near = near;
       if (dead) {
-        st.lanterns.splice(i, 1); st.lost++; st.streak = 0;
-        if (ev && ev.burn) ev.burn(L);
+        /* a player's first nights in Endless: until they save a lantern, up
+           to SPARE burned lanterns are practice and cost no life */
+        var spare = st.easy && st.saved === 0 && st.spared < SPARE;
+        st.lanterns.splice(i, 1); st.streak = 0;
+        if (spare) st.spared++; else st.lost++;
+        if (ev && ev.burn) ev.burn(L, spare);
         continue;
       }
       if (L.y < TOP_SAVE) {
@@ -327,9 +331,9 @@
 
   function clone(st) { return JSON.parse(JSON.stringify(st)); }
 
-  function newState(daily) {
+  function newState(daily, easy) {
     var st = {
-      T: 0, daily: daily, rows: [], lanterns: [], next: null, rowId: 0, lid: 0,
+      T: 0, daily: daily, easy: !daily && !!easy, spared: 0, rows: [], lanterns: [], next: null, rowId: 0, lid: 0,
       lastGap: W / 2, lastKind: '', spawnT: 0.6, lost: 0, saved: 0, streak: 0, bestStreak: 0,
       starsHome: 0, ringsTaken: 0, points: 0, gusts: 0, ending: 0
     };
@@ -379,7 +383,7 @@
         if (!S.daily && mult > 1 && S.streak % 8 === 1) banner('Glow streak  x' + mult, 1.5);
         if (S.saved % 25 === 0) banner(S.saved + ' lanterns!', 1.6);
       },
-      burn: function (L) {
+      burn: function (L, spare) {
         V.burns.push({ x: L.x, y: L.y, vx: L.vx * 0.3, vy: 0, t: 0 });
         g.fx.burst(L.x, L.y, '#ff9f5a', 26, 230, 3, 0.7);
         g.fx.burst(L.x, L.y, COL.pink, 12, 160, 2.4, 0.5);
@@ -388,7 +392,8 @@
         TA.tone({ noise: true, f: 2600, f2: 300, d: 0.45, v: 0.16 });
         TA.tone({ f: 240, f2: 70, d: 0.4, type: 'sawtooth', v: 0.1 });
         g.buzz(40);
-        if (!S.daily) {
+        if (spare) banner('Practice lantern: no life lost', 1.6);
+        else if (!S.daily) {
           g.stat('left', Math.max(0, 3 - S.lost) + (3 - S.lost === 1 ? ' life' : ' lives'));
           if (S.lost >= 3) { S.ending = 1.3; banner('The night is over', 1.6); }
           else banner(3 - S.lost === 1 ? 'Last lantern life' : 'Burned out', 1.2);
@@ -401,7 +406,7 @@
   function setup(g) {
     var seed = Math.floor(g.rng() * 4294967296);
     rowRng = TA.rng((seed ^ 0x51ed27) >>> 0); spawnRng = TA.rng((seed * 7 + 13) >>> 0);
-    S = newState(g.mode === 'daily');
+    S = newState(g.mode === 'daily', TA.store.get('tinyarcade_plays_lantern-float', 0) <= 3);
     EV = makeEv(g);
     V.gusts = []; V.float = []; V.burns = []; V.skyStars = []; V.banner = ''; V.bannerT = 0; V.hintT = 7;
     V.sel = -1; V.selT = -9; V.beat = 0; V.beatN = 0; V.seenWire = false; V.seenBat = false; V.dawn = 0; V.lastGust = -9; V.tick = 0;
@@ -899,6 +904,8 @@
 
   TA.run({
     slug: 'lantern-float', width: W, height: H, maxScale: 1.25,
+    /* the night waits for the player's first touch, so nobody loses a lantern while reading */
+    waitForInput: true, waitText: 'Tap the sky to light the first lantern',
     modes: [
       { id: 'endless', label: 'Endless night', hint: 'More lanterns rise as the night goes on. Burn out 3 and the night ends.' },
       { id: 'daily', label: "Today's run", hint: 'One 2-minute night, the same sky for everyone today. Score = stars + lanterns saved.' }

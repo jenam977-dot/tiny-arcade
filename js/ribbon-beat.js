@@ -630,7 +630,9 @@
     }
     // count-in
     var ci = S.T - cur.t0;
-    if (ci < cur.bar && S.phase === 'play' && !S.demo) {
+    if (g.begun === false && S.phase === 'play' && !S.demo) {
+      TA.text(ctx, 'Ride the ribbon', W / 2, 330, 30, INK, 'center', '900');
+    } else if (ci < cur.bar && S.phase === 'play' && !S.demo) {
       var beatN = Math.floor(ci / cur.beat), fr = ci / cur.beat - beatN;
       var lbl = beatN < 3 ? String(3 - beatN) : 'GO';
       ctx.globalAlpha = 1 - fr * 0.7;
@@ -723,6 +725,8 @@
       { id: 'daily', label: "Today's run", hint: 'One 90-second song, the same for everyone today. Ride it to the end for a big bonus.' }
     ],
     seedSalt: 83,
+    /* the ribbon waits for the first touch, which also puts the cursor on it */
+    waitForInput: true, waitText: 'Touch the ribbon to start the song',
     setup: function (g) { newRun(g, false); },
     update: function (g, dt, raw) {
       if (!S) return;

@@ -98,9 +98,9 @@
 <div class="overlay gp-ov-start" id="overlay">
 <div class="overlay-card">
 <h2>Snake</h2>
-<p>Eat the food, grow longer, and don't hit the walls or yourself. Every meal makes you faster.</p>
+<p>Eat berries to unlock the gate, then slide in. Eight stages, three hearts, and the Core waits at the end.</p>
 <button class="btn btn-primary btn-lg" id="startBtn" type="button">▶ Start Game</button>
-<p class="keys-hint">Arrow keys, WASD, the buttons below, or swipe on the board.</p>
+<p class="keys-hint">Phone: swipe anywhere on the board, or tap beside the head. Mouse: drag or click beside the head. Keys: arrows or WASD, P pauses.</p>
 </div>
 </div>
 <div class="overlay hidden gp-ov-pause" id="pauseOverlay">
@@ -134,11 +134,13 @@
 <details class="panel gp-how" open>
 <summary>How to play</summary>
 <div class="panel-body">
-<p>Steer the snake onto the food. Each meal makes the snake longer and a little faster.</p>
+<p>Each stage asks for a number of berries. Eat them and the gate unlocks; slide into it to clear the stage. Clear all eight, ending with The Core, to beat Snake, then keep going in Overtime.</p>
 <ul>
-<li><strong>Keyboard:</strong> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>. Press <kbd>P</kbd> to pause.</li>
-<li><strong>Phone:</strong> use the direction buttons below the board, or swipe on the board.</li>
-<li>Hitting a wall or your own tail ends the game.</li>
+<li><strong>Phone:</strong> swipe anywhere on the board (keep dragging to chain turns), tap beside the snake's head to turn toward that side, or use the buttons below.</li>
+<li><strong>Keyboard:</strong> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>. Up to two turns are remembered, and a turn straight back is ignored. Press <kbd>P</kbd> to pause.</li>
+<li>Walls, stones, sparks and your own tail cost a heart. You have three, and win one back after stages 4 and 7. Just before a crash the snake holds for a moment, so a late turn still saves you.</li>
+<li>Eat berries quickly in a row for a combo, up to x3. Gold stars appear near walls for a few seconds and are worth 25 or more. Once the gate is open, extra berries score double, but every berry makes you longer.</li>
+<li>New things arrive one stage at a time: stones, gold stars, portals, sparks and blue berries that shorten your tail.</li>
 <li>Your best score is saved on this device only.</li>
 </ul>
 </div>
@@ -208,7 +210,7 @@ P.paintBest();})();</script>
 </footer>
 <script src="../js/arcade.js?v=20261225-1"></script>
 <script src="../js/kit.js?v=20261225-1"></script>
-<script src="../js/snake.js?v=20261212-6"></script>
+<script src="../js/snake.js?v=20261225-1"></script>
 <script src="../js/games-data.js?v=20261212-6" defer></script>
 <script src="../js/motion.js?v=20261225-1" defer></script>
 <script src="../js/achievements.js?v=20261212-6" defer></script>

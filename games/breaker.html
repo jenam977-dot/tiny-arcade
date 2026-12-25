@@ -99,9 +99,9 @@
 <div class="overlay gp-ov-start" id="overlay">
 <div class="overlay-card">
 <h2>Brick Breaker</h2>
-<p>Move the paddle, keep the ball alive, and smash every brick. Clear the board to reach the next level.</p>
+<p>Smash through 8 walls and break The Core. Every wall brings a new kind of brick. Keep the ball alive to build heat for bigger scores.</p>
 <button class="btn btn-primary btn-lg" id="startBtn" type="button">▶ Start Game</button>
-<p class="keys-hint">Mouse, finger, or arrow keys move the paddle. Tap or Space launches the ball.</p>
+<p class="keys-hint">Phone: drag anywhere to steer, lift your finger to launch. Mouse: move to steer, click to launch. Keys: ← → steer, Space launches, P pauses.</p>
 </div>
 </div>
 <div class="overlay hidden gp-ov-pause" id="pauseOverlay">
@@ -117,7 +117,7 @@
 <div class="overlay hidden" id="levelOverlay">
 <div class="overlay-card">
 <h2 id="levelTitle">Level Complete!</h2>
-<p>Every brick smashed. The next level is faster — and worth a 50 point bonus.</p>
+<p>Every brick smashed. The next wall is a little faster.</p>
 <div class="overlay-actions">
 <button class="btn btn-primary" id="nextLevelBtn" type="button">Next Level →</button>
 </div>
@@ -138,13 +138,16 @@
 <details class="panel gp-how" open>
 <summary>How to play</summary>
 <div class="panel-body">
-<p>Bounce the ball off the paddle to smash the bricks. Don't let the ball fall past the paddle.</p>
+<p>Bounce the ball off your paddle to break every brick in the wall. Don't let the ball fall past the paddle.</p>
 <ul>
-<li><strong>Phone:</strong> drag your finger to move the paddle. Tap to launch the ball.</li>
-<li><strong>Computer:</strong> move the mouse, or use <kbd>←</kbd> and <kbd>→</kbd>. Press <kbd>Space</kbd> to launch, <kbd>P</kbd> to pause.</li>
-<li>Where the ball hits the paddle steers it: hit near an edge to send it off at an angle.</li>
-<li>Each brick scores 10 points. Clearing a level adds 50 points and speeds the ball up.</li>
-<li>You have 3 lives. Your best score is saved on this device only.</li>
+<li><strong>Phone:</strong> drag anywhere on the game, even below the paddle. The paddle stays right under your finger. Lift your finger to launch.</li>
+<li><strong>Computer:</strong> move the mouse and click to launch, or use <kbd>←</kbd> <kbd>→</kbd> and <kbd>Space</kbd>. <kbd>P</kbd> pauses.</li>
+<li>The ball waits on the paddle while the arrow swings. Launch when it points where you want.</li>
+<li>Where the ball lands on the paddle steers it. The bright tips send it off at a sharp angle.</li>
+<li>There are 8 walls, and each one brings a new brick: armored, fuse, steel, drifter, prism and ghost. Wall 8 is The Core. Hit it 12 times and dodge its embers, which jam your paddle for a few seconds. After that, Overdrive walls go on for as long as you last.</li>
+<li>Heat: every 8 bricks raise your score multiplier, up to x4. From x3, glass shatters on touch. Losing a ball resets it.</li>
+<li>Capsules fall from bricks, and each one has a cost. Wide gives a bigger paddle but half points. Triple gives 3 balls and double points but a smaller paddle. Blaze smashes through bricks but speeds the ball up. Calm slows the ball but resets your heat. Gem gives points but falls fast.</li>
+<li>You start with 3 balls and earn one more after walls 3 and 6. A safety net catches a miss on the first walls. Your best score is saved on this device only.</li>
 </ul>
 </div>
 </details>
@@ -213,7 +216,7 @@ P.paintBest();})();</script>
 </footer>
 <script src="../js/arcade.js?v=20261225-1"></script>
 <script src="../js/kit.js?v=20261225-1"></script>
-<script src="../js/breaker.js?v=20261212-6"></script>
+<script src="../js/breaker.js?v=20261225-1"></script>
 <script src="../js/games-data.js?v=20261212-6" defer></script>
 <script src="../js/motion.js?v=20261225-1" defer></script>
 <script src="../js/achievements.js?v=20261212-6" defer></script>

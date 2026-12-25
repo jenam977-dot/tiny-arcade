@@ -101,7 +101,7 @@
 <div class="overlay-card">
 <p class="gp-ov-kicker">Ready to play</p>
 <h2>Pulse Copy</h2>
-<p>A steady beat plays. On the <strong>call</strong> bar the glowing pad plays a short rhythm. On the next bar it is <strong>your turn</strong>: tap the same rhythm back, in time with the beat. Miss a note, or add more than one extra tap, and the bar fails. Three failed bars end the run.</p>
+<p>A steady beat plays. On the <strong>call</strong> bar the glowing pad plays a short rhythm. On the next bar it is <strong>your turn</strong>: tap the same rhythm back, in time with the beat. Miss a note, or add more than one extra tap, and the bar fails. Three failed bars end the run. The beat starts when you first tap the pad.</p>
 <div class="chips mode-row" id="modeRow" role="group" aria-label="Game mode"></div>
 <p class="mode-hint" id="modeHint"></p>
 <button class="btn btn-primary btn-lg" id="startBtn" type="button">▶ Start Game</button>
@@ -145,7 +145,7 @@
 <li><strong>Patterns grow:</strong> quarter notes, eighths, rests, syncopation, then two pads (pink left, cyan right), quick sixteenth pairs and finally two-bar calls. From the rests stage on, the call fades during your turn, so you copy from memory.</li>
 <li><strong>Score:</strong> Perfect 100, Good 50, times a combo multiplier up to x4. A clean bar adds a bonus, a flawless bar (all Perfect, no stray taps) doubles it.</li>
 <li><strong>Keyboard:</strong> <kbd>Space</kbd> taps the single pad. For two pads use <kbd>F</kbd> (or <kbd>D</kbd>, left arrow) and <kbd>J</kbd> (or <kbd>K</kbd>, right arrow).</li>
-<li><strong>Endless</strong> gets faster and longer until three failed bars. <strong>Today's run</strong> is the same 12 patterns for everyone today, with a rank at the end.</li>
+<li><strong>Endless</strong> gets faster and longer until three failed bars. Until you hit your first note, up to two failed bars count as practice and cost no life. <strong>Today's run</strong> is the same 12 patterns for everyone today, with a rank at the end.</li>
 <li><strong>Fair patterns:</strong> every pattern is checked before it plays, so no two notes are ever closer than a thumb can tap at that tempo. Sixteenth patterns drop to half time to stay playable.</li>
 <li>Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause. Your best score is saved on this device only.</li>
 </ul>
@@ -216,7 +216,7 @@ P.paintBest();})();</script>
 </footer>
 <script src="../js/arcade.js?v=20261225-1"></script>
 <script src="../js/kit.js?v=20261225-1"></script>
-<script src="../js/pulse-copy.js?v=20261212-b4"></script>
+<script src="../js/pulse-copy.js?v=20261225-1b4"></script>
 <script src="../js/games-data.js?v=20261212-6" defer></script>
 <script src="../js/motion.js?v=20261225-1" defer></script>
 <script src="../js/achievements.js?v=20261212-6" defer></script>
