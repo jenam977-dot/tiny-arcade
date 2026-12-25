@@ -414,6 +414,16 @@
       a.appendChild(name);
       rail.appendChild(a);
     });
+    /* Returning players: the big button picks up where they left off. */
+    var hero = document.getElementById('heroPlay');
+    if (hero && last && playHref(last)) {
+      hero.href = playHref(last);
+      var t = bySlug[last].getAttribute('data-title') || last;
+      for (var n = hero.lastChild; n; n = n.previousSibling) {
+        if (n.nodeType === 3 && n.nodeValue.trim()) { n.nodeValue = 'Continue ' + t; break; }
+      }
+      hero.setAttribute('data-continue', last);
+    }
     var surprise = document.getElementById('surpriseBtn');
     if (surprise) surprise.addEventListener('click', function () {
       var items = Array.prototype.slice.call(rail.querySelectorAll('.quick-item'));
@@ -836,4 +846,4 @@ window.TinyArcadeScores = (function () {
 })();
 
 /* Leaderboard + cloud-save client loader (js/leaderboard.js) */
-(function(){var s=document.createElement("script");s.src="/js/leaderboard.js?v=20261214-1";s.defer=true;document.head.appendChild(s);})();
+(function(){var s=document.createElement("script");s.src="/js/leaderboard.js?v=20261225-1";s.defer=true;document.head.appendChild(s);})();

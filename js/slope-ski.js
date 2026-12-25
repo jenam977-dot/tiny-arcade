@@ -896,7 +896,7 @@
   }
 
   TA.run({
-    slug: 'slope-ski', width: W, height: H, maxScale: 1.25,
+    slug: 'slope-ski', width: W, height: H, maxScale: 1.25, waitForInput: true,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'The mountain keeps getting steeper. Three misses (missed gates or crashes) end the run.' },
       { id: 'daily', label: "Today's run", hint: 'One 40-gate course to the finish, the same for everyone today. Fastest time wins.' }

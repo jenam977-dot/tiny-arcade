@@ -78,6 +78,38 @@
     };
   }
 
+  /* Kit games (js/kit.js) announce each finished run with a 'ta:gameover'
+     event. Endless-mode scores go to the board, and the player's rank is
+     shown on the game-over card. Today's run is skipped, because it is a
+     different, seeded challenge each day. */
+  window.addEventListener('ta:gameover', function (e) {
+    var d = e.detail || {};
+    if (!d.slug || d.mode === 'daily' || !(d.score > 0)) return;
+    var card = d.card && d.card.querySelector ? d.card.querySelector('.overlay-card') : null;
+    var line = null;
+    if (card) {
+      line = card.querySelector('.ta-rank');
+      if (!line) {
+        line = document.createElement('p');
+        line.className = 'ta-rank';
+        var stats = card.querySelector('.ov-stats');
+        card.insertBefore(line, stats ? stats.nextSibling : null);
+      }
+      line.textContent = '';
+    }
+    submit(d.slug, d.score).then(function (r) {
+      if (r && r.ok && r.rank) {
+        if (line) {
+          line.textContent = '';
+          line.appendChild(document.createTextNode('This run is '));
+          var b = document.createElement('b'); b.textContent = '#' + r.rank; line.appendChild(b);
+          line.appendChild(document.createTextNode(r.rank === 1 ? ' on the leaderboard. Top spot!' : ' on the leaderboard'));
+        }
+      }
+      renderTop();
+    });
+  });
+
   /* Vice Streets has no submit hook: watch its game-over overlay. */
   if (game === 'vice-streets') {
     var overlay = document.getElementById('overlay');
@@ -107,11 +139,11 @@
     panel.className = 'panel gp-leaderboard';
     panel.setAttribute('aria-label', 'Leaderboard');
     panel.innerHTML =
-      '<h2 style="margin:0 0 8px">🏆 Leaderboard</h2>' +
-      '<label style="display:block;margin:0 0 8px;font-size:14px">Your name ' +
-      '<input id="lbName" maxlength="16" style="max-width:160px" value="">' +
-      ' <button type="button" id="lbSaveName">Save</button></label>' +
-      '<ol id="lbList" style="margin:0;padding-left:22px;line-height:1.7"><li>Loading…</li></ol>';
+      '<h2>🏆 Leaderboard</h2>' +
+      '<label class="lb-name">Your name on the board' +
+      '<input id="lbName" maxlength="16" value="" autocomplete="nickname">' +
+      '<button type="button" class="btn btn-ghost btn-sm" id="lbSaveName">Save</button></label>' +
+      '<ol class="lb-list" id="lbList"><li class="lb-empty">Loading…</li></ol>';
     var arena = document.querySelector('.gp-arena');
     var how = document.querySelector('details.panel.gp-how');
     if (game === 'vice-streets') {
@@ -129,7 +161,11 @@
     input.value = playerName();
     panel.querySelector('#lbSaveName').addEventListener('click', function () {
       input.value = setPlayerName(input.value);
+      var btn = panel.querySelector('#lbSaveName');
+      btn.textContent = 'Saved';
+      setTimeout(function () { btn.textContent = 'Save'; }, 1400);
     });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); panel.querySelector('#lbSaveName').click(); } });
   }
   function renderTop() {
     if (!game) return;
@@ -137,12 +173,14 @@
     if (!listEl) return;
     top(game, 10).then(function (d) {
       if (!d || !d.leaderboard || !d.leaderboard.length) {
-        listEl.innerHTML = '<li>No scores yet — be the first!</li>';
+        listEl.innerHTML = '<li class="lb-empty">No scores yet. Finish an endless run to take the first spot.</li>';
         return;
       }
+      var me = playerName();
       listEl.innerHTML = d.leaderboard.map(function (r) {
-        var name = String(r.player_name).replace(/[<>&"]/g, '');
-        return '<li>' + name + ' — <strong>' + r.score + '</strong></li>';
+        var name = String(r.player_name).replace(/[<>&"']/g, '');
+        var you = me !== 'Player' && name === me ? ' class="is-you"' : '';
+        return '<li' + you + '><span>' + name + (you ? ' (you)' : '') + '</span><strong>' + Math.floor(Number(r.score) || 0) + '</strong></li>';
       }).join('');
     });
   }

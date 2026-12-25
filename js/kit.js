@@ -323,10 +323,79 @@
       paintHud();
       show(ov.start, false); show(ov.over, false); show(ov.pause, false);
       state = 'play';
+      /* games that move on their own (gliders, skiers) can wait for the
+         player's first touch, so a new player is never lost before acting */
+      g.begun = !cfg.waitForInput;
       last = performance.now();
       audio();
       TA.sfx('select');
       try { stage.focus({ preventScroll: true }); } catch (e) {}
+      bringIntoView();
+      coach();
+      if (!g.begun) readyPrompt();
+    }
+    var promptEl = null;
+    function readyPrompt() {
+      try {
+        if (promptEl) promptEl.remove();
+        var isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        promptEl = document.createElement('div');
+        promptEl.className = 'ta-ready';
+        promptEl.setAttribute('role', 'status');
+        promptEl.textContent = cfg.waitText || (isTouch ? 'Touch the game to begin' : 'Click or press Space to begin');
+        stage.appendChild(promptEl);
+      } catch (e) {}
+    }
+    function begin() {
+      if (g.begun) return;
+      g.begun = true;
+      last = performance.now();
+      if (promptEl) { promptEl.remove(); promptEl = null; }
+    }
+
+    /* Player-first helpers.
+       bringIntoView: on a phone the page header can push the canvas half off
+       screen, so the first seconds of a run happen where the player can't see.
+       coach: for a player's first three runs of a game, keep the one-line
+       controls hint on top of the game for a few seconds, so nobody has to
+       remember the start card while the action begins. */
+    function bringIntoView() {
+      try {
+        if (document.fullscreenElement || stage.classList.contains('is-pseudo-fs')) return;
+        var r = stage.getBoundingClientRect(), vh = window.innerHeight || 0;
+        if (!vh || (r.top >= 0 && r.bottom <= vh)) return;
+        var reduce = document.documentElement.classList.contains('reduce-motion');
+        var y = (window.pageYOffset || 0) + r.top - Math.max(8, (vh - r.height) / 2);
+        if (r.height > vh) y = (window.pageYOffset || 0) + r.top - 8;
+        window.scrollTo({ top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth' });
+      } catch (e) {}
+    }
+    var coachEl = null, coachTimer = 0;
+    function coach() {
+      try {
+        if (coachEl) { coachEl.remove(); coachEl = null; }
+        clearTimeout(coachTimer);
+        if (num('tinyarcade_plays_' + slug) > 3) return;
+        var src = ov.start && ov.start.querySelector('.keys-hint');
+        var txt = cfg.coach || (src && src.textContent.trim());
+        if (!txt) return;
+        var isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        /* show only the line for this device when the hint lists several */
+        var parts = txt.split(/\.\s+(?=(?:Phone|Touch|Mouse|Keys|Keyboard|Desktop|PC)\b)/).map(function (x) { return /\.$/.test(x) ? x : x + '.'; });
+        if (parts.length > 1) {
+          var want = isTouch ? /phone|touch/i : /mouse|keys|keyboard|desktop|pc/i;
+          var any = /phone|touch|mouse|keys|keyboard|desktop|pc/i;
+          var pick = parts.filter(function (x) { var label = x.split(':')[0]; return x.indexOf(':') < 0 || !any.test(label) || want.test(label); });
+          if (pick.length) txt = pick.join(' ');
+        }
+        coachEl = document.createElement('div');
+        coachEl.className = 'ta-coach';
+        coachEl.setAttribute('role', 'status');
+        coachEl.textContent = txt;
+        stage.appendChild(coachEl);
+        var el = coachEl;
+        coachTimer = setTimeout(function () { el.classList.add('is-out'); setTimeout(function () { el.remove(); if (coachEl === el) coachEl = null; }, 600); }, 5200);
+      } catch (e) {}
     }
 
     function pause() {
@@ -348,13 +417,20 @@
       opts = opts || {};
       state = 'over';
       trackTime(slug, runTime); runTime = 0;
+      var prevBest = g.best;
       var isBest = g.score > g.best && g.score > 0;
       if (isBest) { g.best = g.score; TA.store.set(bestKey(), g.best); }
       paintHud();
       if (els.finalScore) els.finalScore.textContent = g.score;
       if (els.finalBest) els.finalBest.textContent = g.best;
       if (els.overTitle) els.overTitle.textContent = isBest ? 'New best!' : (opts.title || 'Game Over');
-      if (els.overMsg) els.overMsg.textContent = opts.message || '';
+      var msg = opts.message || '';
+      /* say how close the run was: the "one more try" moment */
+      if (!opts.message && g.score > 0 && !isBest && g.best > 0) {
+        var gap = g.best - g.score;
+        msg = gap <= Math.max(1, g.best * 0.15) ? 'So close: ' + gap + ' short of your best.' : 'Your best is ' + g.best + '. Go again?';
+      } else if (isBest && prevBest > 0) msg = msg || 'Beat your old best by ' + (g.score - prevBest) + '.';
+      if (els.overMsg) els.overMsg.textContent = msg;
       if (els.overStats) {
         els.overStats.innerHTML = '';
         (opts.stats || []).forEach(function (s) {
@@ -365,6 +441,9 @@
         });
       }
       TA.sfx(isBest ? 'win' : 'lose');
+      if (coachEl) { coachEl.remove(); coachEl = null; }
+      if (promptEl) { promptEl.remove(); promptEl = null; }
+      try { window.dispatchEvent(new CustomEvent('ta:gameover', { detail: { slug: slug, score: g.score, mode: mode, isBest: isBest, card: ov.over } })); } catch (e) {}
       setTimeout(function () {
         show(ov.over, true);
         /* presentation only: count-up + "new best" glow on the card (game pages) */
@@ -393,7 +472,9 @@
       raf = requestAnimationFrame(frame);
       var dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
-      if (state === 'play') {
+      if (state === 'play' && !g.begun) {
+        fx.update(dt);
+      } else if (state === 'play') {
         runTime += dt;
         if (fx.stop > 0) { fx.stop -= dt; }
         else {
@@ -416,6 +497,7 @@
       g.ptr.x = p.x; g.ptr.y = p.y; g.ptr.down = true; g.ptr.id = e.pointerId;
       g.ptr.sx = p.x; g.ptr.sy = p.y; g.ptr.st = performance.now(); g.ptr.type = e.pointerType;
       try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
+      if (state === 'play' && !g.begun) begin();
       if (state === 'play' && cfg.down) cfg.down(g, p, e);
       e.preventDefault();
     });
@@ -450,6 +532,7 @@
         if (state === 'ready' || !ov.over.classList.contains('hidden')) { start(); e.preventDefault(); }
         return;
       }
+      if (state === 'play' && !g.begun && GAME_KEYS.test(k)) begin();
       if (state === 'play') {
         if (GAME_KEYS.test(k) && !(e.target && e.target.tagName === 'BUTTON' && (k === 'Space' || k === 'Enter'))) e.preventDefault();
         if (!g.keys[k] && cfg.key) cfg.key(g, k, e);

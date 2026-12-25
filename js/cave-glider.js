@@ -952,7 +952,7 @@
     };
   }
   TA.run({
-    slug: 'cave-glider', width: W, height: H, maxScale: 1.25,
+    slug: 'cave-glider', width: W, height: H, maxScale: 1.25, waitForInput: true,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'A new cave every flight. It narrows and speeds up the deeper you go.' },
       { id: 'daily', label: "Today's run", hint: 'The same cave for everyone today. Your best for today is kept.' }

@@ -74,6 +74,8 @@
       for (var b = 0; b < 2 + Math.floor(n / 5); b++) q.push({ type: 'drifter', at: 1.6 + b * 0.5 });
     } else {
       var count = 4 + Math.floor(n * 1.7);
+      /* a newcomer's first wave is a short lesson: three slow drifters to dash through */
+      if (n === 1 && g.mode !== 'daily' && TA.store.get('tinyarcade_plays_nova-rush', 0) <= 2) count = 3;
       var types = ['drifter'];
       if (n >= 2) types.push('charger');
       if (n >= 3) types.push('shooter');
