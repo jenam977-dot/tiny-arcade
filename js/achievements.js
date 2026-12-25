@@ -21,7 +21,7 @@
 
   /* All 75 games. kind: kit (js/kit.js), orig (the first four), extra (extra/app.js). */
   var GAMES = [
-    { group: 'New games', kind: 'kit', slug: 'vice-streets', title: 'Vice Streets' },
+    { group: 'New games', kind: 'kit', slug: 'vice-streets', title: 'Relight Bay' },
     { kind: 'kit', slug: 'nova-rush', title: 'Nova Rush' },
     { kind: 'kit', slug: 'cave-glider', title: 'Cave Glider' },
     { kind: 'kit', slug: 'beat-lanes', title: 'Beat Lanes' },

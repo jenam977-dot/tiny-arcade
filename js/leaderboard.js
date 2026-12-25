@@ -110,27 +110,6 @@
     });
   });
 
-  /* Vice Streets has no submit hook: watch its game-over overlay. */
-  if (game === 'vice-streets') {
-    var overlay = document.getElementById('overlay');
-    var lastSubmitted = '';
-    if (overlay && typeof MutationObserver !== 'undefined') {
-      new MutationObserver(function () {
-        var title = document.getElementById('overTitle');
-        var scoreEl = document.getElementById('score');
-        if (!title || !scoreEl) return;
-        var t = title.textContent || '';
-        if (t !== 'WASTED' && t !== 'BUSTED') return;
-        var score = Math.floor(parseFloat(scoreEl.textContent) || 0);
-        var key = t + ':' + score;
-        if (score > 0 && key !== lastSubmitted) {
-          lastSubmitted = key;
-          submit('vice-streets', score).then(function () { renderTop(); });
-        }
-      }).observe(overlay, { attributes: true, childList: true, subtree: true, characterData: true });
-    }
-  }
-
   /* Top-10 panel */
   var panel = null, listEl = null;
   function buildPanel() {
@@ -147,9 +126,10 @@
     var arena = document.querySelector('.gp-arena');
     var how = document.querySelector('details.panel.gp-how');
     if (game === 'vice-streets') {
-      var ov = document.getElementById('overlay');
-      var btn = document.getElementById('overBtn');
-      if (ov && btn) { panel.style.maxHeight = '38vh'; panel.style.overflow = 'auto'; ov.insertBefore(panel, btn); }
+      /* Relight Bay plays full screen, so its board sits on the end-of-run card. */
+      var oc = document.getElementById('overCard');
+      var btns = document.getElementById('overBtns');
+      if (oc && btns) { panel.style.maxHeight = '34vh'; panel.style.overflow = 'auto'; panel.style.display = 'none'; panel.style.textAlign = 'left'; oc.insertBefore(panel, btns); }
       else return;
     } else if (arena && arena.parentNode) {
       arena.parentNode.insertBefore(panel, how || arena.nextSibling);
