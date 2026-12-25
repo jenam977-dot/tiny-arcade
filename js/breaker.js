@@ -473,6 +473,22 @@
   }
 
   /* ---------- run flow ---------- */
+  /* On a phone, and on a short laptop screen, the page header pushes the board
+     down so the paddle, the snake or the falling fruit start below the screen.
+     Scroll the game into view when a run starts, as the game kit does. */
+  function bringIntoView() {
+    try {
+      var st = document.getElementById('stage');
+      if (!st || document.fullscreenElement || st.classList.contains('is-pseudo-fs')) return;
+      var r = st.getBoundingClientRect(), vh = window.innerHeight || 0;
+      if (!vh || (r.top >= 0 && r.bottom <= vh)) return;
+      var reduce = document.documentElement.classList.contains('reduce-motion');
+      var y = (window.pageYOffset || 0) + r.top - Math.max(8, (vh - r.height) / 2);
+      if (r.height > vh) y = (window.pageYOffset || 0) + r.top - 8;
+      window.scrollTo({ top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth' });
+    } catch (e) {}
+  }
+
   function start() {
     S = freshState();
     S.state = 'play';
@@ -486,6 +502,7 @@
     sfx('select');
     last = performance.now();
     paintHud();
+    bringIntoView();
   }
   function nextWall() {
     S.wall++;
