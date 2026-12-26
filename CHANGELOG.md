@@ -18,10 +18,15 @@ change merged to `main` and went live at https://arcade.manasonroads.cv/.
 - Maintainer documentation: rewritten README (live link, features,
   contribution and maintenance notes), this changelog, CONTRIBUTING,
   SECURITY and issue/pull-request templates.
-- Root `wrangler.toml` added, mirroring `backend/worker/wrangler.toml`, so
-  Cloudflare Workers Builds preview deploys (which run from the repo root)
-  find the `tiny-arcade-api` Worker and its D1 binding. PR previews for
-  #9–#13 failed without it; the live site was unaffected.
+- MIT license and README badges added (PR #16).
+- Root `wrangler.toml` added, mirroring `backend/worker/wrangler.toml`, for
+  Cloudflare Workers Builds preview deploys, which run from the repo root.
+  This did not fix previews: the Workers Builds check still failed on
+  PR #15 and #16. Root cause found 2026-12-26: the dashboard preview
+  command was `npx wrangler versions upload`; corrected to
+  `npx wrangler preview` (root directory `backend/worker`).
+  This PR verifies the preview build; tracked in issue #17. The live
+  site was unaffected throughout.
 
 ## 2026-12-25
 

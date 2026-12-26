@@ -4,7 +4,7 @@
 
 **Play now: https://arcade.manasonroads.cv/**
 
-Free mini games that run entirely in the browser — **95 original games**,
+Free mini games that run entirely in the browser — **105 original games**,
 no install, no account needed to play. Plain HTML + CSS + JavaScript for the
 site, with a small Cloudflare Worker + D1 backend for leaderboards and saves.
 
@@ -12,7 +12,7 @@ site, with a small Cloudflare Worker + D1 backend for leaderboards and saves.
 
 ## Highlights
 
-- **95 games** across arcade, puzzle, rhythm, word, driving and strategy —
+- **105 games** across arcade, puzzle, rhythm, word, driving and strategy —
   from Snake, Brick Breaker, Fruit Slice and Memory Match to originals like
   Relight Bay (storm-night driving), Span Craft (bridge building),
   Sigil Climb (card-duel climb) and Bento Belt (sushi belt).
@@ -30,11 +30,11 @@ site, with a small Cloudflare Worker + D1 backend for leaderboards and saves.
 | Path | What it is |
 |---|---|
 | `index.html` | Home page: game grid, search, filters |
-| `games/` | One page per game (85 pages) |
+| `games/` | One page per game (95 pages) |
 | `js/` | Game logic and shared arcade behaviour |
 | `extra/` | "More Games" single-page app (10 games) |
 | `backend/worker/` | Leaderboard/save API (Cloudflare Worker + D1) |
-| `wrangler.toml` | Root Worker config so preview builds run from repo root |
+| `wrangler.toml` | Root Worker config mirroring `backend/worker/` (preview issue: #17) |
 | `tools/` | Page/share-image/check scripts used by the maintainer |
 | `about.html`, `privacy.html`, `terms.html`, `contact.html` | Site pages |
 
@@ -54,7 +54,7 @@ Tiny Arcade is actively maintained by its primary maintainer,
 [@jenam977-dot](https://github.com/jenam977-dot): new game sets, fixes and
 site improvements land through pull requests, and releases are recorded in
 [CHANGELOG.md](CHANGELOG.md). Recent work includes two 10-game sets
-(75 → 85 → 95 games) and the Relight Bay rework in December 2026.
+(75 → 85 → 95 → 105 games) and the Relight Bay rework in December 2026.
 
 - Report a bug or suggest a game: open an issue (templates provided).
 - Security reports: see [SECURITY.md](SECURITY.md).
@@ -76,9 +76,12 @@ site improvements land through pull requests, and releases are recorded in
 
 GitHub Pages from `main` (root folder) with custom domain
 `arcade.manasonroads.cv` (`CNAME` file). The leaderboard Worker deploys from
-`backend/worker/`; the root `wrangler.toml` mirrors that config so
-Cloudflare Workers Builds previews, which run from the repo root, find the
-same Worker and D1 binding — keep the two files in sync.
+`backend/worker/`; the root `wrangler.toml` mirrors that config for
+Cloudflare Workers Builds previews, which run from the repo root — keep the
+two files in sync. Note: previews still fail even with the root config
+(PR #15 and #16, 26 Dec 2026); the Cloudflare dashboard root directory /
+preview deploy command still needs checking. Tracked in issue #17. The live
+site and `/api/health` are unaffected.
 
 ## License
 
