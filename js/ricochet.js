@@ -1166,6 +1166,7 @@
 
   TA.run({
     slug: 'ricochet', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.14,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'New puzzles forever. They get trickier every level.' },
       { id: 'daily', label: "Today's run", hint: 'The same levels for everyone today. Your best for today is kept.' }

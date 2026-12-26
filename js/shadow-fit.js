@@ -889,6 +889,7 @@
   };
   TA.run({
     slug: 'shadow-fit', width: W, height: H, maxScale: 1.25,
+    coachIn: 'pill',
     waitForInput: true,
     coach: 'Swipe or tap the arrows to turn the shape. Tap CAST when its shadow fits the outline.',
     modes: [

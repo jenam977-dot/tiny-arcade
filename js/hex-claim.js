@@ -617,6 +617,7 @@
 
   TA.run({
     slug: 'hex-claim', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.13,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'New boards every run. Each win brings a bigger board and a smarter rival.' },
       { id: 'daily', label: "Today's run", hint: 'Same boards for everyone today. Your best for today is kept.' }

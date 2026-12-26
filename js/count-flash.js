@@ -747,6 +747,7 @@
 
   TA.run({
     slug: 'count-flash', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.13,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Flashes get shorter and scenes busier. Three misses ends the run.' },
       { id: 'daily', label: "Today's run", hint: 'The same 20 questions for everyone today. Misses only cost your streak.' }

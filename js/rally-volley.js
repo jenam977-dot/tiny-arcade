@@ -811,6 +811,7 @@
 
   TA.run({
     slug: 'rally-volley', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.11,
     modes: [
       { id: 'endless', label: 'Endless ladder', hint: 'Beat each opponent to 7 points to face a tougher one. One lost match ends the run.' },
       { id: 'daily', label: "Today's run", hint: 'The same five opponents for everyone today. Beat all five to be champion.' }

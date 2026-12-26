@@ -662,7 +662,8 @@
     if (ph === 'clear') hint = S.clearInfo && S.clearInfo.under ? 'Under par on moves and time!' : 'Untangled! Next web coming up.';
     else if (ph === 'timeup' || (ph === 'done' && !solved)) hint = 'The clock ran out.';
     else if (ph === 'play' && S.cross > 0 && S.cross <= 2 && S.level > 1) hint = S.cross === 1 ? 'One crossing left!' : 'Two crossings left.';
-    TA.text(ctx, hint, W / 2, 622, 12.5, ph === 'timeup' ? '#ff9ccc' : ph === 'clear' ? COL.green : COL.ink, 'center', '700');
+    /* the kit's coach tip sits on this line on a first run and says the same */
+    if (!(g.coachUp && hint === S.hint)) TA.text(ctx, hint, W / 2, 622, 12.5, ph === 'timeup' ? '#ff9ccc' : ph === 'clear' ? COL.green : COL.ink, 'center', '700');
 
     // banner
     if (S.bannerT > 0 && g.state() === 'play' && (ph === 'intro' || ph === 'play')) {
@@ -685,6 +686,7 @@
 
   TA.run({
     slug: 'line-loose', width: W, height: H, maxScale: 1.25,
+    coachAt: 'bottom',
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Webs grow from 5 to 30 dots. Each level adds time to the clock; fast clears bank it.' },
       { id: 'daily', label: "Today's run", hint: 'The same 5 webs for everyone today, against a total par time.' }

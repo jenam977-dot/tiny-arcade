@@ -701,6 +701,7 @@
   }
   TA.run({
     slug: 'core-guard', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.11,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Waves get faster and denser forever. The core takes 3 hits.' },
       { id: 'daily', label: "Today's run", hint: 'The same waves for everyone today. Your best for today is kept.' }

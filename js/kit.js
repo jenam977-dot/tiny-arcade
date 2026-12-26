@@ -343,7 +343,50 @@
         promptEl.className = 'ta-ready';
         promptEl.setAttribute('role', 'status');
         promptEl.textContent = cfg.waitText || (isTouch ? 'Touch the game to begin' : 'Click or press Space to begin');
+        if (coachInPill) {
+          var sub = document.createElement('span');
+          sub.className = 'ta-ready-sub'; sub.textContent = coachInPill;
+          promptEl.appendChild(sub); promptEl.classList.add('has-sub');
+        }
+        place(promptEl, cfg.waitAt, 'bottom');
         stage.appendChild(promptEl);
+        apart();
+      } catch (e) {}
+    }
+    /* waitAt / coachAt: where the kit's pill and tip sit, so they never cover
+       a game's own hint or HUD. 'top', 'middle', 'bottom', or a number 0..1
+       (the box's centre as a share of the game's height), or a function of
+       (g, isTouch) that returns one of those. Left out: today's place
+       (pill near the bottom, tip at the top). */
+    function place(el, at, dflt) {
+      /* keep the box over the game itself when the canvas is narrower than the stage */
+      /* coachWidth: a share of the game's width (0..1) the tip may use, so a
+         short top tip can sit between a game's corner HUD */
+      try {
+        var cw = parseFloat(canvas.style.width) || 0, sw = stage.clientWidth || 0;
+        var share = (el === coachEl || (el === promptEl && coachInPill)) && cfg.coachWidth > 0 && cfg.coachWidth < 0.92 ? cfg.coachWidth : 0.92;
+        if (cw && sw && (cw < sw - 1 || share < 0.92)) el.style.maxWidth = 'min(' + Math.round(Math.min(cw, sw) * share) + 'px, ' + (el === coachEl ? 520 : Math.round(sw * 0.92)) + 'px)';
+      } catch (e) {}
+      if (typeof at === 'function') { try { at = at(g, !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)); } catch (e) { at = null; } }
+      if (at == null || at === dflt) return;
+      var s = el.style;
+      if (at === 'top') { s.top = '14px'; s.bottom = 'auto'; }
+      else if (at === 'bottom') { s.top = 'auto'; s.bottom = '14px'; }
+      else {
+        var f = at === 'middle' ? 0.5 : +at;
+        if (!(f >= 0 && f <= 1)) return;
+        s.top = (f * 100).toFixed(2) + '%'; s.bottom = 'auto'; el.classList.add('ta-at-mid');
+      }
+    }
+    /* the pill and the tip must never cover each other */
+    function apart() {
+      try {
+        if (!promptEl || !coachEl || !promptEl.parentNode || !coachEl.parentNode) return;
+        var a = coachEl.getBoundingClientRect(), b = promptEl.getBoundingClientRect(), r = stage.getBoundingClientRect();
+        if (!a.height || !b.height || a.bottom + 6 <= b.top || b.bottom + 6 <= a.top) return;
+        var up = b.top - r.top - 8 - a.height, down = b.bottom - r.top + 8;
+        var s = coachEl.style; coachEl.classList.remove('ta-at-mid'); s.bottom = 'auto';
+        s.top = Math.round(up >= 4 ? up : Math.min(down, r.height - a.height - 4)) + 'px';
       } catch (e) {}
     }
     function begin() {
@@ -351,6 +394,7 @@
       g.begun = true;
       last = performance.now();
       if (promptEl) { promptEl.remove(); promptEl = null; }
+      if (coachPending) { var f = coachPending; coachPending = null; f(); }
     }
 
     /* Player-first helpers.
@@ -370,12 +414,23 @@
         window.scrollTo({ top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth' });
       } catch (e) {}
     }
-    var coachEl = null, coachTimer = 0;
+    var coachEl = null, coachTimer = 0, coachPending = null, coachInPill = '';
+    /* a game may let the tip go early, e.g. once the player has acted and
+       the game wants that spot for its own feedback */
+    g.endCoach = function () {
+      coachPending = null; clearTimeout(coachTimer);
+      if (!coachEl || coachEl.classList.contains('is-out')) return;
+      var el = coachEl; el.classList.add('is-out'); g.coachUp = false;
+      setTimeout(function () { el.remove(); if (coachEl === el) coachEl = null; }, 600);
+    };
     function coach() {
       try {
         if (coachEl) { coachEl.remove(); coachEl = null; }
-        clearTimeout(coachTimer);
-        if (num('tinyarcade_plays_' + slug) > 3) return;
+        clearTimeout(coachTimer); coachPending = null; coachInPill = '';
+        g.coachUp = false;
+        /* coach: false leaves the tip out, for a game that teaches its own
+           controls on screen and has no free spot for it */
+        if (cfg.coach === false || num('tinyarcade_plays_' + slug) > 3) return;
         var src = ov.start && ov.start.querySelector('.keys-hint');
         var txt = cfg.coach || (src && src.textContent.trim());
         if (!txt) return;
@@ -388,13 +443,31 @@
           var pick = parts.filter(function (x) { var label = x.split(':')[0]; return x.indexOf(':') < 0 || !any.test(label) || want.test(label); });
           if (pick.length) txt = pick.join(' ');
         }
-        coachEl = document.createElement('div');
-        coachEl.className = 'ta-coach';
-        coachEl.setAttribute('role', 'status');
-        coachEl.textContent = txt;
-        stage.appendChild(coachEl);
-        var el = coachEl;
-        coachTimer = setTimeout(function () { el.classList.add('is-out'); setTimeout(function () { el.remove(); if (coachEl === el) coachEl = null; }, 600); }, 5200);
+        /* coachIn: 'pill' puts the tip inside the ready pill of a waitForInput
+           game instead (one box, read while the game waits, gone at the
+           first touch), for games whose screen has no free band */
+        if (cfg.coachIn === 'pill' && cfg.waitForInput && !g.begun) { coachInPill = txt; return; }
+        var show = function () {
+          try {
+            coachEl = document.createElement('div');
+            coachEl.className = 'ta-coach';
+            coachEl.setAttribute('role', 'status');
+            coachEl.textContent = txt;
+            place(coachEl, cfg.coachAt, 'top');
+            stage.appendChild(coachEl);
+            apart();
+            g.coachUp = true;
+            var el = coachEl;
+            coachTimer = setTimeout(function () { el.classList.add('is-out'); if (coachEl === el) g.coachUp = false; setTimeout(function () { el.remove(); if (coachEl === el) coachEl = null; }, 600); }, 5200);
+          } catch (e) {}
+        };
+        /* coachDelay: seconds to wait first, so a game's own opening card can
+           finish before the tip takes its place; 'begin' waits for the
+           player's first touch in a waitForInput game (its card and the
+           ready pill come first, then the tip as the action starts) */
+        if (cfg.coachDelay === 'begin' && !g.begun) coachPending = show;
+        else if (cfg.coachDelay > 0) coachTimer = setTimeout(function () { if (state === 'play' || state === 'paused') show(); }, cfg.coachDelay * 1000);
+        else show();
       } catch (e) {}
     }
 
@@ -442,6 +515,8 @@
       }
       TA.sfx(isBest ? 'win' : 'lose');
       if (coachEl) { coachEl.remove(); coachEl = null; }
+      clearTimeout(coachTimer); coachPending = null;
+      g.coachUp = false;
       if (promptEl) { promptEl.remove(); promptEl = null; }
       try { window.dispatchEvent(new CustomEvent('ta:gameover', { detail: { slug: slug, score: g.score, mode: mode, isBest: isBest, card: ov.over } })); } catch (e) {}
       setTimeout(function () {

@@ -873,6 +873,8 @@
   /* ---------- go ---------- */
   TA.run({
     slug: 'ice-slide', width: W, height: H, maxScale: 1.25, seedSalt: 23,
+    coachDelay: 2.7,
+    coachAt: 0.24,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Levels keep coming. Each one adds par plus a few moves to your bank; run dry and the run ends.' },
       { id: 'daily', label: "Today's run", hint: 'The same five levels for everyone today. Fewest moves wins.' }

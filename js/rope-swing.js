@@ -750,6 +750,7 @@
   };
   TA.run({
     slug: 'rope-swing', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.13,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'A new canyon every run. It gets wider, wilder and faster the further you swing.' },
       { id: 'daily', label: "Today's run", hint: 'One fixed canyon for everyone today. Your best for today is kept.' }

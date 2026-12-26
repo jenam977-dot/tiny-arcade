@@ -853,6 +853,7 @@
   }
   TA.run({
     slug: 'grid-dodge', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.17,
     /* beams wait for the player's first touch, click or key */
     waitForInput: true,
     modes: [

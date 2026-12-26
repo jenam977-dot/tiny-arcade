@@ -1367,6 +1367,7 @@
   }
   TA.run({
     slug: 'chain-pop', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.27,
     modes: [
       { id: 'endless', label: 'Endless', hint: '15 levels across three skies, then Encore levels that keep getting harder. Three lives.' },
       { id: 'daily', label: "Today's run", hint: 'Same levels for everyone today. Your best for today is kept.' }

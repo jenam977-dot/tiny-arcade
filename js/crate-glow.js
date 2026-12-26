@@ -1008,6 +1008,7 @@
 
   TA.run({
     slug: 'crate-glow', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.17,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Levels keep coming and grow harder. Clear them before the power runs out.' },
       { id: 'daily', label: "Today's run", hint: 'The same 5 levels for everyone today, with no clock. Use as few moves as you can.' }

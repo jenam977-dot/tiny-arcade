@@ -1148,6 +1148,8 @@
   }, { passive: false });
   TA.run({
     slug: 'clue-sweep', width: W, height: H, maxScale: 1.25,
+    waitAt: 0.84,
+    coachAt: 0.17,
     waitForInput: true, waitText: 'Tap the fog to begin',
     coach: 'Tap to chart a tile. Hold a tile (or use Mark) to drop a buoy on a rock. Keys: arrows move, Space opens, F marks, E flare.',
     modes: [

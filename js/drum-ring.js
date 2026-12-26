@@ -875,6 +875,7 @@
 
   TA.run({
     slug: 'drum-ring', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.14,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'A new song every run. Faster every section until five misses in a row.' },
       { id: 'daily', label: "Today's run", hint: 'One five-part song, the same for everyone today. Play it through and chase the top rank.' }

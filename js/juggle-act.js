@@ -961,6 +961,8 @@
   }
   TA.run({
     slug: 'juggle-act', width: W, height: H, maxScale: 1.25,
+    waitAt: 0.92,
+    coachAt: 0.15,
     waitForInput: true,
     coach: 'Tap the left or right side as a ball reaches that hand. Later tap = higher toss.',
     modes: [

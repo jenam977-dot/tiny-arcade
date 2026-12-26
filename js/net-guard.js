@@ -803,6 +803,7 @@
   }
   TA.run({
     slug: 'net-guard', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.23,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Shots get faster and trickier the longer you last. Three goals and you are out.' },
       { id: 'daily', label: "Today's run", hint: 'Everyone faces the same shot list today. Your best for today is kept.' }

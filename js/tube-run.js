@@ -705,6 +705,7 @@
 
   TA.run({
     slug: 'tube-run', width: W, height: H, maxScale: 1.25, waitForInput: true,
+    coachAt: 0.14,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'A new tunnel every run. It gets faster forever.' },
       { id: 'daily', label: "Today's run", hint: 'The same tunnel for everyone today. Your best for today is kept.' }

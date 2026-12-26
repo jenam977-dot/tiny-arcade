@@ -1,6 +1,6 @@
 /* Tiny Arcade — shared parts of every game page (no dependencies).
    Used by tools/build-pages.js (games/*.html) and tools/build-extra-pages.js
-   (extra/*.html) so all 105 game pages share one layout:
+   (extra/*.html) so all 115 game pages share one layout:
      - breadcrumb (Home › Explore games › <game>) + BreadcrumbList JSON-LD
      - VideoGame JSON-LD
      - game header: h1, category tags, short description, your best, favourite
@@ -28,7 +28,7 @@ function catalog() {
   const sandbox = { window: {} };
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js', 'games-data.js'), 'utf8'), sandbox);
   const games = sandbox.window.TA_GAMES, cats = sandbox.window.TA_CATEGORIES;
-  if (!Array.isArray(games) || games.length !== 105) throw new Error('js/games-data.js: expected 105 games');
+  if (!Array.isArray(games) || games.length !== 115) throw new Error('js/games-data.js: expected 115 games');
   const label = {};
   cats.forEach(c => { label[c.id] = c.label; });
   return { games, label };
@@ -55,6 +55,7 @@ const ACCENT = {
   'star-pinball': ['#8b5cf6', '#35d9f2'], 'wave-ride': ['#35d9f2', '#ffd166'], 'parry-blade': ['#f472b6', '#ffd166'], 'skip-rope': ['#35d9f2', '#ffd166'], 'flip-cakes': ['#ffd166', '#f472b6'], 'shadow-fit': ['#8b5cf6', '#35d9f2'], 'code-crack': ['#ffd166', '#35d9f2'], 'isle-tiles': ['#a3e635', '#35d9f2'], 'wisp-herd': ['#35d9f2', '#ffd166'], 'spark-show': ['#f472b6', '#ffd166'],
   'span-craft': ['#ffd166', '#f472b6'], 'topple-path': ['#ffd166', '#35d9f2'], 'rune-deck': ['#8b5cf6', '#ffd166'], 'lander-hop': ['#8b5cf6', '#a3e635'], 'wall-climb': ['#a3e635', '#35d9f2'], 'puck-duel': ['#35d9f2', '#ffd166'], 'word-ladder': ['#8b5cf6', '#ffd166'], 'hive-run': ['#ffd166', '#f472b6'], 'baton-beat': ['#8b5cf6', '#35d9f2'], 'belt-bento': ['#f472b6', '#35d9f2'],
   'clue-sweep': ['#35d9f2', '#ffd166'], 'pixel-logic': ['#ffd166', '#8b5cf6'], 'juggle-act': ['#ffd166', '#8b5cf6'], 'orb-shot': ['#35d9f2', '#8b5cf6'], 'cue-break': ['#35d9f2', '#f472b6'], 'sneak-steps': ['#ffd166', '#35d9f2'], 'lane-siege': ['#35d9f2', '#f472b6'], 'scoop-stack': ['#f472b6', '#ffd166'], 'boomerang-arc': ['#35d9f2', '#f472b6'], 'tilt-maze': ['#35d9f2', '#8b5cf6'],
+  'mortar-lob': ['#ffd166', '#a3e635'], 'peak-cards': ['#35d9f2', '#8b5cf6'], 'word-wheel': ['#f472b6', '#35d9f2'], 'pair-pile': ['#ffd166', '#8b5cf6'], 'drop-four': ['#35d9f2', '#f472b6'], 'snow-roll': ['#35d9f2', '#a3e635'], 'tangram-fit': ['#35d9f2', '#ffd166'], 'junction-lights': ['#35d9f2', '#a3e635'], 'trick-bike': ['#ffd166', '#35d9f2'], 'twin-scenes': ['#35d9f2', '#f472b6'],
   'extra-stack': ['#ffd36d', '#7c5cff'], 'extra-orbit': ['#68e0df', '#ff777e'], 'extra-gravity': ['#ff777e', '#68e0df'], 'extra-memory': ['#2f7bff', '#ffb347'],
   'extra-pour': ['#22d3ee', '#38d996'], 'extra-gate': ['#88e8ab', '#ffd36d'], 'extra-maze': ['#68e0df', '#ffb347'], 'extra-echo': ['#7c5cff', '#ffd36d'],
   'extra-color': ['#f26778', '#5a9cf0'], 'extra-second': ['#ffd36d', '#7c5cff']

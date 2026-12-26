@@ -903,7 +903,7 @@
     if (!S || !S.lad) return;
     drawBand(g, ctx);
     drawBanner(ctx);
-    drawTip(ctx);
+    if (!g.coachUp) drawTip(ctx); /* the kit's coach tip takes this spot for its first seconds */
     drawMsg(ctx);
     drawGuide(g, ctx);
     if (S.phase === 'solved') drawSolved(g, ctx);
@@ -974,6 +974,9 @@
 
   TA.run({
     slug: 'word-ladder', width: W, height: H, maxScale: 1.25,
+    coachDelay: 'begin',
+    waitAt: 0.24,
+    coachAt: 0.523,
     waitForInput: true,
     coach: 'Tap a letter in the word, then a new letter. Every rung must be a real word.',
     modes: [

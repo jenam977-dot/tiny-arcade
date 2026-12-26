@@ -1136,6 +1136,7 @@
 
   TA.run({
     slug: 'sky-hopper', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.1,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Climb forever. The sky changes every 1000.' },
       { id: 'daily', label: "Today's climb", hint: 'The same sky for everyone today. Your best for today is kept.' }

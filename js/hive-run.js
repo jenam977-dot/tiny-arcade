@@ -1170,6 +1170,7 @@
 
   TA.run({
     slug: 'hive-run', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.21,
     waitForInput: true,
     coach: 'Touch where the bee should fly. Hover on flowers, then bring the pollen home.',
     modes: [

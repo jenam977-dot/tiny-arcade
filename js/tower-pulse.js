@@ -1102,6 +1102,7 @@
   }
   TA.run({
     slug: 'tower-pulse', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.14,
     modes: MODES, seedSalt: 47,
     setup: function (g) {
       if (g.state() === 'ready' && !S) { previewFor(g, g.mode); return; }

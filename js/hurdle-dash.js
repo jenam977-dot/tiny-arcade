@@ -932,6 +932,8 @@
   };
   TA.run({
     slug: 'hurdle-dash', width: W, height: H, maxScale: 1.25,
+    waitAt: 0.66,
+    coachAt: 0.14,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Win a medal to reach the next race. Races get longer and the hurdles get tighter.' },
       { id: 'daily', label: "Today's run", hint: 'One 200 m track, the same for everyone today. Your best for today is kept.' }

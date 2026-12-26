@@ -1346,6 +1346,7 @@
 
   TA.run({
     slug: 'putt-planet', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.9,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'A fresh random 9 hole course every round.' },
       { id: 'daily', label: "Today's course", hint: 'The same 9 holes for everyone today. Your best for today is kept.' }

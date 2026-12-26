@@ -1150,6 +1150,8 @@
 
   TA.run({
     slug: 'baton-beat', width: W, height: H, maxScale: 1.25,
+    coachIn: 'pill',
+    waitAt: 0.86,
     waitForInput: true,
     waitText: 'Touch the game to raise the baton',
     coach: 'Phone: swipe the way each arrow points as it reaches the ring. Keys: arrow keys or WASD, hold Space on hold notes.',

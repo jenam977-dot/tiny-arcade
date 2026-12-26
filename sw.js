@@ -7,7 +7,7 @@
  */
 'use strict';
 
-const VERSION = '20261226-1';
+const VERSION = '20261226-2';
 const SHELL = 'ta-shell-' + VERSION;
 const RUNTIME = 'ta-runtime-v1'; // pages/assets saved on visit; survives version bumps
 const KEEP = [SHELL, RUNTIME];

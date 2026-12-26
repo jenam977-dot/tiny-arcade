@@ -805,6 +805,7 @@
 
   TA.run({
     slug: 'dice-rows', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.15,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Score attack. Stones land faster as you level up.' },
       { id: 'daily', label: "Today's run", hint: 'Everyone gets the same dice, rerolls and stone numbers today. Your best for today is kept.' }

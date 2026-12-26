@@ -1041,6 +1041,7 @@
   if (DEBUG) window.__wisp = function () { return S; };
   TA.run({
     slug: 'wisp-herd', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.9,
     waitForInput: true, waitText: coarse ? 'Touch the meadow to begin' : 'Click or press Space to begin',
     coach: 'Phone: drag anywhere to move your light. Wisps run from it, so push them into the ring. Mouse: move to steer your light. Keys: arrows or WASD to steer.',
     modes: [

@@ -1233,6 +1233,7 @@
   /* ---------- kit hook-up ---------- */
   TA.run({
     slug: 'tilt-maze', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.2,
     modes: [
       { id: 'endless', label: 'Endless', hint: '7 stages of 5 mazes, then the Grand Maze, then Encore mazes. Three hearts.' },
       { id: 'daily', label: "Today's run", hint: 'The same 7 mazes and daily grand maze for everyone today.' }

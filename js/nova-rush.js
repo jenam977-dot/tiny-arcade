@@ -1414,6 +1414,7 @@
   if (/[?&]debug\b/.test(location.search)) window.__nova = function () { if (S) S.dashReach = dashDist(); return S; };
   TA.run({
     slug: 'nova-rush', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.11,
     waitForInput: true,
     modes: [
       { id: 'endless', label: 'Endless run', hint: 'Four stages, a boss at the end of each. Beat the Core, then keep going.' },

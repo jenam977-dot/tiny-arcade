@@ -653,7 +653,8 @@
     /* tip */
     var tip = S.hintT > 0 ? S.hint : S.tut ? 'Tap + to buy packs of 4. Set each price, then open the stall.' : (st.day === 7 ? 'Keep enough cash for the rent tonight.' : 'Leftovers keep one more day, then spoil.');
     ctx.save(); ctx.globalAlpha = S.hintT > 0 ? C(S.hintT / 0.3, 0, 1) : 0.85;
-    TA.text(ctx, tip, W / 2, 688, 12.5, S.hintT > 0 ? GOLD : DIM, 'center', '700');
+    /* on a first run the kit's coach tip sits on this line for a few seconds */
+    if (!g.coachUp) TA.text(ctx, tip, W / 2, 688, 12.5, S.hintT > 0 ? GOLD : DIM, 'center', '700');
     ctx.restore();
   }
   function drawRow(g, ctx, j, want, e) {
@@ -1010,6 +1011,8 @@
 
   TA.run({
     slug: 'market-stall', width: W, height: H, maxScale: 1.25,
+    coach: 'Phone: tap + and − to set prices and buy packs. Mouse: click + and − to set prices and buy packs.',
+    coachAt: 0.961,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Week after week. Rent doubles every Sunday, so save up and last as long as you can.' },
       { id: 'daily', label: "Today's run", hint: 'One seeded week: the same weather, events and market prices for everyone today.' }

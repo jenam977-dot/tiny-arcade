@@ -853,7 +853,8 @@
       if (S.pullHint > 0) S.pullHint -= 1 / 60;
       var hy = sy(HACK) - 62, k = (t * 0.8) % 1;
       ctx.save(); ctx.globalAlpha = 0.9;
-      TA.text(ctx, S.pullHint > 0 ? 'Pull down farther, then let go' : 'Drag down to set power, let go to throw', W / 2, Math.min(H - 70, hy), 13, '#ffffff', 'center', '800');
+      /* on a first run the kit's coach tip says the same for its first seconds */
+      if (S.pullHint > 0 || !g.coachUp) TA.text(ctx, S.pullHint > 0 ? 'Pull down farther, then let go' : 'Drag down to set power, let go to throw', W / 2, Math.min(H - 70, hy), 13, '#ffffff', 'center', '800');
       ctx.globalAlpha = 0.7 * (1 - k);
       ctx.fillStyle = COL.pink; ctx.beginPath(); ctx.arc(W / 2 + 70, Math.min(H - 70, hy) + 22 + k * 40, 7, 0, 6.2832); ctx.fill();
       ctx.restore();
@@ -941,6 +942,9 @@
 
   TA.run({
     slug: 'stone-slide', width: W, height: H, maxScale: 1.25,
+    coach: 'Phone or mouse: drag down to aim and set power, let go to throw; hold to sweep, swipe to curl. Keys: arrows aim, Space throws and sweeps, Left or Right curls.',
+    coachWidth: 0.62,
+    coachAt: 0.74,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Ends keep coming, with more blockers and smaller rings. The run ends when no stone counts.' },
       { id: 'daily', label: "Today's run", hint: 'Five ends on the same ice and blockers for everyone today. Every end is played.' }

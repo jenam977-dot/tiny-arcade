@@ -863,6 +863,8 @@
 
   TA.run({
     slug: 'ring-sort', width: W, height: H, maxScale: 1.25,
+    coach: 'Phone or mouse: tap a peg to lift, tap another to drop. Keys: number keys or arrows and Space, U undo.',
+    coachAt: 0.33,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Levels keep growing. Running out of moves costs a heart; a 3-star level gives one back.' },
       { id: 'daily', label: "Today's run", hint: 'The same 5 levels for everyone today. Your best for today is kept.' }

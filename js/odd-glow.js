@@ -383,7 +383,7 @@
       TA.text(ctx, S.hintNew ? 'NEW TWIST' : 'HINT', cx, y0 + 27, 11, S.hintNew ? GOLD : CYAN, 'center', '800');
       TA.text(ctx, rd.hint, cx, y0 + 47, 15, '#ffffff', 'center', '700');
       ctx.restore();
-    } else {
+    } else if (!g.coachUp) { /* on a first run the kit's coach tip sits here and says the same */
       TA.text(ctx, 'Tap the one that is different', cx, y0 + 37, 14, '#8a93b8', 'center', '700');
     }
     // the twists met so far, as small dots
@@ -419,6 +419,7 @@
 
   TA.run({
     slug: 'odd-glow', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.8,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Grids grow and the differences get subtler. How far can your eyes go?' },
       { id: 'daily', label: "Today's run", hint: 'The same rounds for everyone today. Your best for today is kept.' }

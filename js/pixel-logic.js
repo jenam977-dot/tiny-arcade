@@ -1248,6 +1248,8 @@
 
   TA.run({
     slug: 'pixel-logic', width: W, height: H, maxScale: 1.3,
+    waitAt: 0.765,
+    coachIn: 'pill',
     waitForInput: true,
     waitText: 'Tap the game to begin',
     coach: 'Tap or drag along a row to light cells. Switch to ✕ to mark dark cells.',

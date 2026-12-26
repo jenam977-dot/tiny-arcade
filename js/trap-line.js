@@ -794,6 +794,7 @@
 
   TA.run({
     slug: 'trap-line', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.14,
     /* hunters wait for the player's first touch, click or key */
     waitForInput: true,
     modes: [

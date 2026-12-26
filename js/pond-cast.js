@@ -1197,6 +1197,7 @@
 
   TA.run({
     slug: 'pond-cast', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.14,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Fish through the night. The fish fight harder every hour, and your line can snap three times.' },
       { id: 'daily', label: "Today's run", hint: 'One 90-second pond, the same fish for everyone today. A snapped line costs time, not the run.' }

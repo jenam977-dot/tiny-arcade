@@ -756,7 +756,9 @@
     }
     /* message line under the board */
     var by = S.oy + L.rows * S.ts + 24;
-    if (S.notes.length) {
+    if (g.coachUp) {
+      /* on a first run the kit's coach tip sits on this line for a few seconds */
+    } else if (S.notes.length) {
       var nt = S.notes[S.notes.length - 1];
       ctx.save(); ctx.globalAlpha = C(nt.t / 0.3, 0, 1);
       TA.text(ctx, nt.str, W / 2, by, 14, nt.col, 'center', '800');
@@ -809,6 +811,8 @@
 
   TA.run({
     slug: 'tide-fill', width: W, height: H, maxScale: 1.25,
+    coach: 'Tap a colour or a cell. Keys: 1 to 6, arrows and Space.',
+    coachAt: function () { return S && S.L ? (S.oy + S.L.rows * S.ts + 33) / H : null; },
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Boards keep growing and the spare moves shrink. Leftover moves score and fill your reserve.' },
       { id: 'daily', label: "Today's run", hint: 'Five fixed boards, the same for everyone today. Moves left score 50 each.' }

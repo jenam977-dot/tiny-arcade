@@ -838,7 +838,7 @@
       ctx.globalAlpha = 1;
     }
     // first-run hints
-    if (S.tutorial && S.end === 1 && S.shotI === 0) {
+    if (S.tutorial && S.end === 1 && S.shotI === 0 && !g.coachUp) { /* the kit's coach tip sits here on a first run */
       var msg = S.phase === 'aim' ? (S.aim.d < MIN_DRAW ? 'Pull further down to draw' : 'Put the sight on the gold, then let go') : 'Press and pull down to draw. Slide sideways to aim.';
       ctx.save(); ctx.globalAlpha = 0.75 + 0.25 * mSin(S.clock * 4);
       TA.text(ctx, msg, W / 2, 412, 13, '#ffffff', 'center', '800'); ctx.restore();
@@ -875,6 +875,8 @@
 
   TA.run({
     slug: 'arrow-wind', width: W, height: H, maxScale: 1.25,
+    coach: 'Phone or mouse: press, pull down and sideways, let go. Keys: arrows or WASD aim, Space shoots.',
+    coachAt: 0.644,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Score enough in every end of ten arrows to shoot the next. The wind keeps getting stronger.' },
       { id: 'daily', label: "Today's run", hint: 'Three ends, the same targets and wind for everyone today. No knock-out: shoot all thirty arrows.' }

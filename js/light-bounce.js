@@ -1018,6 +1018,8 @@
 
   TA.run({
     slug: 'light-bounce', width: W, height: H, maxScale: 1.25,
+    coach: 'Tap a tile to turn it. Keys: arrows move, Space turns.',
+    coachAt: 0.17,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Levels keep getting harder. Taps over par use up spare taps; finish at par to win them back.' },
       { id: 'daily', label: "Today's run", hint: 'Five fixed boards, the same for everyone today. Fewer taps score more.' }

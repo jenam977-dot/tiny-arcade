@@ -1293,6 +1293,8 @@
 
   TA.run({
     slug: 'orb-shot', width: W, height: H, maxScale: 1.25,
+    waitAt: 0.82,
+    coachAt: 0.36,
     waitForInput: true,
     coach: 'Drag to aim, let go to fire. Tap the orb beside Pip to swap.',
     modes: [

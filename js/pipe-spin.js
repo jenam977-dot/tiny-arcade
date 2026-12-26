@@ -855,7 +855,8 @@
     // hint line
     var hint = ph === 'flow' ? (S.warns.length ? 'Quick! Turn the red tile before the flow gets there.' : 'Keep fixing pipes ahead of the flow.') : ph === 'clear' ? '' : S.hint;
     if ((ph === 'spill' || ph === 'done') && S.fail) hint = S.fail.reason === 'mix' ? 'The colours mixed!' : S.fail.reason === 'dry' ? 'A drain stayed dry!' : 'Spilled!';
-    if (hint) TA.text(ctx, hint, W / 2, 553, 12.5, ph === 'spill' || ph === 'done' || (ph === 'flow' && S.warns.length) ? '#ff8aa0' : '#aab3dd', 'center', '700');
+    /* on a first run the kit's coach tip sits on this line and says the same */
+    if (hint && !(g.coachUp && hint === S.hint)) TA.text(ctx, hint, W / 2, 553, 12.5, ph === 'spill' || ph === 'done' || (ph === 'flow' && S.warns.length) ? '#ff8aa0' : '#aab3dd', 'center', '700');
     drawButton(ctx);
 
     // banner
@@ -887,6 +888,8 @@
 
   TA.run({
     slug: 'pipe-spin', width: W, height: H, maxScale: 1.25,
+    coach: 'Phone: tap a pipe to turn it. Mouse: click a pipe to turn it. Keys: arrows, Space.',
+    coachAt: 0.864,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Boards grow and the flow speeds up. One spill ends the run.' },
       { id: 'daily', label: "Today's run", hint: 'The same 10 boards for everyone today. Your best for today is kept.' }

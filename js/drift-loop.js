@@ -937,6 +937,7 @@
 
   TA.run({
     slug: 'drift-loop', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.14,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Every lap is faster and remixed. Survive as many laps as you can.' },
       { id: 'daily', label: "Today's run", hint: 'The same 5 laps for everyone today. Score = drift points + time left x ' + TIME_BONUS + '.' }
