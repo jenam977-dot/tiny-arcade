@@ -1,5 +1,7 @@
 # Tiny Arcade
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Play](https://img.shields.io/badge/play-arcade.manasonroads.cv-blue)](https://arcade.manasonroads.cv/)
+
 **Play now: https://arcade.manasonroads.cv/**
 
 Free mini games that run entirely in the browser — **95 original games**,
@@ -80,5 +82,5 @@ same Worker and D1 binding — keep the two files in sync.
 
 ## License
 
-No license file yet — all rights reserved by the maintainer. Please open an
-issue before reusing code or artwork.
+MIT — see [LICENSE](LICENSE). Game artwork drawn for this site is
+included under the same license unless a file states otherwise.
