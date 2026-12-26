@@ -1047,6 +1047,7 @@
   function isJumpKey(code) { return code === 'Space' || code === 'ArrowUp' || code === 'KeyW' || code === 'KeyJ' || code === 'KeyK' || code === 'ArrowDown' || code === 'KeyS'; }
   TA.run({
     slug: 'skip-rope', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.155,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Eight playground songs to the Championship, then Encore songs for score. Gold ropes land in new places every run.' },
       { id: 'daily', label: "Today's run", hint: 'The same songs and ropes for everyone today. Your best for today is kept.' }

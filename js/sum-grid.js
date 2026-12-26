@@ -892,6 +892,7 @@
 
   TA.run({
     slug: 'sum-grid', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.84,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Targets keep growing and the clock keeps speeding up. How long can you last?' },
       { id: 'daily', label: "Today's run", hint: 'Everyone gets the same tiles and targets today. Your best for today is kept.' }

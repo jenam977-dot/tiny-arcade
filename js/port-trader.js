@@ -998,6 +998,7 @@
 
   TA.run({
     slug: 'port-trader', width: W, height: H, maxScale: 1.25,
+    coach: false,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'A voyage of 30-day seasons. Meet each season\'s coin goal to sail on.' },
       { id: 'daily', label: "Today's run", hint: 'One 30-day season on today\'s seeded sea: the same ports, prices and news for everyone.' }

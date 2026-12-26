@@ -1821,6 +1821,7 @@
   }
   TA.run({
     slug: 'topple-path', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.14,
     waitForInput: true, waitText: 'Touch the board to begin',
     coach: 'Phone or mouse: tap the glowing gaps to place dominoes, then tap PUSH. Keys: arrows move, Space places, Enter pushes.',
     modes: [

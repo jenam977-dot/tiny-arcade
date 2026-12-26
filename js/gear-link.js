@@ -1091,6 +1091,8 @@
   /* ---------- go ---------- */
   TA.run({
     slug: 'gear-link', width: W, height: H, maxScale: 1.25, seedSalt: 31,
+    coach: 'Tap a peg to add a gear, tap again to change or remove it. Keys: arrows pick a peg, Space places, X removes.',
+    coachAt: 0.3,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Machines keep coming against a shift clock. Every finished machine adds time, more for building it in par.' },
       { id: 'daily', label: "Today's run", hint: 'The same five machines for everyone today. Fewer gears and faster builds score more.' }

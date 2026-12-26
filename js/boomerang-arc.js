@@ -1293,6 +1293,7 @@
 
   TA.run({
     slug: 'boomerang-arc', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.15,
     waitForInput: true,
     coach: 'Touch where it should turn, slide sideways to curve, let go to throw. Tap as it comes home to catch it.',
     modes: [

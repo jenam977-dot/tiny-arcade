@@ -849,6 +849,7 @@
 
   TA.run({
     slug: 'beat-stones', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.13,
     modes: [
       { id: 'endless', label: 'Endless river', hint: 'The river never ends: forks, rests and off-beat stones arrive as the tempo climbs.' },
       { id: 'daily', label: "Today's run", hint: 'A fixed 90-second song, the same for everyone today. Reach the far bank. Your best for today is kept.' }

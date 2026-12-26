@@ -1021,6 +1021,7 @@
   }
   TA.run({
     slug: 'scoop-stack', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.11,
     waitForInput: true,
     coach: 'Slide your finger to move the cone. Catch the flavours in order, then tap SERVE.',
     modes: [

@@ -1293,6 +1293,8 @@
 
   TA.run({
     slug: 'lander-hop', width: W, height: H, maxScale: 1.25,
+    waitAt: 0.3,
+    coachAt: 0.14,
     waitForInput: true,
     coach: 'Phone: hold the left or right half to fire that thruster, both halves to rise. Keys: ← and → fire one thruster, ↑ or Space fires both.',
     modes: [

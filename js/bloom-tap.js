@@ -747,6 +747,7 @@
   }
   TA.run({
     slug: 'bloom-tap', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.37,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'The garden grows faster every night. Three wilted flowers end the run.' },
       { id: 'daily', label: "Today's run", hint: 'One 90 second garden, the same for everyone today. No lives, just your best score.' }

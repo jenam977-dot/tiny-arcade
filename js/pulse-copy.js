@@ -744,6 +744,7 @@
 
   TA.run({
     slug: 'pulse-copy', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.6,
     /* the beat and the count-in wait for the player's first touch */
     waitForInput: true, waitText: 'Tap the pad to start the beat',
     modes: [

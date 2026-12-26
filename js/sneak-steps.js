@@ -1447,7 +1447,10 @@
   var keyMap = { ArrowUp: 0, KeyW: 0, ArrowRight: 1, KeyD: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3, Space: 4, KeyZ: 4, Period: 4 };
   TA.run({
     slug: 'sneak-steps', width: W, height: H, maxScale: 1.3,
-    waitForInput: true, waitText: 'Tap, click or press a key to sneak in',
+    waitAt: 0.786,
+    coachWidth: 0.58,
+    coachIn: 'pill',
+    waitForInput: true, waitText: window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 'Tap to sneak in' : 'Click or press a key',
     coach: 'Phone: tap beside the fox or swipe to step, tap the fox to wait. Keys: arrows or WASD to step, Space to wait, R restart, H hint.',
     modes: [
       { id: 'endless', label: 'Endless run', hint: 'Seven wings, one new trick each, ending in the Vault. Then After Hours rooms go on.' },

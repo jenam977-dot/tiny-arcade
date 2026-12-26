@@ -1164,6 +1164,8 @@
 
   TA.run({
     slug: 'scale-sense', width: W, height: H, maxScale: 1.25,
+    coach: 'Tap a pan to pick it, tap gems to load it (or drag them), then Weigh.',
+    coachAt: 0.15,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Puzzles keep coming and get harder. A wrong answer costs one of 3 lives.' },
       { id: 'daily', label: "Today's run", hint: 'The same 8 puzzles for everyone today. No lives: just solve as many as you can.' }

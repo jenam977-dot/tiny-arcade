@@ -538,6 +538,7 @@
 
   TA.run({
     slug: 'trace-back', width: W, height: H, maxScale: 1.25,
+    coachWidth: 0.55,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Paths grow a step every round, with twists from round 4. Three wrong dots end the run.' },
       { id: 'daily', label: "Today's run", hint: 'The same 10 paths and twists for everyone today. Your best for today is kept.' }

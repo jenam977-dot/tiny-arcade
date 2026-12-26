@@ -1020,6 +1020,7 @@
   }
   TA.run({
     slug: 'beat-hop', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.12,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'A new song and a new track every run. It speeds up every section.' },
       { id: 'daily', label: "Today's run", hint: 'The same song and track for everyone today. Your best for today is kept.' }

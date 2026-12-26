@@ -1170,6 +1170,7 @@
 
   G = TA.run({
     slug: 'beat-lanes', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.11,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'A new song every run. It keeps building until you drop the beat.' },
       { id: 'daily', label: "Today's run", hint: 'Everyone gets the same song today. Your best for today is kept.' }

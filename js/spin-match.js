@@ -302,6 +302,7 @@
 
   /* ---------- update ---------- */
   function update(g, dt) {
+    if (S.phase !== 'play' && g.coachUp && g.endCoach) g.endCoach(); /* its spot shows the result now */
     S.anim += dt; S.rt += dt;
     if (S.bannerT > 0) S.bannerT -= dt;
     for (var h = 0; h < 3; h++) if (S.heartT[h] > 0) S.heartT[h] += dt;
@@ -506,7 +507,7 @@
       ctx.strokeStyle = S.bannerC; ctx.lineWidth = 1.5; ctx.stroke();
       TA.text(ctx, S.banner, W / 2, 312, 14, S.bannerC, 'center', '900');
       ctx.restore();
-    } else {
+    } else if (!g.coachUp) { /* on a first run the kit's coach tip sits on this line */
       TA.text(ctx, 'Which one is the target, only turned?', W / 2, 312, 14, '#8a93b8', 'center', '700');
     }
   }
@@ -544,6 +545,9 @@
 
   TA.run({
     slug: 'spin-match', width: W, height: H, maxScale: 1.25,
+    coach: 'Tap an option. Keys: 1 to 4, or arrows and Space.',
+    coachDelay: 2.5,
+    coachAt: 0.484,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Shapes grow, tilt and spin. Three misses ends the run.' },
       { id: 'daily', label: "Today's run", hint: 'The same 20 rounds for everyone today. Misses only cost your streak.' }

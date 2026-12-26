@@ -720,6 +720,7 @@
 
   TA.run({
     slug: 'ribbon-beat', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.15,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Song after song, each one longer, faster and narrower. The run ends when the glow runs out.' },
       { id: 'daily', label: "Today's run", hint: 'One 90-second song, the same for everyone today. Ride it to the end for a big bonus.' }

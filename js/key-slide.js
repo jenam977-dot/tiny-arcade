@@ -873,7 +873,8 @@
     ctx.globalAlpha = S.msgT > 0 ? C(S.msgT / 0.4, 0, 1) : 0.75;
     wrapText(ctx, msg, W / 2, 503, 360, 14, S.msgT > 0 ? COL.ink : COL.dim);
     ctx.globalAlpha = 1;
-    TA.text(ctx, 'Keys: arrows slide · Q / E pick a bar · U undo · H hint', W / 2, 618, 11, 'rgba(138,147,189,0.75)', 'center', '600');
+    /* on a first run the kit's coach tip sits on this line and says the same */
+    if (!g.coachUp) TA.text(ctx, 'Keys: arrows slide · Q / E pick a bar · U undo · H hint', W / 2, 618, 11, 'rgba(138,147,189,0.75)', 'center', '600');
     /* banner */
     if (S.bannerT > 0 && S.phase !== 'clear') {
       var a = C(S.bannerT / 0.4, 0, 1) * C((S.bannerMax - S.bannerT) / 0.15 + 0.3, 0, 1);
@@ -952,6 +953,8 @@
 
   TA.run({
     slug: 'key-slide', width: W, height: H, maxScale: 1.25,
+    coach: 'Drag a bar to slide it. Keys: Q / E pick, arrows slide.',
+    coachAt: 0.9625,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Locks keep coming and get harder. Each move costs charge; opening a lock pays it back, more for fewer moves.' },
       { id: 'daily', label: "Today's run", hint: 'The same 5 locks for everyone today, no charge. Beat your total moves.' }

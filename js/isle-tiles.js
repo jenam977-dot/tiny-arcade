@@ -1151,6 +1151,8 @@
   }
   TA.run({
     slug: 'isle-tiles', width: W, height: H, maxScale: 1.25,
+    waitAt: 0.63,
+    coachAt: 0.16,
     waitForInput: true,
     coach: 'Phone: drag a piece onto the sea, or tap a spot and tap again to drop. Tap the piece to rotate. Mouse: point and click to drop, right-click to rotate. Keys: arrows move, R rotates, Space drops, H keeps a piece.',
     modes: [

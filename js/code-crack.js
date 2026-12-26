@@ -939,6 +939,8 @@
 
   TA.run({
     slug: 'code-crack', width: W, height: H, maxScale: 1.25, waitForInput: true,
+    waitAt: 0.47,
+    coachAt: 0.575,
     waitText: 'Tap a symbol to begin',
     coach: 'Phone: tap symbols, then TRY. Gold dot = right spot, ring = wrong spot. Keys: 1-8 pick symbols, Enter tries, Backspace undoes.',
     modes: [

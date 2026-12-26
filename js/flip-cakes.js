@@ -1189,6 +1189,8 @@
   }
   TA.run({
     slug: 'flip-cakes', width: W, height: H, maxScale: 1.25,
+    waitAt: 0.27,
+    coachAt: 0.13,
     waitForInput: true, waitText: 'Touch the griddle to open the café',
     coach: 'Tap a spot to pour. Tap in the gold to flip, then gold again to serve.',
     modes: [

@@ -1072,6 +1072,7 @@
 
   TA.run({
     slug: 'spark-show', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.6,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Ten shows and a Grand Finale, then Encore shows that keep getting harder.' },
       { id: 'daily', label: "Today's run", hint: 'The same rockets for everyone today. Your best for today is kept.' }

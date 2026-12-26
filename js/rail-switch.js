@@ -1082,6 +1082,7 @@
 
   TA.run({
     slug: 'rail-switch', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.15,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'New track every level, faster trains, no end. How far can you go?' },
       { id: 'daily', label: "Today's run", hint: 'Same tracks and trains for everyone today. Your best for today is kept.' }

@@ -822,6 +822,7 @@
 
   TA.run({
     slug: 'orbit-dock', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.13,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Stations shrink, spin faster and gather debris, forever. Fuel resets at each dock.' },
       { id: 'daily', label: "Today's run", hint: 'The same 6 stations for everyone today. Score from fuel left and time.' }

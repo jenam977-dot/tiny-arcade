@@ -835,6 +835,7 @@
   }
   TA.run({
     slug: 'sonar-dive', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.14,
     modes: [
       { id: 'endless', label: 'Endless dive', hint: 'A new cave every dive. It narrows and speeds up the deeper you go.' },
       { id: 'daily', label: "Today's run", hint: 'The same cave, mines and pearls for everyone today. Your best for today is kept.' }

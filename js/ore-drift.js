@@ -1077,6 +1077,7 @@
   }
   TA.run({
     slug: 'ore-drift', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.1,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Sectors get harder forever. Mines from sector 2, flares from 3, drones from 4.' },
       { id: 'daily', label: "Today's run", hint: 'The same seeded rock field and upgrade offers for everyone today. Your best for today is kept.' }

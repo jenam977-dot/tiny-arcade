@@ -1020,6 +1020,7 @@
   if (/[?&]debug\b/.test(location.search)) window.__parry = { S: function () { return S; }, POS: POS, STAGES: STAGES };
   TA.run({
     slug: 'parry-blade', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.17,
     waitForInput: true,
     coach: 'Swipe, tap or press an arrow toward the ring as it closes. Perfect parries open a gold gap: hit it.',
     modes: [

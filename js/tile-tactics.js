@@ -1432,6 +1432,7 @@
 
   TA.run({
     slug: 'tile-tactics', width: W, height: H, maxScale: 1.25,
+    coach: false,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'A ladder of battles. Squads grow tougher; pick an upgrade after every win.' },
       { id: 'daily', label: "Today's run", hint: 'Three seeded battles that get tougher: the same maps and squads for everyone today.' }

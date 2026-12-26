@@ -1305,6 +1305,7 @@
   }
   TA.run({
     slug: 'span-craft', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.16,
     modes: [
       { id: 'endless', label: 'Endless', hint: '20 bridges across four places, then Encore spans that keep getting tougher. Three lives.' },
       { id: 'daily', label: "Today's run", hint: 'The same shuffled and mirrored gaps for everyone today. Your best for today is kept.' }

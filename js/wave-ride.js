@@ -1051,6 +1051,7 @@
     jump: function (k) { S.stage = k; TA.current.stat('lvl', k + 1); setupWave(TA.current, true); } };
   TA.run({
     slug: 'wave-ride', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.2,
     waitForInput: true,
     coach: 'Hold to carve up the wave, let go to drop. Ride near the curl for more points.',
     modes: [

@@ -1204,6 +1204,7 @@
   }
   TA.run({
     slug: 'cue-break', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.15,
     waitForInput: true,
     waitText: 'Touch the table to begin',
     coach: 'Drag back from anywhere to aim and set power, then let go to shoot.',

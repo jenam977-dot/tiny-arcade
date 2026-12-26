@@ -1178,6 +1178,8 @@
 
   TA.run({
     slug: 'belt-bento', width: W, height: H, maxScale: 1.25,
+    waitAt: 0.712,
+    coachAt: 0.13,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Seven evenings up to the Grand Opening, then Encore evenings that keep getting busier. Three hearts.' },
       { id: 'daily', label: "Today's run", hint: 'The same guests and plates for everyone today. Your best for today is kept.' }

@@ -558,6 +558,9 @@
     S.pins.forEach(function (p) { if (p.drop > 0) p.drop = mMax(0, p.drop - dt * 1.6); });
     if (S.slowT > 0) { S.slowT -= raw; g.timeScale = S.slowT > 0 ? 0.32 : 1; }
     var ph = S.phase;
+    /* the kit's coach tip sits low on the lane during the intro card; once the
+       ball is up the lane's own hints take over, so let the tip go */
+    if (ph !== 'intro' && g.coachUp && g.endCoach) g.endCoach();
     if (ph === 'intro' || ph === 'bonusIntro') {
       var dur = ph === 'intro' ? 2.6 : 2.0;
       var k = TA.ease(C(S.phaseT / (dur * 0.85), 0, 1));
@@ -1209,6 +1212,7 @@
 
   TA.run({
     slug: 'pin-curve', width: W, height: H, maxScale: 1.25, seedSalt: 31,
+    coachAt: 0.84,
     modes: [{ id: 'endless', label: 'Endless', hint: 'Beat each lane\'s target to unlock a harder lane.' }, { id: 'daily', label: "Today's run", hint: 'One game on the same lane for everyone today.' }],
     setup: function (g) { cam.x = 0; cam.y = 1; cam.z = -2; cam.f = F0; newRun(g); },
     update: update, draw: draw, drawTop: drawTop, idle: idle,

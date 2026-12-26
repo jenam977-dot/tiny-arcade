@@ -1336,6 +1336,7 @@
   }
   TA.run({
     slug: 'lane-siege', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.22,
     waitForInput: true,
     waitText: isTouch() ? 'Touch the game to begin' : 'Click or press Space to begin',
     coach: isTouch() ? 'Tap a card, then tap a lane to send it.' : 'Click a card, then a lane. Keys: 1-5 pick a card, A S D send it left, middle, right.',

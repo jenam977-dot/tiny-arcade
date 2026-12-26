@@ -964,6 +964,8 @@
   API.press = press;
   TA.run({
     slug: 'wall-climb', width: W, height: H, maxScale: 1.25,
+    waitAt: 0.76,
+    coachAt: 0.11,
     waitForInput: true,
     coach: 'Tap anywhere to jump. Tap again on a wall to kick off it. Keys: Space or Up.',
     modes: [

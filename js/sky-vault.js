@@ -857,6 +857,7 @@
   var keyHeld = false;
   TA.run({
     slug: 'sky-vault', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.31,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'The bar keeps rising. Three misses at one height ends the run.' },
       { id: 'daily', label: "Today's run", hint: 'Same 16 heights and the same winds for everyone today.' }

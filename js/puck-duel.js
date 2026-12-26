@@ -723,7 +723,8 @@
     ctx.restore();
     if (S && S.charge > 0 && !S.charged) { ctx.fillStyle = 'rgba(255,209,102,' + (0.05 * S.charge) + ')'; ctx.fillRect(L, MID, R - L, ZONE - MID); }
     var zoneLabelBusy = S && (S.charge > 0.05 || S.charged || S.recoil > 0) && Math.abs(S.me.x - (R - 48)) < 110 && Math.abs(S.me.y + MR + 20 - (ZONE - 10)) < 24;
-    if (!zoneLabelBusy) TA.text(ctx, 'SMASH ZONE', R - 48, ZONE - 10, 9, 'rgba(255,209,102,0.55)', 'center', '800');
+    /* on a first run the kit's coach tip sits over this label */
+    if (!zoneLabelBusy && !g.coachUp) TA.text(ctx, 'SMASH ZONE', R - 48, ZONE - 10, 9, 'rgba(255,209,102,0.55)', 'center', '800');
     /* rails */
     ctx.lineWidth = 6; ctx.strokeStyle = hexA(COL.violet, 0.25); TA.rrect(ctx, L - 3, T - 3, R - L + 6, B - T + 6, 20); ctx.stroke();
     ctx.lineWidth = 2.5; ctx.strokeStyle = '#a58bff'; TA.rrect(ctx, L, T, R - L, B - T, 18); ctx.stroke();
@@ -1066,8 +1067,9 @@
   if (/[?&]debug\b/.test(location.search)) window.__puck = function () { return S; };
   TA.run({
     slug: 'puck-duel', width: W, height: H, maxScale: 1.3,
+    coachAt: 0.72,
     waitForInput: true,
-    coach: 'Phone: drag your mallet and hit the puck into the top goal. Mouse: move to steer. Keys: arrows or WASD.',
+    coach: 'Phone: drag your mallet, hit the puck up. Mouse: move to steer. Keys: arrows or WASD.',
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Beat six rivals to take the Puck Crown, then defend it against faster challengers.' },
       { id: 'daily', label: "Today's run", hint: 'The same serves and rival moves for everyone today. Your best for today is kept.' }

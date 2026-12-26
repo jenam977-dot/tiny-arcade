@@ -835,7 +835,8 @@
     drawBumpers(ctx);
     drawSlings(ctx);
     drawGate(ctx);
-    drawPanel(ctx, d, id);
+    /* while the kit's coach tip sits here, the big mission card says the same */
+    if (!(G && G.coachUp)) drawPanel(ctx, d, id);
     if (S.keeper) drawKeeper(ctx, S.keeper);
     if (S.bolt && S.bolt.t < 0.4) {
       var bt = S.bolt, ba = 1 - bt.t / 0.4;
@@ -1157,7 +1158,7 @@
       ctx.globalAlpha = 1;
     }
     /* serve prompt */
-    if (S.phase === 'serve' && plungerBall() && !S.pull) {
+    if (S.phase === 'serve' && plungerBall() && !S.pull && !(G && G.begun === false)) { /* the kit's pill says it before the first touch */
       var al2 = 0.75 + 0.25 * Math.sin(clock * 5);
       ctx.globalAlpha = al2;
       var txt = isTouch() ? 'Hold, then let go to launch' : S.input === 'mouse' ? 'Hold the mouse, let go to launch' : 'Hold Space, let go to launch';
@@ -1252,6 +1253,8 @@
 
   TA.run({
     slug: 'star-pinball', width: W, height: H, maxScale: 1.3,
+    coachAt: 0.68,
+    waitAt: 0.815,
     waitForInput: true,
     waitText: 'Hold, then let go to launch the ball',
     coach: 'Phone: tap the left or right half to flip, hold anywhere and let go to launch. Keys: Z and M (or the arrows) flip, hold Space to launch.',

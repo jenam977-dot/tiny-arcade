@@ -904,6 +904,7 @@
 
   TA.run({
     slug: 'lantern-float', width: W, height: H, maxScale: 1.25,
+    coachIn: 'pill',
     /* the night waits for the player's first touch, so nobody loses a lantern while reading */
     waitForInput: true, waitText: 'Tap the sky to light the first lantern',
     modes: [

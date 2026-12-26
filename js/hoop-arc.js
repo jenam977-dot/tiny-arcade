@@ -834,6 +834,7 @@
 
   TA.run({
     slug: 'hoop-arc', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.18,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Fresh hoops every run.' },
       { id: 'daily', label: "Today's run", hint: 'The same hoops for everyone today. Your best for today is kept.' }

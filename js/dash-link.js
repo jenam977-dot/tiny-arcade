@@ -693,6 +693,7 @@
   }
   TA.run({
     slug: 'dash-link', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.1,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Survive as long as you can. The field speeds up every 18 seconds.' },
       { id: 'daily', label: "Today's run", hint: 'Everyone gets the same orbs for 90 seconds today. Survive to the end for +500.' }

@@ -916,6 +916,7 @@
 
   TA.run({
     slug: 'lamp-grid', width: W, height: H, maxScale: 1.25,
+    coachAt: 0.2,
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Boards keep growing. Spare moves score, and par clears chain a multiplier and win back a heart.' },
       { id: 'daily', label: "Today's run", hint: 'Five fixed boards, the same for everyone today. Hearts left at the end score a bonus.' }

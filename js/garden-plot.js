@@ -639,7 +639,9 @@
     var t = g.t + S.t;
     /* rule line + offers */
     var k = S.offers[S.sel], ry = GY + N * CS + 26;
-    if (S.phase === 'place') {
+    if (S.phase === 'place' && g.coachUp) {
+      /* on a first run the kit's coach tip sits on these two lines for a few seconds */
+    } else if (S.phase === 'place') {
       var line = KIND[k].name + ': ' + KIND[k].rule;
       var hov = S.hover >= 0 ? S.hover : -1;
       if (hov >= 0 && S.grid[hov] !== EMPTY && k !== HOE) line = explain(hov);
@@ -733,6 +735,8 @@
 
   TA.run({
     slug: 'garden-plot', width: W, height: H, maxScale: 1.25, seedSalt: 61,
+    coach: 'Phone: tap a card, then a square twice to plant. Mouse: hover to preview, click to plant. Keys: 1 2 3 pick a card, arrows move, Space plants.',
+    coachAt: 0.772,
     modes: [{ id: 'endless', label: 'Endless', hint: 'Beat each garden\'s target to plant a new one, with more weeds.' }, { id: 'daily', label: "Today's run", hint: 'One garden with the same offers for everyone today.' }],
     setup: function (g) {
       newRun(g);
