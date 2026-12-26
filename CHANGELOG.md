@@ -7,11 +7,11 @@ change merged to `main` and went live at https://arcade.manasonroads.cv/.
 
 - Set 10, the last of the 100 new games: Hill Lob, Card Ridge, Letter Bloom,
   Pair Pile, Glowstack, Snowball Yard, Shard Shape, Crossing Glow, Dune Flip,
-  Twin Scenes. **115 games in all** (PR #19).
+  Twin Scenes. **115 games in all** (PR #23).
 - The "touch to begin" pill and the first-runs controls tip no longer cover
   a game's own hints, goal cards or HUD text, at phone and desktop sizes.
   The kit gained optional `waitAt`, `coachAt`, `coachWidth`, `coachDelay`,
-  `coachIn` and `coach: false` settings; about 85 games use them (PR #19).
+  `coachIn` and `coach: false` settings; about 85 games use them (PR #23).
 - Set 9: 10 new original games — Fog Reef, Lumigrid, Spotlight Juggle,
   Orb Reef, Cue Spark, Sneak Steps, Lane Tussle, Scoop Sway, Glowrang,
   Tumbleturn. **105 games in all** (PR #18).
