@@ -5,6 +5,9 @@ change merged to `main` and went live at https://arcade.manasonroads.cv/.
 
 ## 2026-12-26
 
+- Memory Match's leaderboard ranks fewest moves on the Classic 16 board again
+  (posted when board 2 is cleared without a Peek), instead of run points,
+  which the server ranks lower-is-better and caps (PR #27).
 - Quality pass, part 2 (PR #26): Sky Hopper (six stages from Dusk to the
   stars, fireflies catch early falls), Ore Drift (fuel pressure, a close-range
   beam, the Motherlode boss), Hoop Arc (a rooftop court, seven stages to
