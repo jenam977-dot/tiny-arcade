@@ -5,6 +5,9 @@ change merged to `main` and went live at https://arcade.manasonroads.cv/.
 
 ## 2026-12-26
 
+- Set 9: 10 new original games — Fog Reef, Lumigrid, Spotlight Juggle,
+  Orb Reef, Cue Spark, Sneak Steps, Lane Tussle, Scoop Sway, Glowrang,
+  Tumbleturn. **105 games in all** (PR #18).
 - Maintainer documentation: rewritten README (live link, features,
   contribution and maintenance notes), this changelog, CONTRIBUTING,
   SECURITY and issue/pull-request templates.
