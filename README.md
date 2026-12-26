@@ -1,93 +1,86 @@
 # Tiny Arcade
 
-Free mini games that run entirely in the browser. No build step, no dependencies,
-no accounts, no tracking. Plain HTML + CSS + JavaScript.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Play](https://img.shields.io/badge/play-arcade.manasonroads.cv-blue)](https://arcade.manasonroads.cv/)
 
-## Games (v2, 2026-11-13)
+**Play now: https://arcade.manasonroads.cv/**
 
-| Game | File | Controls |
-|---|---|---|
-| Fruit Slice | `games/fruit-slice.html` + `js/fruit-slice.js` | Swipe / drag to slice; avoid bombs |
-| Snake | `games/snake.html` + `js/snake.js` | Arrows / WASD / D-pad / swipe |
-| Brick Breaker | `games/breaker.html` + `js/breaker.js` | Mouse / touch / arrow keys, Space to launch |
-| Memory Match | `games/memory.html` + `js/memory.js` | Tap / click cards |
+Free mini games that run entirely in the browser — **95 original games**,
+no install, no account needed to play. Plain HTML + CSS + JavaScript for the
+site, with a small Cloudflare Worker + D1 backend for leaderboards and saves.
 
-Every game page has: start / pause / resume / game-over overlays, a
-level-complete overlay (Brick Breaker), fullscreen on the game stage,
-collapsible instructions, and a best score saved in the visitor's own browser
-(`localStorage`). Pause with the Pause button, `P`, or `Esc`; games also pause
-when the tab is hidden.
+![Tiny Arcade](og-image.png)
 
-## More games (extra/, 2026-11-13)
+## Highlights
 
-Ten more games live in `extra/` as one single-page app (`extra/index.html` +
-`extra/app.js` + `extra/style.css`): Stack Snap, Orbit Switch, Gravity Flip,
-Memory Pulse, Perfect Pour, Gatekeeper, Maze Dash, Echo Hunt, Color Rule and
-One-Second Hero. They are kept separate from the four games above so the
-expansion can be maintained independently. The homepage links each game by
-hash (`extra/#stack`, ...); the app opens the hashed game on load, clears the
-hash when returning to its own home view, and records plays in the shared
-recently-played list under `extra-<id>` slugs. Best scores use separate
-`tinyArcadeExtra.best.*` keys. Homepage search, filters, favourites and
-recently-played cover both grids (`#gameGrid` and `#moreGrid`).
+- **95 games** across arcade, puzzle, rhythm, word, driving and strategy —
+  from Snake, Brick Breaker, Fruit Slice and Memory Match to originals like
+  Relight Bay (storm-night driving), Span Craft (bridge building),
+  Sigil Climb (card-duel climb) and Bento Belt (sushi belt).
+- **Leaderboards and cloud saves** — scores post to the `tiny-arcade-api`
+  Worker (`backend/worker/`); `GET /api/health` reports service status.
+- **Search, category filters, favourites and recently played** on the home
+  page; dark/light theme; mobile-first layout with touch controls.
+- **Offline support** via a service worker (`sw.js`) and installable PWA
+  manifest (`manifest.webmanifest`).
+- **No build step, no dependencies** for the site itself. Game artwork is
+  drawn for this site; no copied assets.
 
-## Site features
+## Repository layout
 
-- `index.html`: hero, search + category filters (working), recently played,
-  favourites, about section. Search and filters act on the real game cards —
-  no invented games, no fake statistics.
-- `js/arcade.js`: shared behaviour — theme toggle (dark/light, persisted),
-  mobile nav, favourites, recently played, fullscreen, share links. All state
-  stays in the visitor's browser.
-- `styles.css`: the whole design system (dark-first + light theme,
-  responsive, reduced-motion support, visible focus states).
-- Game artwork is inline SVG drawn for this site. No external images.
-
-## Pages
-
-`index.html` (game grid), `about.html`, `privacy.html`, `terms.html`,
-`contact.html`, plus `robots.txt`, `sitemap.xml`, and `CNAME` (custom domain).
-`extra/` holds the More Games app (see above).
+| Path | What it is |
+|---|---|
+| `index.html` | Home page: game grid, search, filters |
+| `games/` | One page per game (85 pages) |
+| `js/` | Game logic and shared arcade behaviour |
+| `extra/` | "More Games" single-page app (10 games) |
+| `backend/worker/` | Leaderboard/save API (Cloudflare Worker + D1) |
+| `wrangler.toml` | Root Worker config so preview builds run from repo root |
+| `tools/` | Page/share-image/check scripts used by the maintainer |
+| `about.html`, `privacy.html`, `terms.html`, `contact.html` | Site pages |
 
 ## Run locally
 
 ```sh
-cd arcade
 python3 -m http.server 8000
 # open http://localhost:8000/
 ```
 
-## Deploy
+The leaderboard API is optional for local play; games keep best scores in the
+visitor's own browser (`localStorage`) when it is unreachable.
 
-GitHub Pages, repo `jenam977-dot/tiny-arcade`, branch `main`, root folder.
-Push this directory's contents to the repo root. Custom domain
-`arcade.manasonroads.cv` via the `CNAME` file + a Cloudflare DNS CNAME record
-`arcade` → `jenam977-dot.github.io` (DNS only, not proxied). Live URL:
-https://arcade.manasonroads.cv/ (the github.io address redirects to it).
+## Maintenance
+
+Tiny Arcade is actively maintained by its primary maintainer,
+[@jenam977-dot](https://github.com/jenam977-dot): new game sets, fixes and
+site improvements land through pull requests, and releases are recorded in
+[CHANGELOG.md](CHANGELOG.md). Recent work includes two 10-game sets
+(75 → 85 → 95 games) and the Relight Bay rework in December 2026.
+
+- Report a bug or suggest a game: open an issue (templates provided).
+- Security reports: see [SECURITY.md](SECURITY.md).
+- Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Add a game
 
-1. Write `js/<game>.js` (plain JS, no dependencies; guard `localStorage` with
-   try/catch; support touch via pointer events or touch handlers; include
-   pause via the `pauseBtn` / `pauseOverlay` / `resumeBtn` / `pauseRestartBtn`
-   ids).
+1. Write `js/<game>.js` (plain JS, no dependencies; guard `localStorage`
+   with try/catch; support touch; include pause via the `pauseBtn` /
+   `pauseOverlay` / `resumeBtn` / `pauseRestartBtn` ids).
 2. Write `games/<game>.html` following the existing shells (same nav, HUD,
-   overlays, details panel, footer; unique `<title>` and meta description;
-   `data-game="<slug>"` on `<main>` for recently-played tracking).
-3. Add a card to `index.html` (with `data-slug`, `data-category`,
-   `data-title`, `data-desc` and a fav button) and a URL to `sitemap.xml`.
-4. Syntax-check: `node --check js/<game>.js`, then play-test in a browser.
+   overlays, footer; unique `<title>` and meta description;
+   `data-game="<slug>"` on `<main>`).
+3. Add a card to `index.html` and a URL to `sitemap.xml`.
+4. Syntax-check with `node --check js/<game>.js`, then play-test in a
+   browser at phone and desktop sizes before opening a pull request.
 
-## Monetization (the money setup)
+## Deploy
 
-Status 2026-11-13: site built and AdSense-ready in structure (real content
-pages, privacy/terms/contact, sitemap, no copied assets). AdSense itself is
-NOT yet applied for — the upgrade application for the existing AdSense
-account on jenam977@gmail.com (a hosted AdSense-for-YouTube account,
-pub-3175371468463396) is in progress, and the site will be submitted as
-arcade.manasonroads.cv once its DNS record exists. No ad code has been issued
-yet; when Google issues a snippet, add it to the pages and push.
+GitHub Pages from `main` (root folder) with custom domain
+`arcade.manasonroads.cv` (`CNAME` file). The leaderboard Worker deploys from
+`backend/worker/`; the root `wrangler.toml` mirrors that config so
+Cloudflare Workers Builds previews, which run from the repo root, find the
+same Worker and D1 binding — keep the two files in sync.
 
-Traffic is what turns ads into money. The site has share links (WhatsApp,
-Telegram, Facebook) and search-engine basics; sustained traffic comes from
-sharing, Shorts/Reels pointing at the site, and new games over time.
+## License
+
+MIT — see [LICENSE](LICENSE). Game artwork drawn for this site is
+included under the same license unless a file states otherwise.
