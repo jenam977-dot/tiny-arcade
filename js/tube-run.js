@@ -31,6 +31,10 @@
     pulse: { name: 'Pulse', col: 'blue', tip: 'Ride the beat' }
   };
   var PULSE_COLS = ['violet', 'blue', 'cyan', 'green'];
+  /* hull: HULL hits end the run; section 1 is practice (hits there cost nothing); a hit gives a short
+     ghost time so one block can't take two. Section CORE_SECT (index) is the core: a milestone that
+     repairs the hull and pays CORE_BONUS, then the tunnel runs on in overdrive. */
+  var HULL = 3, GHOST = 1.3, CORE_SECT = 8, CORE_BONUS = 1000, BONUS_PTS = 25;
 
   /* ---------- difficulty by distance (metres) ---------- */
   function diff(D) { return 1 - Math.exp(-Math.max(0, D) / 1600); }
@@ -203,9 +207,32 @@
         gen.picks.sort(function (a, b) { return a.z - b.z; });
       }
     }
+    if (p.kind === 'wall' && gen.sectIdx >= 1 && ring.id % 3 === 0) addBonus(gen, ring, ev);
     gen.end = ring.z2;
     gen.R = ev.Rout;
     return ring;
+  }
+
+  /* a bonus ring on the risky line of a ring: the narrowest of several open gaps, or else the edge
+     lane of the only gap, right next to the blocks (no random numbers, so courses don't change) */
+  function addBonus(gen, ring, ev) {
+    var m = ring.mask, runs = [], i, st = -1;
+    for (i = 0; i < N; i++) if (m[i] && !m[mod2(i + 1)]) { st = mod2(i + 1); break; }
+    if (st < 0) return;
+    for (i = 0; i < N; i++) {
+      var k = mod2(st + i);
+      if (!m[k]) { if (!runs.length || runs[runs.length - 1].end !== i - 1) runs.push({ s: k, len: 0, end: i }); var rr = runs[runs.length - 1]; rr.len++; rr.end = i; }
+    }
+    if (!runs.length) return;
+    runs.sort(function (a, b) { return a.len - b.len; });
+    var nar = runs[0], wid = runs[runs.length - 1], sec;
+    if (runs.length > 1 && nar.len < wid.len && nar.len <= 3) sec = nar.s + (nar.len - 1) / 2;
+    else if (runs.length === 1 && wid.len >= 4) sec = ring.id % 4 < 2 ? wid.s : wid.s + wid.len - 1;
+    else return;
+    var th = mod((sec + 0.5) * SW), si = Math.floor(th / RES) % NA;
+    if (!ev.Rin[si]) return;
+    gen.picks.push({ z: (ring.z1 + ring.z2) / 2, th: th, id: ++gen.id, bonus: true });
+    gen.picks.sort(function (a, b) { return a.z - b.z; });
   }
 
   function addRing(gen) {
@@ -241,7 +268,8 @@
       dead: null, deadT: 0, fallR: 0.9, hint: 4.5,
       col: hexRgb(COL.violet), colT: hexRgb(COL.violet), twist: 0.25, squeeze: 0, pulse: 0, pulseI: 0,
       drag: null, hold: 0, ptrSide: 0, attract: 0, beatT: 0, beatN: 0, lastM: -1,
-      streaks: [], meters: 0, maxV: 0
+      streaks: [], meters: 0, maxV: 0,
+      hull: HULL, ghost: 0, hitT: 0, hits: 0, saves: 0, core: false, bonusN: 0
     };
     for (var i = 0; i < 26; i++) S.streaks.push({ th: Math.random() * TAU, z: Math.random() * FAR, l: 1 + Math.random() * 2.5 });
     genUntil(S.gen, 140);
@@ -270,11 +298,32 @@
     }
   }
 
+  function hullHit(g, rg) {
+    rg.hit = true; rg.ghost = true;
+    var practice = S.sect === 0, p = riderXY();
+    if (!practice) S.hull--;
+    S.ghost = GHOST; S.hitT = 0.5; S.hits++; S.chain = 0;
+    g.fx.shake(practice ? 5 : 10, 0.3); g.fx.flash(COL.pink, practice ? 0.12 : 0.3); g.fx.hitstop(0.05); g.buzz([30, 30, 50]);
+    g.fx.burst(p.x, p.y, COL.pink, 22, 260, 3); g.fx.ring(p.x, p.y, COL.cyan, 70, 0.35);
+    g.sfx('hurt');
+    TA.tone({ noise: true, f: 2200, f2: 300, d: 0.25, v: 0.12 });
+    g.fx.text(p.x, p.y - 50, practice ? 'PRACTICE: NO DAMAGE' : 'HULL HIT · ' + S.hull + ' LEFT', practice ? COL.green : COL.pink, 16);
+  }
+  function reachCore(g) {
+    S.core = true; S.hull = HULL; S.bonus += CORE_BONUS;
+    var p = riderXY();
+    S.banner = { text: 'THE CORE!  +' + CORE_BONUS, sub: 'Hull repaired · overdrive from here', t: 3 };
+    g.sfx('win'); g.fx.flash(COL.gold, 0.35); g.fx.shake(6, 0.3);
+    g.fx.burst(p.x, p.y - 80, COL.gold, 40, 360, 3.4, 0.9); g.fx.burst(p.x, p.y - 80, COL.cyan, 30, 300, 3, 0.8);
+    g.fx.ring(W / 2, CY, COL.gold, 200, 0.7);
+    [0, 2, 4, 7, 9].forEach(function (k, i) { TA.tone({ f: TA.note(k, 392), d: 0.18, type: 'triangle', v: 0.12, at: i * 0.07 }); });
+  }
+
   function finish(g) {
     var tp = TYPES[S.sectType];
     g.over({
       title: S.dead === 'wall' ? 'Crashed!' : 'Fell out!',
-      message: 'You flew ' + Math.floor(S.D) + ' m and reached section ' + (S.sect + 1) + ' (' + tp.name + ').',
+      message: 'You flew ' + Math.floor(S.D) + ' m and reached section ' + (S.sect + 1) + ' (' + tp.name + ')' + (S.core ? ', past the core.' : '. The core is at section ' + (CORE_SECT + 1) + '.'),
       stats: [['Metres', Math.floor(S.D)], ['Light rings', S.picks], ['Best chain', S.bestChain], ['Close calls', S.closes]],
       delay: 250
     });
@@ -293,6 +342,8 @@
     var gen = S.gen, i;
     if (S.banner) { S.banner.t -= dt; if (S.banner.t <= 0) S.banner = null; }
     if (S.hint > 0) S.hint -= dt;
+    if (S.ghost > 0) S.ghost -= dt;
+    if (S.hitT > 0) S.hitT -= dt;
     S.pulse = Math.max(0, S.pulse - dt * 3);
     if (S.dead) {
       S.deadT += dt;
@@ -327,7 +378,11 @@
         if (!rg.passed && rg.z2 < S.D) passRing(g, rg);
         continue;
       }
-      if (collides(rg.mask, S.a, HW)) { rg.hit = true; S.D = Math.max(D0, rg.kind === 'wall' ? rg.z1 - 0.15 : S.D); die(g, rg.kind); return; }
+      if (S.ghost > 0) { rg.ghost = true; if (rg.z2 < S.D) passRing(g, rg); continue; }
+      if (!rg.ghost && collides(rg.mask, S.a, HW)) {
+        if (S.sect === 0 || S.hull > 1) { hullHit(g, rg); continue; }
+        S.hull = 0; rg.hit = true; S.D = Math.max(D0, rg.kind === 'wall' ? rg.z1 - 0.15 : S.D); die(g, rg.kind); return;
+      }
       if (collides(rg.mask, S.a, HW + 0.06)) rg.close = true;
       if (rg.z2 < S.D) passRing(g, rg);
     }
@@ -338,7 +393,7 @@
       if (pk.done) continue;
       var da = Math.abs(mod(pk.th - S.a + Math.PI) - Math.PI);
       if (pk.z >= D0 - 0.4 && da < PICK_W) collect(g, pk);
-      else if (pk.z < D0 - 0.4) { pk.done = 'missed'; if (S.chain >= 5) { g.fx.text(W / 2, 140, 'chain lost', '#9aa3c7', 14); g.sfx('miss'); } S.chain = 0; }
+      else if (pk.z < D0 - 0.4) { pk.done = 'missed'; if (pk.bonus) continue; if (S.chain >= 5) { g.fx.text(W / 2, 140, 'chain lost', '#9aa3c7', 14); g.sfx('miss'); } S.chain = 0; }
     }
     // sections
     var mk = gen.marks[S.markI + 1];
@@ -375,9 +430,14 @@
     pk.done = 'got';
     S.picks++; S.chain++;
     if (S.chain > S.bestChain) S.bestChain = S.chain;
-    var m = mult(), pts = 5 * m;
+    var m = mult(), pts = (pk.bonus ? BONUS_PTS : 5) * m;
     S.bonus += pts;
     var p = proj(pk.th, pk.z - S.D, 0.8);
+    if (pk.bonus) {
+      S.bonusN++;
+      g.fx.burst(p.x, p.y, COL.pink, 18, 260, 3, 0.5); g.fx.text(p.x, p.y - 40, 'RISKY +' + pts, COL.pink, 18);
+      TA.tone({ f: 988, f2: 1480, d: 0.16, type: 'triangle', v: 0.14 }); TA.tone({ f: 1480, d: 0.18, type: 'sine', v: 0.1, at: 0.07 });
+    }
     g.fx.burst(p.x, p.y, COL.gold, 12, 220, 2.6, 0.45);
     g.fx.ring(p.x, p.y, COL.gold, 34, 0.3);
     g.fx.text(p.x, p.y - 22, '+' + pts, m > 1 ? COL.gold : COL.white, 13 + m * 2);
@@ -392,8 +452,10 @@
     S.colT = hexRgb(COL[tp.col]);
     var bonus = 50 * mk.idx; S.bonus += bonus;
     S.banner = { text: 'SECTION ' + (mk.idx + 1) + ' · ' + tp.name.toUpperCase(), sub: tp.tip + '  ·  +' + bonus, t: 2.4 };
+    if (mk.idx === 1) S.banner.sub = 'Practice over: hits cost hull now · +' + bonus;
     g.stat('sect', mk.idx + 1);
     g.sfx('power'); g.fx.flash(COL[tp.col], 0.18); S.pulse = 1;
+    if (mk.idx === CORE_SECT && !S.core) reachCore(g);
   }
 
   function visuals(g, dt, v) {
@@ -591,6 +653,16 @@
     ctx.globalAlpha = fade * 0.45;
     ctx.drawImage(glowSprite(), p.x - r * 2.6, p.y - r * 2.6, r * 5.2, r * 5.2);
     ctx.globalAlpha = fade;
+    if (pk.bonus) {
+      var rb = r * 1.35, sp = t * 4 + pk.id;
+      ctx.strokeStyle = COL.pink; ctx.lineWidth = Math.max(1.2, r * 0.36);
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, rb * sq, rb, 0, 0, TAU); ctx.stroke();
+      ctx.fillStyle = COL.gold; ctx.beginPath();
+      for (var q = 0; q < 10; q++) { var ra = q % 2 ? rb * 0.28 : rb * 0.7, an = sp + q * Math.PI / 5; ctx[q ? 'lineTo' : 'moveTo'](p.x + Math.cos(an) * ra, p.y + Math.sin(an) * ra); }
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+      return;
+    }
     ctx.strokeStyle = COL.gold; ctx.lineWidth = Math.max(1, r * 0.32);
     ctx.beginPath(); ctx.ellipse(p.x, p.y, r * sq, r, 0, 0, TAU); ctx.stroke();
     ctx.strokeStyle = '#fff6d8'; ctx.lineWidth = Math.max(0.6, r * 0.1);
@@ -608,7 +680,7 @@
     TA.glow(ctx, 0, 10, 46 * sc, COL.cyan, S.dead ? 0.2 : 0.42);
     ctx.rotate(-lean * 0.32);
     ctx.scale(sc, sc);
-    ctx.globalAlpha = S.dead === 'hole' ? Math.max(0, 1 - S.deadT * 1.1) : 1;
+    ctx.globalAlpha = S.dead === 'hole' ? Math.max(0, 1 - S.deadT * 1.1) : S.ghost > 0 && Math.floor(S.ghost * 14) % 2 === 0 ? 0.35 : 1;
     // engine flame
     var fl = 8 + Math.random() * 6 + speed(S.D) * 0.2;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -638,8 +710,18 @@
     if (st === 'ready') return;
     // section + speed, top left
     var tp = TYPES[S.sectType];
-    TA.text(ctx, 'SECTION ' + (S.sect + 1) + ' · ' + tp.name.toUpperCase(), 14, 20, 12, rgba(mix(S.col, [255, 255, 255], 0.55), 0.95), 'left', '800');
+    var sl = S.core ? 'OVERDRIVE ' + (S.sect + 1) : 'SECTION ' + (S.sect + 1) + '/' + (CORE_SECT + 1);
+    TA.text(ctx, sl + ' · ' + tp.name.toUpperCase(), 14, 20, 12, rgba(mix(S.col, [255, 255, 255], 0.55), 0.95), 'left', '800');
     TA.text(ctx, Math.round(speed(S.D) * 3.6) + ' km/h', 14, 38, 11, 'rgba(201,214,255,0.7)', 'left', '700');
+    // hull pips (green "practice" in section 1)
+    var hp = S.hitT > 0 ? 1 + S.hitT : 1;
+    TA.text(ctx, S.sect === 0 ? 'PRACTICE' : 'HULL', 14, 56, 10, S.sect === 0 ? COL.green : 'rgba(201,214,255,0.7)', 'left', '800');
+    for (var hi = 0; hi < HULL; hi++) {
+      var on = hi < S.hull;
+      ctx.fillStyle = on ? (S.sect === 0 ? COL.green : S.hull === 1 ? COL.pink : COL.cyan) : 'rgba(255,255,255,0.14)';
+      ctx.save(); ctx.translate(76 + hi * 15, 55); ctx.scale(hp, hp);
+      ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(6, 4); ctx.lineTo(-6, 4); ctx.closePath(); ctx.fill(); ctx.restore();
+    }
     // chain, top right
     var m = mult();
     TA.text(ctx, 'x' + m, W - 14, 22, 20, m > 1 ? COL.gold : 'rgba(234,246,255,0.75)', 'right', '900');
@@ -707,7 +789,7 @@
     slug: 'tube-run', width: W, height: H, maxScale: 1.25, waitForInput: true,
     coachAt: 0.14,
     modes: [
-      { id: 'endless', label: 'Endless', hint: 'A new tunnel every run. It gets faster forever.' },
+      { id: 'endless', label: 'Endless', hint: 'A new tunnel every run. Reach the core at section 9, then ride the overdrive. The hull takes 3 hits.' },
       { id: 'daily', label: "Today's run", hint: 'The same tunnel for everyone today. Your best for today is kept.' }
     ],
     seedSalt: 53,

@@ -42,6 +42,9 @@
     { c: '#A3E635', l: '#dcf7a8', d: '#2a4207', rgb: '163,230,53' }
   ];
   var LOST = { k: 'lost' };
+  /* first jumps are forgiving: until planet TETHER_UNTIL a tether reels you back
+     to the last planet you landed on (TETHERS per run) instead of ending the run */
+  var TETHERS = 3, TETHER_UNTIL = 15, REEL = 0.55;
 
   function mod(x, m) { x %= m; return x < 0 ? x + m : x; }
   function wrapA(a) { a = mod(a + Math.PI, TAU); return a - Math.PI; }
@@ -505,7 +508,8 @@
       cam: P0.y - H * 0.66, high: 0, streak: 0, bestStreak: 0, swiftLive: true, pendingSwift: false,
       dustN: 0, chain: 0, trail: [], deadT: 0, deadKind: '', overSent: false, rot: 0,
       banner: '', bannerT: 0, seen: {}, preview: [], prevRes: null, enterP: null, ringPulse: [],
-      genTries: 0, unproven: 0, unspiked: 0, jumps: 0, idleA: 0, landT: 0, tilt: 0, swiftT: 0
+      genTries: 0, unproven: 0, unspiked: 0, jumps: 0, idleA: 0, landT: 0, tilt: 0, swiftT: 0,
+      tethers: TETHERS, home: P0, homeA: -Math.PI / 2, reelT: 0, reelFrom: null, tetherFx: 0
     };
     S.job = null;
     for (var i = 0; i < 6; i++) genNext(S, g.rng);
@@ -551,6 +555,7 @@
   function landOn(g, P, a) {
     var newer = P.i > S.high;
     S.st = 'stand'; S.on = P; S.a = a; S.lap = 0; S.landT = 0; S.swiftLive = true;
+    S.home = P; S.homeA = a;
     if (P.flick) { P.fadeAt = S.time + P.flick.life; TA.tone({ f: 880, f2: 660, d: 0.12, type: 'triangle', v: 0.07 }); }
     var nx = Math.cos(a), ny = Math.sin(a), fx = P.x + nx * P.r, fy = P.y + ny * P.r;
     g.fx.burst(fx, fy, PCOL[P.col].l, 12, 160, 2.4, 0.45);
@@ -588,8 +593,22 @@
     for (var i = 0; i < S.planets.length; i++) if (S.planets[i].i === S.high + 1) return S.planets[i];
     return null;
   }
+  function canTether() { return S.tethers > 0 && S.high < TETHER_UNTIL && solidAt(S.home, S.time) && !(S.home.spikes.length && onSpike(S.home, S.homeA, spikeMargin(S.home))); }
+  function reel(g, kind, x, y) {
+    S.tethers--; S.st = 'reel'; S.reelT = 0; S.reelFrom = { x: x, y: y }; S.jumpReq = false;
+    S.streak = 0; S.o.x = x; S.o.y = y; S.tetherFx = 1;
+    g.fx.shake(4, 0.2); g.buzz(25);
+    g.fx.burst(x, y, kind === 'lost' ? COL.cyan : COL.pink, 14, 180, 2.4);
+    g.fx.text(x, y - 26, 'TETHER! ' + S.tethers + ' left', COL.cyan, 17);
+    TA.tone({ f: 300, f2: 900, d: 0.4, type: 'triangle', v: 0.12 });
+    TA.tone({ noise: true, f: 600, f2: 2400, d: 0.35, v: 0.06 });
+  }
   function die(g, kind) {
-    if (S.st === 'dead' || S.st === 'lost') return;
+    if (S.st === 'dead' || S.st === 'lost' || S.st === 'reel') return;
+    if (canTether()) {
+      var rx = S.st === 'stand' ? S.on.x + Math.cos(S.a) * (S.on.r + 9) : S.o.x, ry = S.st === 'stand' ? S.on.y + Math.sin(S.a) * (S.on.r + 9) : S.o.y;
+      reel(g, kind, rx, ry); return;
+    }
     S.deadKind = kind; S.deadT = 0;
     var x = S.st === 'stand' ? S.on.x + Math.cos(S.a) * (S.on.r + 9) : S.o.x, y = S.st === 'stand' ? S.on.y + Math.sin(S.a) * (S.on.r + 9) : S.o.y;
     if (kind === 'lost') {
@@ -654,6 +673,17 @@
       }
       return;
     }
+    if (S.st === 'reel') {
+      S.time += DT; S.reelT += DT;
+      var H0 = S.home, k = TA.ease(C(S.reelT / REEL, 0, 1)), tx = H0.x + Math.cos(S.homeA) * (H0.r + 9), ty = H0.y + Math.sin(S.homeA) * (H0.r + 9);
+      S.o.x = lerp(S.reelFrom.x, tx, k); S.o.y = lerp(S.reelFrom.y, ty, k);
+      if (S.reelT >= REEL) {
+        S.st = 'stand'; S.on = H0; S.a = S.homeA; S.lap = 0; S.landT = 0; S.swiftLive = true; S.from = H0;
+        g.fx.burst(tx, ty, COL.cyan, 10, 140, 2.2, 0.4); S.ringPulse.push({ p: H0, t: 0 });
+        g.sfx('land');
+      }
+      return;
+    }
     // drifting away / dead
     S.time += DT;
     if (S.st === 'lost') { S.o.x += S.o.vx * DT; S.o.y += S.o.vy * DT; }
@@ -681,6 +711,7 @@
     // camera
     var fy;
     if (S.st === 'stand' || S.st === 'dead') fy = S.on.y;
+    else if (S.st === 'reel') fy = S.home.y;
     else if (S.st === 'fly') fy = lerp(S.from.y, Math.min(S.from.y, S.o.y), 0.85);
     else fy = null;
     if (fy != null) S.cam += (fy - H * 0.66 - S.cam) * (1 - Math.exp(-3.6 * dt));
@@ -698,6 +729,7 @@
     if (S.bannerT > 0) S.bannerT -= dt;
     if (S.tipT > 0) S.tipT -= dt;
     if (S.swiftT > 0) S.swiftT -= dt * 1.5;
+    if (S.tetherFx > 0) S.tetherFx = Math.max(0, S.tetherFx - dt * 0.8);
     // tutorial preview for the first planets
     S.preview.length = 0; S.prevRes = null;
     if (S.st === 'stand' && S.high < 3 && g.state() === 'play') {
@@ -924,6 +956,13 @@
       }
       ctx.restore();
     }
+    // tether line while reeling back
+    if (S.st === 'reel') {
+      var hp = S.home, hx0 = hp.x + Math.cos(S.homeA) * hp.r, hy0 = hp.y + Math.sin(S.homeA) * hp.r;
+      ctx.save(); ctx.strokeStyle = COL.cyan; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.85; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.moveTo(hx0, hy0); ctx.lineTo(S.o.x, S.o.y); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+      TA.glow(ctx, S.o.x, S.o.y, 24, COL.cyan, 0.5);
+    }
     // astronaut
     if (S.st !== 'dead') {
       var ax, ay, fly = S.st !== 'stand', al = 1;
@@ -948,6 +987,16 @@
     if (!S) return;
     ctx.translate(0, S.cam);
     var st = g.state();
+    if (S.high < TETHER_UNTIL && S.st !== 'dead' && S.st !== 'lost') {
+      var tp = 1 + S.tetherFx * 0.25;
+      TA.text(ctx, 'TETHERS', 14, 18, 11, '#9aa3c7', 'left', '800');
+      for (var ti = 0; ti < TETHERS; ti++) {
+        ctx.globalAlpha = ti < S.tethers ? 1 : 0.25;
+        ctx.strokeStyle = COL.cyan; ctx.lineWidth = 2.2 * tp;
+        ctx.beginPath(); ctx.arc(78 + ti * 16, 18, 5 * tp, 0, TAU); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
     if (S.streak > 0 && (S.st === 'stand' || S.st === 'fly')) {
       var m = mult(), pop = 1 + Math.max(0, S.swiftT) * 0.3;
       TA.text(ctx, 'SWIFT ' + S.streak + (m > 1 ? '  ·  x' + m : ''), W - 14, 20, Math.round(14 * pop), m > 1 ? COL.gold : COL.cyan, 'right');

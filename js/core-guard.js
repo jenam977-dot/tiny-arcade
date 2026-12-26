@@ -25,6 +25,9 @@
   var COLS = ['#35D9F2', '#F472B6', '#FFD166'];
   var COL_NAMES = ['CYAN', 'PINK', 'GOLD'];
   var NEUTRAL = '#c9b8ff', NEUTRAL_GLOW = '#8B5CF6';
+  /* touch: colour buttons in the two bottom corners (a tap elsewhere never switches colour) */
+  var CBTN = [{ x: 8, y: H - 66, w: 112, h: 58 }, { x: W - 120, y: H - 66, w: 112, h: 58 }];
+  var PRACTICE_WAVES = 1;             // core hits in these waves cost nothing
   var UNLOCK = { 2: 'COLOUR BOLTS', 3: 'CURVING BOLTS', 4: 'SPLITTERS', 5: 'FAST PAIRS', 6: 'THIRD COLOUR', 7: 'SPIRALS' };
 
   function wrap(a) { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; }
@@ -222,11 +225,11 @@
 
   function newRun(g) {
     S = {
-      wave: 0, waveT: 0, phase: 'break', phaseT: 0.6, plan: null, sched: [], bolts: [], outs: [],
+      wave: 0, waveT: 0, phase: 'break', phaseT: 1.1, plan: null, sched: [], bolts: [], outs: [],
       angle: -Math.PI / 2, target: -Math.PI / 2, col: 0, ncol: 2, hp: 3,
       streak: 0, bestStreak: 0, blocks: 0, perfects: 0, crashes: 0, hits: 0, hitThisWave: false,
       banner: '', sub: '', bannerT: 0, shieldFlash: 0, wrongT: 0, coreHitT: 0, swapT: 0,
-      lastTouchA: null, dead: false, warnSoundT: 0, pulse: 0, hint: 0
+      lastTouchA: null, dead: false, warnSoundT: 0, pulse: 0, hint: 0, btnT: [0, 0], onBtn: false, touched: false, saved: 0
     };
     g.stat('wave', 1); g.stat('core', 3);
   }
@@ -240,7 +243,8 @@
     S.ncol = S.plan.P.ncol;
     if (S.col >= S.ncol) S.col = 0;
     S.waveT = 0; S.phase = 'wave'; S.hitThisWave = false;
-    S.banner = 'WAVE ' + S.wave; S.sub = UNLOCK[S.wave] ? 'NEW: ' + UNLOCK[S.wave] : ''; S.bannerT = 1.8;
+    S.banner = 'WAVE ' + S.wave; S.sub = UNLOCK[S.wave] ? 'NEW: ' + UNLOCK[S.wave] : S.wave <= PRACTICE_WAVES ? 'PRACTICE: THE CORE CAN\'T BREAK' : S.wave === PRACTICE_WAVES + 1 ? '' : ''; S.bannerT = 1.8;
+    if (S.wave === PRACTICE_WAVES + 1 && !UNLOCK[S.wave]) S.sub = 'NOW THE CORE TAKES 3 HITS';
     g.stat('wave', S.wave);
     g.sfx('power');
   }
@@ -316,6 +320,14 @@
   }
 
   function coreHit(g, b) {
+    if (S.wave <= PRACTICE_WAVES) {
+      S.saved++; S.streak = 0; S.coreHitT = 0.35;
+      g.fx.ring(CX, CY, '#A3E635', 46, 0.4); g.fx.burst(CX, CY, '#A3E635', 12, 160, 2.4);
+      g.fx.text(CX, CY - 50, S.saved === 1 ? 'PRACTICE: NO DAMAGE' : 'NO DAMAGE', '#A3E635', 15);
+      g.fx.shake(3, 0.15);
+      TA.tone({ f: 330, f2: 220, d: 0.16, type: 'triangle', v: 0.14 }); g.buzz(15);
+      return;
+    }
     S.hp--; S.hits++; S.hitThisWave = true; S.streak = 0;
     S.coreHitT = 0.5;
     g.stat('core', Math.max(0, S.hp));
@@ -356,6 +368,7 @@
     if (S.wrongT > 0) S.wrongT -= dt;
     if (S.coreHitT > 0) S.coreHitT -= dt;
     if (S.swapT > 0) S.swapT -= dt;
+    S.btnT[0] = Math.max(0, S.btnT[0] - dt); S.btnT[1] = Math.max(0, S.btnT[1] - dt);
     if (S.warnSoundT > 0) S.warnSoundT -= dt;
 
     if (S.phase === 'dead') {
@@ -627,10 +640,36 @@
     }
   }
 
+  function drawButtons(g, ctx) {
+    var live = S.wave >= 2 || S.touched;
+    for (var b = 0; b < CBTN.length; b++) {
+      var R = CBTN[b], pr = S.btnT[b] > 0 ? S.btnT[b] / 0.18 : 0, cur = COLS[S.col];
+      ctx.save();
+      ctx.globalAlpha = live ? 1 : 0.55;
+      ctx.fillStyle = 'rgba(17,21,34,' + (0.78 + 0.15 * pr) + ')'; TA.rrect(ctx, R.x, R.y + pr * 2, R.w, R.h, 18); ctx.fill();
+      ctx.strokeStyle = cur; ctx.lineWidth = 2 + pr * 2; ctx.globalAlpha *= 0.75 + 0.25 * pr; TA.rrect(ctx, R.x, R.y + pr * 2, R.w, R.h, 18); ctx.stroke();
+      ctx.globalAlpha = live ? 1 : 0.55;
+      TA.text(ctx, 'COLOUR', R.x + R.w / 2, R.y + 17 + pr * 2, 11, '#c9d6ff', 'center', '800');
+      var px = R.x + R.w / 2 - (S.ncol - 1) * 13;
+      for (var i = 0; i < S.ncol; i++) {
+        var on = i === S.col, x = px + i * 26, y = R.y + 39 + pr * 2;
+        ctx.globalAlpha = (live ? 1 : 0.55) * (on ? 1 : 0.35);
+        ctx.fillStyle = COLS[i]; ctx.beginPath(); ctx.arc(x, y, on ? 8 : 5.5, 0, TAU); ctx.fill();
+        if (on) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 12, 0, TAU); ctx.stroke(); }
+      }
+      ctx.restore();
+    }
+  }
+  function inBtn(p) {
+    for (var b = 0; b < CBTN.length; b++) { var R = CBTN[b]; if (p.x >= R.x - 6 && p.x <= R.x + R.w + 6 && p.y >= R.y - 8 && p.y <= R.y + R.h + 8) return b; }
+    return -1;
+  }
+
   function draw(g, ctx) {
     if (!S) return;
     var t = S.pulse, i;
     drawBg(g, ctx);
+    if (g.state() !== 'ready') drawButtons(g, ctx);
     for (i = 0; i < S.bolts.length; i++) drawWarning(ctx, S.bolts[i], S.waveT);
     for (i = 0; i < S.bolts.length; i++) if (S.bolts[i].state === 'fly') drawBolt(ctx, S.bolts[i], t);
     // flung bolts
@@ -661,21 +700,12 @@
       ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(W - 110, 32, 96, 3);
       ctx.fillStyle = '#FFD166'; ctx.fillRect(W - 110, 32, 96 * (m >= 6 ? 1 : (S.streak % 8) / 8), 3);
     }
-    // colour pips
-    var px = CX - (S.ncol - 1) * 15, py = H - 26;
-    for (var i = 0; i < S.ncol; i++) {
-      var on = i === S.col, x = px + i * 30;
-      ctx.globalAlpha = on ? 1 : 0.35;
-      ctx.fillStyle = COLS[i]; ctx.beginPath(); ctx.arc(x, py, on ? 7 : 5, 0, TAU); ctx.fill();
-      if (on) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, py, 11, 0, TAU); ctx.stroke(); }
-    }
-    ctx.globalAlpha = 1;
     if (S.wave <= 2 && S.phase !== 'dead') {
-      var msg = S.wave <= 1 ? 'Turn the shield to block every bolt' : 'Tap or Space switches colour';
-      var msg2 = S.wave <= 1 ? 'Drag around · move the mouse · ← →' : 'Coloured bolts pass a shield of another colour';
+      var msg = S.wave <= 1 ? 'Turn the shield to block every bolt' : 'Colour button, Space or click switches colour';
+      var msg2 = S.wave <= 1 ? 'Drag around the ring · move the mouse · ← →' : 'Coloured bolts pass a shield of another colour';
       ctx.globalAlpha = 0.85;
-      TA.text(ctx, msg, CX, H - 66, 13, '#e6e9ff', 'center', '700');
-      TA.text(ctx, msg2, CX, H - 48, 11, '#9aa3c7', 'center', '600');
+      TA.text(ctx, msg, CX, H - 98, 13, '#e6e9ff', 'center', '700');
+      TA.text(ctx, msg2, CX, H - 80, 11, '#9aa3c7', 'center', '600');
       ctx.globalAlpha = 1;
     }
     if (S.bannerT > 0) {
@@ -700,10 +730,10 @@
     };
   }
   TA.run({
-    slug: 'core-guard', width: W, height: H, maxScale: 1.25,
+    slug: 'core-guard', width: W, height: H, maxScale: 1.25, waitForInput: true,
     coachAt: 0.11,
     modes: [
-      { id: 'endless', label: 'Endless', hint: 'Waves get faster and denser forever. The core takes 3 hits.' },
+      { id: 'endless', label: 'Endless', hint: 'Waves get faster and denser forever. Wave 1 is practice; then the core takes 3 hits.' },
       { id: 'daily', label: "Today's run", hint: 'The same waves for everyone today. Your best for today is kept.' }
     ],
     seedSalt: 41,
@@ -720,11 +750,18 @@
     },
     down: function (g, p, e) {
       if (e.pointerType === 'mouse') { switchColour(g); S.target = S.angle + wrap(angAt(p) - S.angle); return; }
+      var bi = inBtn(p);
+      if (bi > -1) {
+        S.onBtn = true; S.touched = true; S.btnT[bi] = 0.18; S.lastTouchA = null;
+        if (S.ncol > 1) switchColour(g); g.buzz(8);
+        return;
+      }
+      S.onBtn = false;
       S.lastTouchA = Math.hypot(p.x - CX, p.y - CY) > 24 ? angAt(p) : null;
     },
     move: function (g, p, dx, dy, e) {
       if (e.pointerType === 'mouse') { S.target = S.angle + wrap(angAt(p) - S.angle); return; }
-      if (!g.ptr.down) return;
+      if (!g.ptr.down || S.onBtn) return;
       if (Math.hypot(p.x - CX, p.y - CY) < 24) { S.lastTouchA = null; return; }
       var a = angAt(p);
       if (S.lastTouchA != null) {
@@ -734,8 +771,7 @@
       S.lastTouchA = a;
     },
     up: function (g, p, info, e) {
-      if (e.pointerType !== 'mouse' && info.tap) switchColour(g);
-      S.lastTouchA = null;
+      S.lastTouchA = null; S.onBtn = false;
     },
     key: function (g, k) {
       if (k === 'Space' || k === 'ArrowUp' || k === 'ArrowDown' || k === 'KeyW' || k === 'KeyS' || k === 'ShiftLeft' || k === 'ShiftRight') switchColour(g);

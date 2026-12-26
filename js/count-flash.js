@@ -13,6 +13,8 @@
   var VIOLET = '#8B5CF6', BLUE = '#4D8DFF', CYAN = '#35D9F2', PINK = '#F472B6', GREEN = '#A3E635', GOLD = '#FFD166', RED = '#ff4d6d';
   var PANEL = { x: 16, y: 84, w: 368, h: 340 };
   var DAILY_ROUNDS = 20, LIVES = 3, WOBBLE = 4, GAP = 10, MASK_T = 0.24;
+  /* Endless: misses in the first WARMUP questions cost no heart; HEAL_STREAK right in a row (before question HEAL_UNTIL) win a lost heart back */
+  var WARMUP = 5, HEAL_STREAK = 5, HEAL_UNTIL = 25;
   var COLS = [
     { id: 0, name: 'PINK', hex: '#F472B6' },
     { id: 1, name: 'CYAN', hex: '#35D9F2' },
@@ -266,7 +268,7 @@
     S = {
       r: 0, rd: null, phase: 'get', pt: 0, anim: S ? S.anim : 0,
       misses: 0, streak: 0, bestStreak: 0, solved: 0, fastest: 0, busiest: 0, shortest: 0, result: '', picked: -1,
-      sel: 0, kbd: false, banner: '', bannerT: 0, bannerC: GOLD, tickT: 0, lastPts: 0, heartT: [0, 0, 0],
+      sel: 0, kbd: false, banner: '', bannerT: 0, bannerC: GOLD, tickT: 0, lastPts: 0, heartT: [0, 0, 0], healT: [0, 0, 0],
       daily: g.mode === 'daily', rounds: null, seen: {}, overSent: false, markT: 0, marksShown: 0, askLeft: 0,
       deco: []
     };
@@ -303,6 +305,7 @@
     S.seen[key] = 1; if (!rd.qFirst) S.seen.after = 1; if (rd.wobble) S.seen.wobble = 1;
     if (note && !first) { S.banner = note[0]; S.bannerC = note[1]; S.bannerT = 1.6; S.getT += 0.5; g.sfx('power'); }
     if (first) { S.banner = 'COUNT FAST, THE SHAPES VANISH'; S.bannerC = CYAN; S.bannerT = 1.25; }
+    else if (!S.daily && r === WARMUP && !note) { S.banner = 'WARM-UP OVER: MISSES COST HEARTS'; S.bannerC = PINK; S.bannerT = 1.6; S.getT += 0.5; g.sfx('power'); }
   }
 
   function startFlash(g) {
@@ -348,6 +351,13 @@
       g.fx.ring(cx, cy, GREEN, 80, 0.45);
       g.fx.text(cx, tr.y - 6, '+' + pts, quick ? GOLD : '#ffffff', 20 + Math.min(10, S.streak));
       g.sfx('coin', Math.min(9, S.streak));
+      if (!S.daily && S.misses > 0 && S.r < HEAL_UNTIL && S.streak % HEAL_STREAK === 0) {
+        S.misses--; S.heartT[S.misses] = 0; S.healT[S.misses] = 0.001;
+        var hx2 = W / 2 + (S.misses - 1) * 30;
+        g.fx.burst(hx2, 30, PINK, 16, 180, 2.6); g.fx.ring(hx2, 30, PINK, 26, 0.45);
+        g.fx.text(W / 2, PANEL.y + PANEL.h - 26, 'HEART BACK', PINK, 20);
+        [0, 2, 4, 7].forEach(function (k, j) { TA.tone({ f: TA.note(k, 523), d: 0.14, type: 'triangle', v: 0.12, at: j * 0.06 }); });
+      }
       if (mult > before) {
         g.sfx('combo', mult); g.fx.text(W / 2, PANEL.y + 40, 'x' + mult + ' MULTIPLIER', PINK, 28);
         g.fx.flash(VIOLET, 0.14); g.fx.shake(4, 0.15);
@@ -368,10 +378,13 @@
 
   function miss(g, why, cx, cy) {
     S.result = why; S.streak = 0;
-    if (!S.daily) { S.misses++; S.heartT[S.misses - 1] = 0.001; }
-    g.fx.shake(9, 0.3); g.fx.flash('#ff2e5b', 0.2); g.fx.hitstop(0.06);
+    var free = !S.daily && S.r < WARMUP;
+    if (!S.daily && !free) { S.misses++; S.heartT[S.misses - 1] = 0.001; S.healT[S.misses - 1] = 0; }
+    if (free) { g.fx.shake(4, 0.2); g.fx.flash('#ff2e5b', 0.08); }
+    else { g.fx.shake(9, 0.3); g.fx.flash('#ff2e5b', 0.2); g.fx.hitstop(0.06); }
     g.fx.burst(cx, cy, RED, 14, 200, 2.8);
     if (why === 'slow') g.fx.text(W / 2, PANEL.y + PANEL.h / 2, 'TOO SLOW', RED, 30);
+    if (free) { g.fx.text(W / 2, PANEL.y + PANEL.h - 26, 'WARM-UP: NO HEART LOST', CYAN, 16); TA.tone({ f: 440, f2: 520, d: 0.14, type: 'sine', v: 0.1 }); TA.tone({ f: 392, d: 0.16, type: 'sine', v: 0.08, at: 0.1 }); g.sfx('miss'); g.buzz(20); return; }
     if (!S.daily) g.fx.burst(W / 2 + (S.misses - 2) * 30, 30, PINK, 12, 160, 2.4);
     g.sfx(why === 'slow' ? 'hurt' : 'hit'); g.sfx('miss'); g.buzz([30, 30, 50]);
   }
@@ -399,7 +412,7 @@
   function update(g, dt) {
     S.anim += dt; S.pt += dt;
     if (S.bannerT > 0) S.bannerT -= dt;
-    for (var h = 0; h < 3; h++) if (S.heartT[h] > 0) S.heartT[h] += dt;
+    for (var h = 0; h < 3; h++) { if (S.heartT[h] > 0) S.heartT[h] += dt; if (S.healT[h] > 0) { S.healT[h] += dt; if (S.healT[h] > 0.6) S.healT[h] = 0; } }
     animDeco(dt);
     var rd = S.rd;
     if (S.phase === 'get') {
@@ -509,9 +522,10 @@
       for (var h = 0; h < LIVES; h++) {
         var hx = W / 2 + (h - 1) * 30, lost = h < S.misses, ht = S.heartT[h];
         if (lost) heart(ctx, hx, 30, 1.15, '#252a40', 1);
-        else { glow(ctx, hx, 30, 18, PINK, 0.35); heart(ctx, hx, 30, 1.15 + 0.06 * Math.sin(S.anim * 5 + h), PINK, 1); }
+        else { var hp = S.healT[h] > 0 ? 1 + 0.6 * Math.sin(S.healT[h] / 0.6 * Math.PI) : 1; glow(ctx, hx, 30, 18 * hp, PINK, 0.35); heart(ctx, hx, 30, (1.15 + 0.06 * Math.sin(S.anim * 5 + h)) * hp, PINK, 1); }
         if (lost && ht > 0 && ht < 0.5) heart(ctx, hx, 30 - ht * 30, 1.15 + ht * 1.5, PINK, 1 - ht * 2);
       }
+      if (S.r < WARMUP) TA.text(ctx, 'WARM-UP · ' + (WARMUP - S.r) + ' LEFT', W / 2, 54, 11, CYAN, 'center', '800');
     }
     var mult = multFor(S.streak), toNext = 3 - S.streak % 3;
     TA.text(ctx, 'MULTIPLIER', W - 18, 22, 11, '#8a93b8', 'right', '700');
@@ -749,7 +763,7 @@
     slug: 'count-flash', width: W, height: H, maxScale: 1.25,
     coachAt: 0.13,
     modes: [
-      { id: 'endless', label: 'Endless', hint: 'Flashes get shorter and scenes busier. Three misses ends the run.' },
+      { id: 'endless', label: 'Endless', hint: 'Flashes get shorter and scenes busier. The first 5 questions are warm-up; then three misses ends the run.' },
       { id: 'daily', label: "Today's run", hint: 'The same 20 questions for everyone today. Misses only cost your streak.' }
     ],
     seedSalt: 83,

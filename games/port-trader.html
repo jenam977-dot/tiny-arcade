@@ -22,8 +22,8 @@
 <meta name="twitter:description" content="Port Trader: a quick trading game on a glowing sea map. Buy grain, tea, silk and gems where they are cheap, sail to where they sell high, ride storms, festivals and shortages, and upgrade your hold before day 30. Endless seasons and a daily seeded sea. Free in your browser.">
 <meta name="twitter:image" content="https://arcade.manasonroads.cv/img/share/port-trader.png">
 <script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<link rel="stylesheet" href="../styles.css?v=20261226-q1">
-<link rel="stylesheet" href="../css/game.css?v=20261226-q1">
+<link rel="stylesheet" href="../styles.css?v=20261226-11">
+<link rel="stylesheet" href="../css/game.css?v=20261226-11">
 <!-- gp:ld -->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://arcade.manasonroads.cv/"},{"@type":"ListItem","position":2,"name":"Explore games","item":"https://arcade.manasonroads.cv/#explore"},{"@type":"ListItem","position":3,"name":"Port Trader","item":"https://arcade.manasonroads.cv/games/port-trader.html"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Port Trader","url":"https://arcade.manasonroads.cv/games/port-trader.html","description":"Port Trader: a quick trading game on a glowing sea map. Buy grain, tea, silk and gems where they are cheap, sail to where they sell high, ride storms, festivals and shortages, and upgrade your hold before day 30. Endless seasons and a daily seeded sea. Free in your browser.","genre":["Strategy","Brain"],"gamePlatform":"Web browser","applicationCategory":"Game","isAccessibleForFree":true,"image":"https://arcade.manasonroads.cv/img/share/port-trader.png"}</script>
@@ -101,11 +101,11 @@
 <div class="overlay-card">
 <p class="gp-ov-kicker">Ready to play</p>
 <h2>Port Trader</h2>
-<p>You have a small ship, <strong>120 coins</strong> and <strong>30 days</strong>. Each port prices four goods. <strong>Buy</strong> where a good is cheap, tap another port to <strong>sail</strong> there (each trip costs days), and <strong>sell</strong> where it pays more. Your score is your coins when day 30 closes.</p>
+<p>You have a small ship, <strong>120 coins</strong> and <strong>30 days</strong>. Each port prices four goods. <strong>Buy</strong> where a good is cheap, tap another port to <strong>sail</strong> there (each trip costs days), and <strong>sell</strong> where it pays more. Your first runs walk you through your first trade step by step. Your score is your coins when day 30 closes.</p>
 <div class="chips mode-row" id="modeRow" role="group" aria-label="Game mode"></div>
 <p class="mode-hint" id="modeHint"></p>
 <button class="btn btn-primary btn-lg" id="startBtn" type="button">▶ Start Game</button>
-<p class="keys-hint">Phone or mouse: tap a port to plan a trip, tap BUY and SELL (hold to repeat). Keys: arrows pick a good and a port, B buy, S sell, Q quantity, Space sail, W wait, U upgrade.</p>
+<p class="keys-hint">Phone or mouse: tap a good, slide right to buy or left to sell, tap the big button, then tap a port and SAIL. Keys: up and down pick a good, left and right set the amount, Enter trades, B buys all you can, S sells all, Q and E pick a port, Space sails, W waits, U upgrades.</p>
 </div>
 </div>
 <div class="overlay hidden gp-ov-pause" id="pauseOverlay">
@@ -138,14 +138,15 @@
 <div class="panel-body">
 <p>Six ports sit on a small sea. Every port makes one good cheaply and wants another badly, and the news moves prices every day. Find the gaps and sail them before they close.</p>
 <ul>
-<li><strong>Trade:</strong> the BUY button shows what one unit costs here and the SELL button what it fetches. Pick <strong>x1</strong>, <strong>x5</strong> or <strong>MAX</strong> above the market. Each unit you buy pushes that price up a little, and each one you sell pushes it down, so the gap you trade narrows as you go. Your push fades by half every day.</li>
-<li><strong>Plan:</strong> tap a port on the map to see the trip length and, next to each good, what it sells for there, in green when it beats today's buy price. Tap a good's name to show its price at every port on the map.</li>
-<li><strong>Sail:</strong> tap SAIL to go. Every day of the trip, prices drift and news arrives. A trip that would end after day 30 is not allowed. WAIT 1 DAY stays in port.</li>
+<li><strong>Trade:</strong> tap a good to pick it. Each row shows what one unit costs (<em>buy</em>) and fetches (<em>sell</em>) here, and the best price out at sea. Slide the knob right to choose how many to buy or left to choose how many to sell, then tap the big button: it shows the exact total and, for a sale, your profit. Each unit you buy pushes that price up a little and each one you sell pushes it down, so the gap narrows as you go. Your push fades by half every day.</li>
+<li><strong>First trade:</strong> in your first runs a gold line walks you through it: buy the good that is cheapest here, tap the port that pays most, sail, and sell.</li>
+<li><strong>Plan:</strong> tap a port on the map to see the trip length and, next to each good, what it sells for there, in green when it beats today's buy price. The map always shows the picked good's price at every port.</li>
+<li><strong>Sail:</strong> tap SAIL to go. Every day of the trip, prices drift and news arrives. A trip that would end after day 30 is not allowed. WAIT stays in port for a day. When you dock, your best sale there is lined up for you.</li>
 <li><strong>Arrows:</strong> the arrow by each good shows whether its price here rose or fell since yesterday.</li>
 <li><strong>News:</strong> a <strong>storm</strong> adds a day to any trip in or out of that port, a <strong>festival</strong> lifts every price there, a <strong>shortage</strong> drives one good up and a <strong>glut</strong> drives one good down. Icons on the map show the days left.</li>
 <li><strong>Hold:</strong> upgrade from 10 crates up to 150. Bigger holds cost more each time.</li>
 <li><strong>Day 30:</strong> close the season and any cargo still aboard sells at that dock.</li>
-<li><strong>Endless:</strong> meet each season's coin goal to sail into the next one, where the goal is higher, news comes more often and one port changes its trade.</li>
+<li><strong>Endless:</strong> meet each season's coin goal to sail into the next one, where the goal is higher, news comes more often and one port changes its trade. Every season you clear earns a new rank, from Deckhand up to Ocean Legend.</li>
 <li><strong>Today's run</strong> is one season on a seeded sea, so everyone gets the same ports, prices and news for the day.</li>
 <li>Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause. Your best score is saved on this device only.</li>
 </ul>
@@ -214,10 +215,10 @@ P.paintBest();})();</script>
 </div>
 <span class="footer-signature" aria-hidden="true">TINY ARCADE</span>
 </footer>
-<script src="../js/arcade.js?v=20261226-q1"></script>
-<script src="../js/kit.js?v=20261226-q1"></script>
-<script src="../js/port-trader.js?v=20261226-fx"></script>
-<script src="../js/games-data.js?v=20261225-6" defer></script>
+<script src="../js/arcade.js?v=20261226-12"></script>
+<script src="../js/kit.js?v=20261226-11"></script>
+<script src="../js/port-trader.js?v=20261226-12"></script>
+<script src="../js/games-data.js?v=20261226-12" defer></script>
 <script src="../js/motion.js?v=20261225-5" defer></script>
 <script src="../js/achievements.js?v=20261225-6" defer></script>
 </body>

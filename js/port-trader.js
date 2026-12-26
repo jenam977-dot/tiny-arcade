@@ -8,7 +8,7 @@
    Built on js/kit.js. */
 (function () {
   'use strict';
-  var C = TA.clamp, W = 480, H = 720;
+  var C = TA.clamp, W = 400, H = 720;
   var BG0 = '#080A12', BG1 = '#111522', VIO = '#8B5CF6', BLU = '#4D8DFF', CY = '#35D9F2', PINK = '#F472B6', GRN = '#A3E635', GOLD = '#FFD166', RED = '#FF6B8B';
   var DIM = '#7d87b2', TXT = '#e8ecff';
 
@@ -30,18 +30,14 @@
     return Math.round(GOALS[GOALS.length - 1] * Math.pow(1.3, season - GOALS.length) / 1000) * 1000;
   }
   var NAMES = ['Coralbay', 'Saltmere', 'Ember Isle', 'Lanternport', 'Mistholm', 'Jade Reef', 'Driftwick', 'Sunhaven', 'Glasscove', 'Brinehold'];
-  /* map: x 8..472, y 66..336 */
-  var MAP = { x: 8, y: 66, w: 464, h: 270 };
-  var POS = [[80, 124], [206, 96], [392, 116], [116, 278], [252, 206], [396, 282]];
-  /* the ship ties up just east of a port's light */
-  function dockX(p) { return POS[p][0] + 23; }
-  function dockY(p) { return POS[p][1] - 4; }
+  /* the sea chart the trip lengths come from (the screen draws it smaller, see POS) */
+  var POS0 = [[80, 124], [206, 96], [392, 116], [116, 278], [252, 206], [396, 282]];
   var BASE_DAYS = [];
   (function () {
     for (var a = 0; a < NP; a++) {
       BASE_DAYS.push([]);
       for (var b = 0; b < NP; b++) {
-        var d = Math.hypot(POS[a][0] - POS[b][0], POS[a][1] - POS[b][1]);
+        var d = Math.hypot(POS0[a][0] - POS0[b][0], POS0[a][1] - POS0[b][1]);
         BASE_DAYS[a].push(a === b ? 0 : Math.max(1, Math.round(d / 100)));
       }
     }
@@ -245,27 +241,37 @@
     return this.reshuffle();
   };
 
-  /* ---------- layout ---------- */
-  var TOP_H = 62;
-  var STRIP = { x: 8, y: 344, w: 464, h: 48 }, SAIL_BTN = { x: 338, y: 346, w: 132, h: 44 };
-  var MKT_Y = 402, ROW_Y = 432, ROW_H = 56, ROW_GAP = 0;
-  var SELL_BTN = { x: 266, w: 98, h: 44 }, BUY_BTN = { x: 370, w: 100, h: 44 };
-  var QTY = [1, 5, 0], QTY_LBL = ['x1', 'x5', 'MAX'], QTY_X = [306, 362, 418], QTY_W = 52, QTY_Y = MKT_Y - 13, QTY_H = 26;
-  var BOT_Y = 662, BOT_H = 48, UP_BTN = { x: 10, y: BOT_Y, w: 226, h: BOT_H }, WAIT_BTN = { x: 244, y: BOT_Y, w: 226, h: BOT_H };
-  function rowY(j) { return ROW_Y + j * (ROW_H + ROW_GAP); }
+  /* ---------- layout: a 400x720 portrait screen, every control 44 px or more ---------- */
+  var TOP_H = 58;
+  var MAP = { x: 8, y: 60, w: 384, h: 258 };
+  /* ports drawn on the map (the trip lengths come from POS0, the rules' own chart) */
+  var POS = POS0.map(function (p) { return [MAP.x + (p[0] - 8) * MAP.w / 464, MAP.y + (p[1] - 66) * MAP.h / 270]; });
+  function dockX(p) { return POS[p][0] + 21; }
+  function dockY(p) { return POS[p][1] - 4; }
+  var HEAD_Y = 330;                                   /* market header / guide line */
+  var ROW_Y = 344, ROW_H = 48;                        /* four goods, one row each: tap to pick */
+  var SLD = { x0: 60, x1: 340, y: 560, top: 538, bot: 584 };   /* the one buy / sell slider */
+  var GO_BTN = { x: 14, y: 590, w: 372, h: 48 };      /* do the trade the slider shows */
+  var BOT_Y = 648, BOT_H = 58;
+  var UP_BTN = { x: 10, y: BOT_Y, w: 118, h: BOT_H }, WAIT_BTN = { x: 136, y: BOT_Y, w: 118, h: BOT_H }, SAIL_BTN = { x: 262, y: BOT_Y, w: 128, h: BOT_H };
+  function rowY(j) { return ROW_Y + j * ROW_H; }
+  function rowR(j) { return { x: 12, y: rowY(j), w: W - 24, h: ROW_H - 4 }; }
   function inR(r, x, y, pad) { pad = pad || 0; return x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad; }
-  function sellR(j) { return { x: SELL_BTN.x, y: rowY(j) + (ROW_H - SELL_BTN.h) / 2 - 2, w: SELL_BTN.w, h: SELL_BTN.h }; }
-  function buyR(j) { return { x: BUY_BTN.x, y: rowY(j) + (ROW_H - BUY_BTN.h) / 2 - 2, w: BUY_BTN.w, h: BUY_BTN.h }; }
   function fmt(n) { n = Math.round(n); var s = String(Math.abs(n)), o = ''; while (s.length > 3) { o = ',' + s.slice(-3) + o; s = s.slice(0, -3); } return (n < 0 ? '-' : '') + s + o; }
   function rgba(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
   var FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+  function fit(ctx, str, x, y, size, maxW, col, align, weight) {
+    var sz = size; ctx.font = (weight || '800') + ' ' + sz + 'px ' + FONT;
+    while (sz > 12 && ctx.measureText(str).width > maxW) { sz -= 0.5; ctx.font = (weight || '800') + ' ' + sz + 'px ' + FONT; }
+    TA.text(ctx, str, x, y, sz, col, align || 'center', weight || '800');
+  }
 
   /* ---------- cached background: sea, islands, panels ---------- */
   var bgCanvas = null, bgR = 0;
   var WAVES = [];
   (function () {
     var r = TA.rng(4242);
-    for (var i = 0; i < 46; i++) WAVES.push({ x: MAP.x + 14 + r() * (MAP.w - 28), y: MAP.y + 14 + r() * (MAP.h - 28), ph: r() * 6.28, s: 5 + r() * 5 });
+    for (var i = 0; i < 40; i++) WAVES.push({ x: MAP.x + 14 + r() * (MAP.w - 28), y: MAP.y + 14 + r() * (MAP.h - 28), ph: r() * 6.28, s: 5 + r() * 5 });
   })();
   function island(x, ctx, cx, cy, rr, seed) {
     var r = TA.rng(seed), n = 11, pts = [];
@@ -286,38 +292,38 @@
     var x = c.getContext('2d'); x.scale(R, R);
     var gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, BG1); gr.addColorStop(1, BG0);
     x.fillStyle = gr; x.fillRect(0, 0, W, H);
-    /* sea */
-    TA.rrect(x, MAP.x, MAP.y, MAP.w, MAP.h, 18);
-    var sg = x.createRadialGradient(W / 2, MAP.y + MAP.h / 2, 30, W / 2, MAP.y + MAP.h / 2, 300);
+    TA.rrect(x, MAP.x, MAP.y, MAP.w, MAP.h, 16);
+    var sg = x.createRadialGradient(W / 2, MAP.y + MAP.h / 2, 30, W / 2, MAP.y + MAP.h / 2, 280);
     sg.addColorStop(0, '#0f2147'); sg.addColorStop(1, '#0a1128');
     x.fillStyle = sg; x.fill();
-    x.save(); TA.rrect(x, MAP.x, MAP.y, MAP.w, MAP.h, 18); x.clip();
+    x.save(); TA.rrect(x, MAP.x, MAP.y, MAP.w, MAP.h, 16); x.clip();
     x.strokeStyle = 'rgba(77,141,255,0.08)'; x.lineWidth = 1;
-    for (var gx = MAP.x + 29; gx < MAP.x + MAP.w; gx += 58) { x.beginPath(); x.moveTo(gx, MAP.y); x.lineTo(gx, MAP.y + MAP.h); x.stroke(); }
-    for (var gy = MAP.y + 27; gy < MAP.y + MAP.h; gy += 54) { x.beginPath(); x.moveTo(MAP.x, gy); x.lineTo(MAP.x + MAP.w, gy); x.stroke(); }
-    /* islands, one under each port, plus two small rocks */
-    var IS = [[0, -2, 6, 22], [1, 4, -8, 20], [2, -6, 4, 24], [3, 6, -4, 23], [4, -4, 6, 21], [5, 2, -6, 22]];
+    for (var gx = MAP.x + 24; gx < MAP.x + MAP.w; gx += 48) { x.beginPath(); x.moveTo(gx, MAP.y); x.lineTo(gx, MAP.y + MAP.h); x.stroke(); }
+    for (var gy = MAP.y + 26; gy < MAP.y + MAP.h; gy += 52) { x.beginPath(); x.moveTo(MAP.x, gy); x.lineTo(MAP.x + MAP.w, gy); x.stroke(); }
+    var IS = [[0, -2, 6, 20], [1, 4, -7, 18], [2, -6, 4, 21], [3, 6, -4, 20], [4, -4, 6, 19], [5, 2, -6, 20]];
     IS.forEach(function (s, i) {
       var px = POS[s[0]][0] + s[1], py = POS[s[0]][1] + s[2];
-      island(x, x, px, py, s[3] + 12, 77 + i * 13);
+      island(x, x, px, py, s[3] + 11, 77 + i * 13);
       x.fillStyle = 'rgba(53,217,242,0.07)'; x.fill();
       island(x, x, px, py, s[3], 77 + i * 13);
       var ig = x.createLinearGradient(px, py - s[3], px, py + s[3]); ig.addColorStop(0, '#1d3b3a'); ig.addColorStop(1, '#12252c');
       x.fillStyle = ig; x.fill(); x.lineWidth = 1.6; x.strokeStyle = 'rgba(163,230,53,0.35)'; x.stroke();
+      /* palms */
+      x.strokeStyle = 'rgba(163,230,53,0.55)'; x.lineWidth = 1.4;
+      for (var k = 0; k < 2; k++) { var tx = px - 12 + k * 26, ty = py + 3 - k * 4; x.beginPath(); x.moveTo(tx, ty + 6); x.quadraticCurveTo(tx + 1, ty, tx + 3, ty - 4); x.stroke(); x.beginPath(); x.arc(tx + 3, ty - 5, 3.2, Math.PI, 0); x.stroke(); }
     });
-    [[330, 190, 9, 5], [160, 186, 7, 9], [300, 300, 6, 11]].forEach(function (s) {
+    [[276, 182, 8, 5], [140, 178, 6, 9], [252, 286, 5, 11]].forEach(function (s) {
       island(x, x, s[0], s[1], s[2], s[3]); x.fillStyle = '#16262f'; x.fill(); x.strokeStyle = 'rgba(53,217,242,0.25)'; x.lineWidth = 1.2; x.stroke();
     });
-    /* compass */
-    x.translate(MAP.x + MAP.w - 30, MAP.y + MAP.h - 30);
+    x.translate(MAP.x + MAP.w - 26, MAP.y + 26);
     x.strokeStyle = 'rgba(139,92,246,0.35)'; x.lineWidth = 1.2;
-    x.beginPath(); x.arc(0, 0, 14, 0, 6.2832); x.stroke();
+    x.beginPath(); x.arc(0, 0, 12, 0, 6.2832); x.stroke();
     x.fillStyle = 'rgba(139,92,246,0.5)';
-    x.beginPath(); x.moveTo(0, -18); x.lineTo(4, 0); x.lineTo(0, 18); x.lineTo(-4, 0); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(0, -16); x.lineTo(3.5, 0); x.lineTo(0, 16); x.lineTo(-3.5, 0); x.closePath(); x.fill();
     x.restore();
-    TA.rrect(x, MAP.x, MAP.y, MAP.w, MAP.h, 18); x.lineWidth = 1.5; x.strokeStyle = 'rgba(77,141,255,0.35)'; x.stroke();
+    TA.rrect(x, MAP.x, MAP.y, MAP.w, MAP.h, 16); x.lineWidth = 1.5; x.strokeStyle = 'rgba(77,141,255,0.35)'; x.stroke();
     /* market panel */
-    TA.rrect(x, 8, MKT_Y - 26, W - 16, rowY(NG) - MKT_Y + 30, 18); x.fillStyle = 'rgba(16,20,40,0.88)'; x.fill();
+    TA.rrect(x, 8, HEAD_Y - 16, W - 16, GO_BTN.y + GO_BTN.h - HEAD_Y + 24, 16); x.fillStyle = 'rgba(16,20,40,0.9)'; x.fill();
     x.lineWidth = 1.2; x.strokeStyle = 'rgba(139,92,246,0.28)'; x.stroke();
     return (bgCanvas = c);
   }
@@ -399,16 +405,15 @@
     ctx.closePath(); ctx.fill(); ctx.restore();
   }
   function button(ctx, r, label, sub, col, on, press, pulse) {
-    var a = on ? 1 : 0.45, sc = press ? 0.96 : 1 + (pulse || 0) * 0.06;
+    var sc = press ? 0.96 : 1 + (pulse || 0) * 0.05;
     ctx.save(); ctx.translate(r.x + r.w / 2, r.y + r.h / 2); ctx.scale(sc, sc);
-    TA.rrect(ctx, -r.w / 2, -r.h / 2, r.w, r.h, 12);
-    ctx.fillStyle = on ? rgba(col, press ? 0.3 : 0.16) : 'rgba(30,34,56,0.7)'; ctx.fill();
-    ctx.lineWidth = on ? 2 : 1.2; ctx.strokeStyle = on ? col : 'rgba(125,135,178,0.35)'; ctx.stroke();
-    ctx.globalAlpha = a;
+    TA.rrect(ctx, -r.w / 2, -r.h / 2, r.w, r.h, 14);
+    ctx.fillStyle = on ? rgba(col, press ? 0.34 : 0.18) : 'rgba(30,34,56,0.75)'; ctx.fill();
+    ctx.lineWidth = on ? 2.2 : 1.2; ctx.strokeStyle = on ? col : 'rgba(125,135,178,0.35)'; ctx.stroke();
     if (sub) {
-      TA.text(ctx, label, 0, -7, 15, on ? '#fff' : DIM, 'center', '800');
-      TA.text(ctx, sub, 0, 11, 11, on ? col : DIM, 'center', '700');
-    } else TA.text(ctx, label, 0, 1, 16, on ? '#fff' : DIM, 'center', '800');
+      fit(ctx, label, 0, -9, 16, r.w - 14, on ? '#fff' : DIM, 'center', '900');
+      fit(ctx, sub, 0, 12, 12, r.w - 12, on ? col : DIM, 'center', '700');
+    } else fit(ctx, label, 0, 1, 17, r.w - 16, on ? '#fff' : DIM, 'center', '900');
     ctx.restore();
   }
 
@@ -417,89 +422,121 @@
   function newRun(g) {
     var v = new Voyage(seedOf(g.rng), g.mode !== 'daily');
     S = {
-      v: v, phase: 'trade', at: 0, dest: -1, good: 0, qty: 0, sail: null,
+      v: v, phase: 'trade', at: 0, dest: -1, good: 0, amt: 0, drag: false, sail: null,
       shipX: dockX(v.port), shipY: dockY(v.port), face: 1,
-      news: [], newsT: 0, pulse: [0, 0, 0, 0], press: null, rep: null,
+      news: [], newsT: 0, pulse: [0, 0, 0, 0], press: null,
       flyers: [], banner: '', bannerSub: '', bannerT: 0, bannerCol: GOLD, closeT: 0,
-      coinFx: 0, holdFx: 0, dayFx: 0, hint: '', hintT: 0, wake: [], tut: true, lastAction: 0, endT: 0, result: null
+      coinFx: 0, holdFx: 0, dayFx: 0, hint: '', hintT: 0, wake: [], endT: 0, result: null,
+      coinShow: v.coins, guide: TA.store.get('tinyarcade_plays_port-trader', 0) <= 3, guided: false, firstSale: false, gAt: null
     };
     g.setScore(v.coins);
     g.stat('day', 1); g.stat('hold', '0/' + v.cap());
     if (v.endless) banner('SEASON 1', 'Goal: ' + fmt(v.goal) + ' coins by day 30', GOLD);
-    else banner("TODAY'S SEA", 'Same ports and prices for everyone', CY);
-    say('Buy low here, sail, sell high there.');
+    else banner("TODAY'S SEA", 'Same ports, prices and news for everyone', CY);
+    setGood(tutGood());
   }
-  function banner(t, sub, col) { S.banner = t; S.bannerSub = sub || ''; S.bannerT = 2; S.bannerCol = col || GOLD; }
-  function say(msg, col) { S.news.unshift({ msg: msg, col: col || TXT, t: 0 }); if (S.news.length > 3) S.news.length = 3; S.newsT = 4; }
-  function hint(msg) { S.hint = msg; S.hintT = 1.8; }
+  /* a title for every season cleared: something to sail for */
+  var RANKS = ['Deckhand', 'Trader', 'Merchant', 'Captain', 'Fleet Owner', 'Harbour Master', 'Sea Baron', 'Trade Prince', 'Ocean Legend'];
+  function rankOf(cleared) { return cleared <= 0 ? RANKS[0] : cleared < RANKS.length ? RANKS[cleared] : RANKS[RANKS.length - 1] + ' ' + (cleared - RANKS.length + 2); }
+  function banner(t, sub, col) { S.banner = t; S.bannerSub = sub || ''; S.bannerT = 2.4; S.bannerCol = col || GOLD; }
+  function say(msg, col) { S.news.unshift({ msg: msg, col: col || TXT, t: 0 }); if (S.news.length > 3) S.news.length = 3; S.newsT = 4.5; }
+  function hint(msg) { S.hint = msg; S.hintT = 2.2; }
   function sync(g) {
     var v = S.v;
     g.setScore(v.coins);
     g.stat('day', v.day); g.stat('hold', v.used() + '/' + v.cap());
   }
 
-  /* ---------- actions ---------- */
-  function qtyN(j, selling) {
-    var v = S.v, q = QTY[S.qty];
-    if (selling) return q ? Math.min(q, v.cargo[j]) : v.cargo[j];
-    return q ? q : v.maxBuy(j);
+  /* ---------- the slider: left sells what you carry, right buys ---------- */
+  var SCX = (SLD.x0 + SLD.x1) / 2;
+  function lim(j) { var v = S.v; return { sell: v.cargo[j], buy: S.phase === 'trade' ? v.maxBuy(j) : 0 }; }
+  function defaultAmt(j) {
+    var v = S.v, c = v.cargo[j], mb = v.maxBuy(j);
+    if (c > 0 && v.bid(v.port, j) > v.avgPaid(j)) return -c;
+    if (mb > 0) return mb;
+    return c > 0 ? -c : 0;
   }
-  function doBuy(g, j, silentFail) {
+  function setGood(j) { S.good = j; S.amt = defaultAmt(j); }
+  function amtToX(a) {
+    var L = lim(S.good);
+    if (a > 0) return L.buy ? SCX + 14 + (SLD.x1 - SCX - 14) * a / L.buy : SCX;
+    if (a < 0) return L.sell ? SCX - 14 - (SCX - 14 - SLD.x0) * (-a) / L.sell : SCX;
+    return SCX;
+  }
+  function xToAmt(x) {
+    var L = lim(S.good);
+    if (x > SCX + 10 && L.buy) return C(Math.round((x - SCX - 14) / (SLD.x1 - SCX - 14) * L.buy), 1, L.buy);
+    if (x < SCX - 10 && L.sell) return -C(Math.round((SCX - 14 - x) / (SCX - 14 - SLD.x0) * L.sell), 1, L.sell);
+    return 0;
+  }
+  function clampAmt() { var L = lim(S.good); S.amt = C(S.amt, -L.sell, L.buy); }
+
+  /* ---------- actions ---------- */
+  function doBuy(g, j, n) {
     if (S.phase !== 'trade') return false;
-    var v = S.v, n = qtyN(j, false);
-    S.good = j;
-    if (v.used() >= v.cap()) { if (!silentFail) { g.sfx('miss'); hint('Hold is full. Sell, or upgrade your hold.'); S.holdFx = 0.5; } return false; }
-    if (v.ask(v.port, j) > v.coins) { if (!silentFail) { g.sfx('miss'); hint('Not enough coins'); S.coinFx = -0.5; } return false; }
+    var v = S.v;
+    if (S.good !== j) setGood(j);
+    if (v.used() >= v.cap()) { g.sfx('miss'); hint('Hold is full. Sell, or upgrade your hold.'); S.holdFx = 0.5; return false; }
+    if (v.ask(v.port, j) > v.coins) { g.sfx('miss'); hint('Not enough coins for ' + GOODS[j].name.toLowerCase()); S.coinFx = -0.5; return false; }
     var r = v.buy(j, Math.max(1, n));
     if (!r.n) return false;
-    S.tut = false;
-    var b = buyR(j);
-    g.fx.text(b.x + b.w / 2, b.y - 4, '-' + fmt(r.spent), PINK, 16);
-    g.fx.burst(b.x + b.w / 2, b.y + b.h / 2, GOODS[j].col, 6 + Math.min(10, r.n), 140, 2.4, 0.4);
-    S.pulse[j] = 1; S.holdFx = 0.4; S.coinFx = -0.35;
-    TA.tone({ f: 520 - j * 40, f2: 300 - j * 20, d: 0.07, type: 'triangle', v: 0.16 });
-    TA.tone({ noise: true, f: 1400, f2: 500, d: 0.05, v: 0.08, at: 0.02 });
-    for (var i = 0; i < Math.min(4, r.n); i++) S.flyers.push({ x0: b.x + b.w / 2, y0: b.y + b.h / 2, x1: 420, y1: 22, t: -i * 0.05, d: 0.42, col: GOODS[j].col, kind: j });
-    sync(g); return true;
+    var cx = GO_BTN.x + GO_BTN.w / 2, cy = GO_BTN.y;
+    g.fx.text(cx, cy - 6, '-' + fmt(r.spent) + ' coins', PINK, 17);
+    g.fx.burst(cx, GO_BTN.y + GO_BTN.h / 2, GOODS[j].col, 8 + Math.min(12, r.n), 170, 2.6, 0.45);
+    S.pulse[j] = 1; S.holdFx = 0.5; S.coinFx = -0.4;
+    TA.tone({ f: 520 - j * 40, f2: 300 - j * 20, d: 0.08, type: 'triangle', v: 0.16 });
+    TA.tone({ noise: true, f: 1400, f2: 500, d: 0.06, v: 0.09, at: 0.02 });
+    for (var i = 0; i < Math.min(6, r.n); i++) S.flyers.push({ x0: cx + (i - 2.5) * 16, y0: cy + 20, x1: S.shipX, y1: S.shipY - 6, t: -i * 0.06, d: 0.55, col: GOODS[j].col, kind: j, land: 'ship' });
+    sync(g); S.amt = defaultAmt(j); return true;
   }
-  function doSell(g, j, silentFail) {
+  function doSell(g, j, n) {
     if (S.phase !== 'trade') return false;
-    var v = S.v, n = qtyN(j, true);
-    S.good = j;
-    if (!v.cargo[j]) { if (!silentFail) { g.sfx('miss'); hint('No ' + GOODS[j].name.toLowerCase() + ' in your hold'); } return false; }
+    var v = S.v;
+    if (S.good !== j) setGood(j);
+    if (!v.cargo[j]) { g.sfx('miss'); hint('No ' + GOODS[j].name.toLowerCase() + ' in your hold'); return false; }
     var r = v.sell(j, Math.max(1, n));
     if (!r.n) return false;
-    S.tut = false;
-    var b = sellR(j), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-    g.fx.text(cx, b.y - 4, '+' + fmt(r.earned), GOLD, 17);
-    if (r.n > 1 || Math.abs(r.profit) > 0) {
-      var good = r.profit > 0;
-      g.fx.text(cx - 70, cy, (good ? 'profit +' : 'loss ') + fmt(r.profit), good ? GRN : RED, good && r.profit > 400 ? 20 : 15);
-    }
-    g.fx.burst(cx, cy, GOLD, 8 + Math.min(14, r.n), 190, 2.6, 0.5);
+    var cx = GO_BTN.x + GO_BTN.w / 2, cy = GO_BTN.y;
+    g.fx.text(cx, cy - 6, '+' + fmt(r.earned) + ' coins', GOLD, 19);
+    var good = r.profit > 0;
+    if (r.profit !== 0) g.fx.text(cx, cy - 30, (good ? 'profit +' : 'loss ') + fmt(r.profit), good ? GRN : RED, good && r.profit > 400 ? 22 : 16);
+    g.fx.burst(cx, GO_BTN.y + GO_BTN.h / 2, GOLD, 10 + Math.min(16, r.n), 210, 2.8, 0.55);
     var big = r.profit > Math.max(150, v.coins * 0.12);
-    if (big) { g.fx.shake(5, 0.2); g.fx.ring(cx, cy, GOLD, 90, 0.4); g.buzz(25); }
+    if (big) { g.fx.shake(5, 0.2); g.fx.ring(cx, GO_BTN.y + 24, GOLD, 120, 0.45); g.buzz(25); }
     g.sfx('coin', C(Math.round(r.profit / 60), 0, 9));
     if (r.profit < 0) g.sfx('miss');
-    S.pulse[j] = 1; S.holdFx = 0.4; S.coinFx = 0.5;
-    for (var i = 0; i < Math.min(8, 2 + r.n); i++) S.flyers.push({ x0: cx + (Math.random() - 0.5) * 30, y0: cy, x1: 244, y1: 22, t: -i * 0.04, d: 0.5, col: GOLD, kind: -1 });
-    sync(g); return true;
+    S.pulse[j] = 1; S.holdFx = 0.4; S.coinFx = 0.6;
+    for (var i = 0; i < Math.min(10, 3 + r.n); i++) S.flyers.push({ x0: cx + (Math.random() - 0.5) * 120, y0: cy + 22, x1: W / 2 - 30, y1: 20, t: -i * 0.045, d: 0.55, col: GOLD, kind: -1 });
+    if (good && !S.firstSale) {
+      S.firstSale = true;
+      if (S.guide) { S.guided = true; say('First profit! Keep buying low and selling high.', GRN); g.fx.flash(GRN, 0.12); TA.sfx('win'); }
+    }
+    sync(g); S.amt = defaultAmt(j); return true;
+  }
+  function doTrade(g) {
+    if (S.phase !== 'trade') return false;
+    clampAmt();
+    if (S.amt > 0) return doBuy(g, S.good, S.amt);
+    if (S.amt < 0) return doSell(g, S.good, -S.amt);
+    g.sfx('miss'); hint(S.v.cargo[S.good] ? 'Slide left to sell, right to buy' : 'Slide right to choose how many to buy');
+    return false;
   }
   function doUpgrade(g) {
     if (S.phase !== 'trade') return false;
     var v = S.v, c = v.upCost();
     if (!c) { g.sfx('miss'); hint('Your hold is as big as it gets'); return false; }
-    if (v.coins < c) { g.sfx('miss'); hint('Upgrade needs ' + fmt(c) + ' coins'); S.coinFx = -0.5; return false; }
+    if (v.coins < c) { g.sfx('miss'); hint('A bigger hold costs ' + fmt(c) + ' coins'); S.coinFx = -0.5; return false; }
     v.upgrade();
     g.sfx('power'); g.fx.ring(S.shipX, S.shipY, VIO, 70, 0.5); g.fx.burst(S.shipX, S.shipY, VIO, 18, 200, 3, 0.6);
-    g.fx.text(UP_BTN.x + UP_BTN.w / 2, UP_BTN.y - 10, 'HOLD ' + v.cap(), VIO, 20); g.fx.flash(VIO, 0.12);
-    S.holdFx = 1; S.tut = false;
-    sync(g); return true;
+    g.fx.text(UP_BTN.x + UP_BTN.w / 2, UP_BTN.y - 12, 'HOLD ' + v.cap(), VIO, 20); g.fx.flash(VIO, 0.12);
+    S.holdFx = 1;
+    sync(g); clampAmt(); return true;
   }
   function pickDest(g, p) {
     if (S.phase !== 'trade') return;
     if (p === S.v.port || p === S.dest) { S.dest = -1; g.sfx('click'); return; }
-    S.dest = p; g.sfx('select'); S.tut = false;
+    S.dest = p; g.sfx('select');
+    TA.tone({ f: 660, d: 0.05, type: 'triangle', v: 0.08, at: 0.05 });
     if (!S.v.canSail(p)) hint(S.v.names[p] + ' is too far to reach by day ' + DAYS);
   }
   function doSail(g) {
@@ -508,17 +545,17 @@
     if (p < 0) { g.sfx('miss'); hint('Tap a port on the map first'); return false; }
     if (!v.canSail(p)) { g.sfx('miss'); hint('Too far: you would arrive after day ' + DAYS); return false; }
     var days = v.tripDays(v.port, p);
-    S.sail = { from: v.port, to: p, days: days, t: 0, dur: 0.5 + days * 0.45, done: 0, wait: false };
-    S.phase = 'sail'; S.dest = -1;
-    g.sfx('whoosh'); TA.tone({ f: 196, f2: 262, d: 0.3, type: 'sine', v: 0.18 });
+    S.sail = { from: v.port, to: p, days: days, t: 0, dur: 0.7 + days * 0.5, done: 0, wait: false };
+    S.phase = 'sail'; S.dest = -1; S.drag = false;
+    g.sfx('whoosh'); TA.tone({ f: 196, f2: 262, d: 0.3, type: 'sine', v: 0.18 }); TA.tone({ f: 294, d: 0.25, type: 'triangle', v: 0.1, at: 0.18 });
     return true;
   }
   function doWait(g) {
     if (S.phase !== 'trade') return false;
     var v = S.v;
     if (v.day >= DAYS) { closeSeason(g); return true; }
-    S.sail = { from: v.port, to: v.port, days: 1, t: 0, dur: 0.55, done: 0, wait: true };
-    S.phase = 'sail'; g.sfx('tick');
+    S.sail = { from: v.port, to: v.port, days: 1, t: 0, dur: 0.6, done: 0, wait: true };
+    S.phase = 'sail'; S.drag = false; g.sfx('tick');
     TA.tone({ f: 330, f2: 220, d: 0.2, type: 'sine', v: 0.14 });
     return true;
   }
@@ -541,13 +578,15 @@
     if (!s.wait) {
       v.port = s.to; v.stats.trips++;
       g.sfx('land'); g.fx.ring(POS[s.to][0], POS[s.to][1], CY, 60, 0.5);
-      g.fx.burst(POS[s.to][0], POS[s.to][1] + 6, CY, 12, 120, 2.2, 0.5);
+      g.fx.burst(POS[s.to][0], POS[s.to][1] + 6, CY, 14, 130, 2.2, 0.5);
       TA.tone({ f: TA.note(4, 392), d: 0.12, type: 'triangle', v: 0.14 }); TA.tone({ f: TA.note(7, 392), d: 0.16, type: 'triangle', v: 0.12, at: 0.08 });
-      var sellable = 0;
-      for (var j = 0; j < NG; j++) if (v.cargo[j] && v.bid(v.port, j) > v.avgPaid(j)) sellable++;
-      if (sellable) hint('Sell here for a profit: look for green');
     }
     S.sail = null; S.phase = 'trade';
+    /* line up the best sale here, so selling is one tap */
+    var bj = -1, bp = 0;
+    for (var j = 0; j < NG; j++) if (v.cargo[j]) { var pr = (v.bid(v.port, j) - v.avgPaid(j)) * v.cargo[j]; if (pr > bp) { bp = pr; bj = j; } }
+    if (bj >= 0) { setGood(bj); if (!s.wait) hint('Sell ' + GOODS[bj].name.toLowerCase() + ' here for about +' + fmt(bp)); }
+    else clampAmt();
     sync(g);
     if (v.day >= DAYS) { banner('DAY ' + DAYS, 'Last day: sell, then close the season', GOLD); g.sfx('power'); }
     else if (v.day === DAYS - 3) say('3 days left. Unsold cargo sells at the dock on day 30.', GOLD);
@@ -555,20 +594,18 @@
   function closeSeason(g) {
     var v = S.v, r = v.sellAll();
     if (r.earned) {
-      g.fx.text(W / 2, rowY(1), 'Cargo sold +' + fmt(r.earned), GOLD, 20);
+      g.fx.text(W / 2, rowY(0) - 6, 'Cargo sold +' + fmt(r.earned), GOLD, 20);
       g.sfx('coin', 6); g.fx.burst(W / 2, rowY(1), GOLD, 20, 220, 3, 0.6);
     }
     sync(g);
-    S.phase = 'close'; S.closeT = 0;
-    if (!v.endless) { S.result = 'done'; banner('VOYAGE DONE', fmt(v.coins) + ' coins', GOLD); return; }
+    S.phase = 'close'; S.closeT = 0; S.drag = false;
+    if (!v.endless) { S.result = 'done'; g.sfx('win'); return; }
     if (v.coins >= v.goal) {
       S.result = 'next';
-      banner('GOAL MET!', 'Season ' + v.season + ': ' + fmt(v.coins) + ' of ' + fmt(v.goal), GRN);
       g.sfx('win'); g.fx.flash(GRN, 0.2); g.fx.shake(6, 0.3);
-      for (var i = 0; i < 4; i++) g.fx.burst(60 + i * 120, 40, [GOLD, GRN, CY, PINK][i], 18, 260, 3, 0.8);
+      for (var i = 0; i < 5; i++) g.fx.burst(50 + i * 75, 420 + (i % 2) * 40, [GOLD, GRN, CY, PINK, VIO][i], 18, 260, 3, 0.8);
     } else {
       S.result = 'fail';
-      banner('GOAL MISSED', fmt(v.coins) + ' of ' + fmt(v.goal) + ' coins', RED);
       g.fx.shake(8, 0.35); g.sfx('hurt');
     }
   }
@@ -580,18 +617,42 @@
       banner('SEASON ' + v.season, 'Goal: ' + fmt(v.goal) + ' coins by day 30', GOLD);
       g.sfx('power');
       if (moved >= 0) say('Trade shifts: ' + v.names[moved] + ' now makes ' + GOODS[v.produce[moved]].name.toLowerCase() + ' and wants ' + GOODS[v.demand[moved]].name.toLowerCase(), VIO);
-      say('Season ' + v.season + ': storms and news come more often', DIM);
-      sync(g);
+      sync(g); clampAmt();
       return;
     }
     S.phase = 'end';
     var st = [['Coins', fmt(v.coins)], ['Trips', v.stats.trips], ['Best sale', '+' + fmt(v.stats.bestTrade)], ['Hold', v.cap()]];
-    if (v.endless) st.unshift(['Seasons', v.season - (S.result === 'fail' ? 1 : 0)]);
+    if (v.endless) { st.unshift(['Seasons', v.season - (S.result === 'fail' ? 1 : 0)]); st[st.length - 1] = ['Rank', rankOf(v.season - (S.result === 'fail' ? 1 : 0))]; }
     g.over({
       title: v.endless ? 'Voyage over' : 'Day 30 closed',
-      message: v.endless ? 'Season ' + v.season + ' goal was ' + fmt(v.goal) + ' coins. You had ' + fmt(v.coins) + '.' : 'You turned ' + START_COINS + ' coins into ' + fmt(v.coins) + '.',
+      message: v.endless ? 'Season ' + v.season + ' goal was ' + fmt(v.goal) + ' coins. You had ' + fmt(v.coins) + ', ' + fmt(Math.max(0, v.goal - v.coins)) + ' short. Rank: ' + rankOf(v.season - 1) + '.' : 'You turned ' + START_COINS + ' coins into ' + fmt(v.coins) + '.',
       stats: st, delay: 300
     });
+  }
+
+  /* ---------- the guided first trade (first runs only) ---------- */
+  function guideNow() {
+    if (!S.guide || S.guided || S.phase !== 'trade' || S.bannerT > 0.6) return null;
+    var v = S.v, here = v.port, j;
+    if (v.used() > 0) {
+      var sj = -1, sp = 0;
+      for (j = 0; j < NG; j++) if (v.cargo[j] && v.bid(here, j) > v.avgPaid(j)) { var p = v.bid(here, j) - v.avgPaid(j); if (p > sp) { sp = p; sj = j; } }
+      if (sj >= 0) {
+        if (S.good !== sj) return { step: 4, txt: 'Step 4 · Tap ' + GOODS[sj].name + ': it sells for a profit here', r: rowR(sj) };
+        if (S.amt >= 0) return { step: 4, txt: 'Step 4 · Slide left to sell your ' + GOODS[sj].name.toLowerCase(), r: { x: SLD.x0 - 12, y: SLD.top, w: SCX - SLD.x0, h: SLD.bot - SLD.top } };
+        return { step: 4, txt: 'Step 4 · Tap SELL to cash in', r: GO_BTN };
+      }
+      var cj = 0; for (j = 0; j < NG; j++) if (v.cargo[j] > v.cargo[cj]) cj = j;
+      var best = -1, bb = 0;
+      for (var q = 0; q < NP; q++) if (q !== here && v.canSail(q) && v.bid(q, cj) > bb) { bb = v.bid(q, cj); best = q; }
+      if (best < 0) return null;
+      if (S.dest !== best) return { step: 2, txt: 'Step 2 · Tap ' + v.names[best] + ': ' + GOODS[cj].name.toLowerCase() + ' sells for ' + bb + ' there', port: best };
+      return { step: 3, txt: 'Step 3 · Tap SAIL to set off', r: SAIL_BTN };
+    }
+    j = tutGood();
+    if (S.good !== j) return { step: 1, txt: 'Step 1 · Tap ' + GOODS[j].name + ': cheap here, dearer elsewhere', r: rowR(j) };
+    if (S.amt <= 0) return { step: 1, txt: 'Step 1 · Slide right to buy ' + GOODS[j].name.toLowerCase(), r: { x: SCX, y: SLD.top, w: SLD.x1 - SCX + 12, h: SLD.bot - SLD.top } };
+    return { step: 1, txt: 'Step 1 · Tap BUY to load your ship', r: GO_BTN };
   }
 
   /* ---------- update ---------- */
@@ -605,11 +666,18 @@
     if (S.coinFx > 0) S.coinFx = Math.max(0, S.coinFx - dt * 2); else if (S.coinFx < 0) S.coinFx = Math.min(0, S.coinFx + dt * 2);
     if (S.holdFx > 0) S.holdFx = Math.max(0, S.holdFx - dt * 2);
     if (S.dayFx > 0) S.dayFx = Math.max(0, S.dayFx - dt * 3);
+    var cv = S.v.coins;
+    S.coinShow += (cv - S.coinShow) * Math.min(1, dt * 7);
+    if (Math.abs(cv - S.coinShow) < 0.6) S.coinShow = cv;
     for (var i = S.flyers.length - 1; i >= 0; i--) {
       var f = S.flyers[i]; f.t += dt;
-      if (f.t >= f.d) { S.flyers.splice(i, 1); if (f.kind < 0) TA.tone({ f: 1500 + Math.random() * 400, d: 0.03, type: 'square', v: 0.04 }); }
+      if (f.t >= f.d) {
+        S.flyers.splice(i, 1);
+        if (f.kind < 0) TA.tone({ f: 1500 + Math.random() * 400, d: 0.03, type: 'square', v: 0.04 });
+        else TA.tone({ noise: true, f: 700, f2: 200, d: 0.04, v: 0.05 });
+      }
     }
-    if (S.flyers.length > 40) S.flyers.splice(0, S.flyers.length - 40);
+    if (S.flyers.length > 50) S.flyers.splice(0, S.flyers.length - 50);
     for (i = S.wake.length - 1; i >= 0; i--) { S.wake[i].t += dt; if (S.wake[i].t > 1.2) S.wake.splice(i, 1); }
   }
   function update(g, dt) {
@@ -626,29 +694,20 @@
         var px = (1 - e) * (1 - e) * ax + 2 * (1 - e) * e * mx + e * e * bx, py = (1 - e) * (1 - e) * ay + 2 * (1 - e) * e * my + e * e * by;
         if (Math.abs(px - S.shipX) > 0.05) S.face = px > S.shipX ? 1 : -1;
         S.shipX = px; S.shipY = py;
-        if (S.wake.length < 30 && Math.random() < 0.5) S.wake.push({ x: px - S.face * 12, y: py + 6, t: 0 });
-        if (Math.random() < 0.25) g.fx.spray(px - S.face * 14, py + 6, rgba(CY, 0.8), 1, S.face > 0 ? Math.PI : 0, 1.2, 40, 0);
+        if (S.wake.length < 36 && Math.random() < 0.6) S.wake.push({ x: px - S.face * 12, y: py + 6, t: 0 });
+        if (Math.random() < 0.3) g.fx.spray(px - S.face * 14, py + 6, rgba(CY, 0.8), 1, S.face > 0 ? Math.PI : 0, 1.2, 40, 0);
       }
       var due = Math.min(s.days, Math.floor(k * s.days + 0.0001 + (k >= 1 ? 1 : 0)));
       while (s.done < due && s.done < s.days) { s.done++; passDay(g); }
       if (k >= 1) { while (s.done < s.days) { s.done++; passDay(g); } arrive(g); }
     } else if (S.phase === 'close') {
       S.closeT += dt;
-      if (S.closeT > 1.7) finishClose(g);
+      if (S.closeT > 2.6) finishClose(g);
     } else if (S.phase === 'trade') {
       var bob = Math.sin(S.at * 2.2) * 1.5;
+      if (!S.upTold && v.upCost() && v.coins >= v.upCost() && S.hintT <= 0) { S.upTold = true; hint('You can afford a bigger hold: tap HOLD'); TA.tone({ f: 784, d: 0.1, type: 'triangle', v: 0.1 }); }
       S.shipX = dockX(v.port); S.shipY = dockY(v.port) + bob;
-      if (S.rep && g.ptr.down) {
-        S.rep.t += dt;
-        if (S.rep.t > 0.45) {
-          S.rep.n += dt;
-          while (S.rep.n > 0.11) {
-            S.rep.n -= 0.11;
-            var ok = S.rep.kind === 'buy' ? doBuy(g, S.rep.j, true) : doSell(g, S.rep.j, true);
-            if (!ok) { S.rep = null; break; }
-          }
-        }
-      } else S.rep = null;
+      if (!S.drag) clampAmt();
     }
   }
 
@@ -656,58 +715,70 @@
   function drawTopBar(g, ctx) {
     var v = S.v;
     var dsc = 1 + S.dayFx * 0.25;
-    ctx.save(); ctx.translate(16, 22); ctx.scale(dsc, dsc);
-    TA.text(ctx, 'DAY', 0, -1, 12, DIM, 'left', '800');
-    TA.text(ctx, String(v.day), 32, 0, 24, v.day >= DAYS - 3 ? GOLD : '#fff', 'left', '900');
+    ctx.save(); ctx.translate(14, 21); ctx.scale(dsc, dsc);
+    TA.text(ctx, 'DAY', 0, 0, 12, DIM, 'left', '800');
+    TA.text(ctx, String(v.day), 30, 0, 24, v.day >= DAYS - 3 ? GOLD : '#fff', 'left', '900');
     ctx.font = '900 24px ' + FONT;
-    TA.text(ctx, '/' + DAYS, 34 + ctx.measureText(String(v.day)).width, 2, 13, DIM, 'left', '800');
+    TA.text(ctx, '/' + DAYS, 32 + ctx.measureText(String(v.day)).width, 3, 13, DIM, 'left', '800');
     ctx.restore();
     var cs = 1 + Math.abs(S.coinFx) * 0.3, ccol = S.coinFx > 0.05 ? GOLD : S.coinFx < -0.05 ? PINK : '#fff';
-    ctx.save(); ctx.translate(244, 22); ctx.scale(cs, cs);
-    coinIcon(ctx, -8, 0, 9);
-    TA.text(ctx, fmt(v.coins), 6, 1, 24, ccol, 'left', '900');
+    ctx.save(); ctx.translate(W / 2 - 34, 21); ctx.scale(cs, cs);
+    coinIcon(ctx, -6, 0, 10);
+    TA.text(ctx, fmt(S.coinShow), 10, 1, 24, ccol, 'left', '900');
     ctx.restore();
     var hs = 1 + S.holdFx * 0.25, full = v.used() >= v.cap();
-    ctx.save(); ctx.translate(W - 16, 22); ctx.scale(hs, hs);
+    ctx.save(); ctx.translate(W - 14, 21); ctx.scale(hs, hs);
     TA.text(ctx, v.used() + '/' + v.cap(), 0, 1, 20, full ? GOLD : '#fff', 'right', '900');
     ctx.font = '900 20px ' + FONT;
     TA.text(ctx, 'HOLD', -ctx.measureText(v.used() + '/' + v.cap()).width - 6, 0, 12, DIM, 'right', '800');
     ctx.restore();
-    /* goal bar */
-    var bx = 16, bw = W - 32, by = 46;
-    TA.rrect(ctx, bx, by - 6, bw, 12, 6); ctx.fillStyle = 'rgba(30,36,66,0.9)'; ctx.fill();
+    var bx = 12, bw = W - 24, by = 45;
+    TA.rrect(ctx, bx, by - 8, bw, 16, 8); ctx.fillStyle = 'rgba(30,36,66,0.95)'; ctx.fill();
     if (v.endless) {
       var k = C(v.coins / v.goal, 0, 1);
-      if (k > 0.02) { TA.rrect(ctx, bx, by - 6, bw * k, 12, 6); ctx.fillStyle = k >= 1 ? GRN : rgba(GOLD, 0.85); ctx.fill(); }
+      if (k > 0.02) { TA.rrect(ctx, bx, by - 8, bw * k, 16, 8); ctx.fillStyle = k >= 1 ? GRN : rgba(GOLD, 0.85); ctx.fill(); }
       ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 3;
-      ctx.font = '800 10px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      var lab = 'SEASON ' + v.season + '  ·  GOAL ' + fmt(v.goal) + (k >= 1 ? '  ✓' : '');
+      ctx.font = '900 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var lab = 'SEASON ' + v.season + '  ·  GOAL ' + fmt(v.goal) + (k >= 1 ? '  ✓' : '  ·  ' + (DAYS - v.day) + ' DAYS LEFT');
       ctx.strokeText(lab, W / 2, by + 0.5); ctx.fillStyle = '#fff'; ctx.fillText(lab, W / 2, by + 0.5);
     } else {
       var dk = (v.day - 1) / (DAYS - 1);
-      TA.rrect(ctx, bx, by - 6, Math.max(12, bw * dk), 12, 6); ctx.fillStyle = rgba(CY, 0.6); ctx.fill();
-      TA.text(ctx, "TODAY'S SEA  ·  " + (DAYS - v.day) + ' DAYS LEFT', W / 2, by + 0.5, 10, '#fff', 'center', '800');
+      TA.rrect(ctx, bx, by - 8, Math.max(16, bw * dk), 16, 8); ctx.fillStyle = rgba(CY, 0.6); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 3;
+      ctx.font = '900 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var lb2 = "TODAY'S SEA  ·  " + (DAYS - v.day) + ' DAYS LEFT';
+      ctx.strokeText(lb2, W / 2, by + 0.5); ctx.fillStyle = '#fff'; ctx.fillText(lb2, W / 2, by + 0.5);
     }
   }
-  function drawMap(g, ctx) {
+  function drawMap(g, ctx, gd) {
     var v = S.v, t = S.at, p, i;
-    /* waves */
+    ctx.save(); TA.rrect(ctx, MAP.x, MAP.y, MAP.w, MAP.h, 16); ctx.clip();
+    /* rolling waves */
     ctx.lineWidth = 1.4; ctx.lineCap = 'round';
     for (i = 0; i < WAVES.length; i++) {
       var w = WAVES[i], a = 0.12 + 0.12 * Math.sin(t * 1.3 + w.ph);
       ctx.strokeStyle = 'rgba(53,217,242,' + a.toFixed(3) + ')';
-      var ox = Math.sin(t * 0.6 + w.ph) * 3;
+      var ox = ((t * 6 + w.ph * 20) % 40) - 20;
       ctx.beginPath(); ctx.arc(w.x + ox, w.y, w.s, 3.6, 5.8); ctx.stroke();
     }
+    /* lighthouse beams sweep from every port */
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (p = 0; p < NP; p++) {
+      var ang = t * 0.9 + p * 1.3, bxx = POS[p][0], byy = POS[p][1];
+      var gr = ctx.createRadialGradient(bxx, byy, 4, bxx, byy, 70);
+      gr.addColorStop(0, rgba(p === v.port ? GOLD : VIO, 0.22)); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.moveTo(bxx, byy); ctx.arc(bxx, byy, 70, ang - 0.18, ang + 0.18); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
     /* wake */
     for (i = 0; i < S.wake.length; i++) {
       var wk = S.wake[i];
       ctx.globalAlpha = C(1 - wk.t / 1.2, 0, 1) * 0.6;
       ctx.strokeStyle = CY; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.arc(wk.x, wk.y, 2 + wk.t * 8, 0, 6.2832); ctx.stroke();
+      ctx.beginPath(); ctx.arc(wk.x, wk.y, 2 + wk.t * 9, 0, 6.2832); ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    /* faint routes from the ship's port */
     var here = v.port, trade = S.phase === 'trade';
     if (trade) {
       ctx.setLineDash([3, 7]); ctx.lineWidth = 1.2;
@@ -718,7 +789,6 @@
       }
       ctx.setLineDash([]);
     }
-    /* chosen route */
     var dst = S.phase === 'sail' && !S.sail.wait ? S.sail.to : trade ? S.dest : -1;
     if (dst >= 0) {
       var from = S.phase === 'sail' ? S.sail.from : here, ok = S.phase === 'sail' || v.canSail(dst);
@@ -734,206 +804,208 @@
       if (trade) {
         var lx = (ax + 2 * mx + bx) / 4, ly = (ay + 2 * my + by) / 4, d = v.tripDays(here, dst);
         var lab = d + (d === 1 ? ' day' : ' days');
-        TA.rrect(ctx, lx - 30, ly - 12, 60, 24, 12); ctx.fillStyle = 'rgba(8,10,18,0.92)'; ctx.fill();
+        TA.rrect(ctx, lx - 32, ly - 13, 64, 26, 13); ctx.fillStyle = 'rgba(8,10,18,0.94)'; ctx.fill();
         ctx.lineWidth = 1.5; ctx.strokeStyle = ok ? CY : RED; ctx.stroke();
         TA.text(ctx, lab, lx, ly + 1, 13, ok ? CY : RED, 'center', '800');
       }
     }
-    /* ports */
     var j = S.good, lo = Infinity, hi = -Infinity, loP = -1, hiP = -1;
     for (p = 0; p < NP; p++) { var bb = v.bid(p, j); if (bb < lo) { lo = bb; loP = p; } if (bb > hi) { hi = bb; hiP = p; } }
     for (p = 0; p < NP; p++) {
       var x = POS[p][0], y = POS[p][1], isHere = p === here, isDest = p === dst, reach = trade && !isHere ? v.canSail(p) : true;
-      var col = isHere ? GOLD : isDest ? CY : VIO;
-      TA.glow(ctx, x, y, isDest ? 34 + Math.sin(t * 5) * 4 : 26, col, isHere || isDest ? 0.55 : 0.3);
-      ctx.beginPath(); ctx.arc(x, y, 12, 0, 6.2832); ctx.fillStyle = '#0b1026'; ctx.fill();
+      var col = isHere ? GOLD : isDest ? CY : VIO, gl = gd && gd.port === p;
+      if (gl) { ctx.strokeStyle = GOLD; ctx.lineWidth = 3; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 6); ctx.beginPath(); ctx.arc(x, y + 10, 30 + Math.sin(t * 6) * 3, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1; }
+      TA.glow(ctx, x, y, isDest ? 32 + Math.sin(t * 5) * 4 : 24, col, isHere || isDest ? 0.55 : 0.3);
+      ctx.beginPath(); ctx.arc(x, y, 11, 0, 6.2832); ctx.fillStyle = '#0b1026'; ctx.fill();
       ctx.lineWidth = 2.5; ctx.strokeStyle = reach ? col : 'rgba(125,135,178,0.5)'; ctx.stroke();
-      /* lighthouse dot */
-      ctx.beginPath(); ctx.arc(x, y, 4, 0, 6.2832); ctx.fillStyle = reach ? col : DIM; ctx.fill();
-      var ny = y + 24;
+      ctx.beginPath(); ctx.arc(x, y, 3.6 + (isHere ? Math.sin(t * 4) : 0), 0, 6.2832); ctx.fillStyle = reach ? col : DIM; ctx.fill();
+      var ny = y + 21;
       ctx.font = '800 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,10,18,0.8)'; ctx.strokeText(v.names[p], x, ny);
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,10,18,0.85)'; ctx.strokeText(v.names[p], x, ny);
       ctx.fillStyle = isHere ? GOLD : reach ? TXT : DIM; ctx.fillText(v.names[p], x, ny);
-      /* price pill: what the chosen good sells for here */
       var price = v.bid(p, j), pcol = p === hiP ? GOLD : p === loP ? GRN : '#cfd6ff';
-      var pw = 50, py = ny + 17;
-      TA.rrect(ctx, x - pw / 2, py - 9, pw, 18, 9); ctx.fillStyle = 'rgba(8,10,18,0.85)'; ctx.fill();
+      var pw = 52, py = ny + 17;
+      TA.rrect(ctx, x - pw / 2, py - 10, pw, 20, 10); ctx.fillStyle = 'rgba(8,10,18,0.88)'; ctx.fill();
       ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(GOODS[j].col, 0.55); ctx.stroke();
       goodIcon(ctx, j, x - pw / 2 + 10, py, 11);
-      TA.text(ctx, String(price), x + 7, py + 0.5, 12, pcol, 'center', '800');
-      /* days away */
+      TA.text(ctx, String(price), x + 8, py + 0.5, 13, pcol, 'center', '800');
       if (trade && !isHere) {
         var dd = v.tripDays(here, p);
-        TA.text(ctx, dd + 'd', x + 20, y - 12, 11, reach ? (v.storm(p) || v.storm(here) ? BLU : '#aab3d6') : RED, 'left', '800');
+        TA.text(ctx, dd + 'd', x + 16, y - 13, 12, reach ? (v.storm(p) || v.storm(here) ? BLU : '#b4bddf') : RED, 'left', '800');
       }
-      /* events */
-      var k = 0;
+      var kk = 0;
       for (i = 0; i < v.ev.length; i++) {
-        var e = v.ev[i];
-        if (e.p !== p) continue;
-        var ex = x - 24 - k * 24, ey = y - 14;
-        evIcon(ctx, e, ex, ey, t);
-        TA.text(ctx, String(e.left), ex, ey + 17, 9, EV[e.type].col, 'center', '800');
-        k++;
+        var ev = v.ev[i];
+        if (ev.p !== p) continue;
+        var ex = x - 23 - kk * 24, ey = y - 12;
+        evIcon(ctx, ev, ex, ey, t);
+        TA.text(ctx, ev.left + 'd', ex, ey + 18, 12, EV[ev.type].col, 'center', '800');
+        kk++;
       }
     }
-    /* storm clouds swirl */
     for (i = 0; i < v.ev.length; i++) if (v.ev[i].type === 'storm') {
       var sx = POS[v.ev[i].p][0], sy = POS[v.ev[i].p][1];
       ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = BLU; ctx.lineWidth = 2;
       for (var q = 0; q < 3; q++) { ctx.beginPath(); ctx.arc(sx, sy, 22 + q * 7, t * (1 + q * 0.3) + q, t * (1 + q * 0.3) + q + 2.2); ctx.stroke(); }
       ctx.restore();
     }
-    /* ship */
-    var tilt = S.phase === 'sail' && !S.sail.wait ? Math.sin(S.at * 9) * 0.08 : Math.sin(S.at * 2.2) * 0.05;
-    ship(ctx, S.shipX, S.shipY - 4, 0.95, S.face, tilt, S.phase === 'sail' ? CY : GOLD);
-    /* map legend */
-    ctx.save(); ctx.globalAlpha = 0.9;
-    ctx.font = '800 11px ' + FONT;
-    var lg = GOODS[j].name + ': sell price at each port', lw = ctx.measureText(lg).width, lx0 = 262 - lw / 2;
-    goodIcon(ctx, j, lx0 - 10, MAP.y + MAP.h - 12, 12);
-    TA.text(ctx, lg, lx0, MAP.y + MAP.h - 12, 11, GOODS[j].col, 'left', '800');
+    var tilt = S.phase === 'sail' && !S.sail.wait ? Math.sin(S.at * 9) * 0.09 : Math.sin(S.at * 2.2) * 0.05;
+    ship(ctx, S.shipX, S.shipY - 4, 0.95 + Math.min(0.25, v.holdLv * 0.03), S.face, tilt, S.phase === 'sail' ? CY : GOLD);
     ctx.restore();
-    /* news ticker */
-    if (S.news.length && S.newsT > 0) {
-      var n = S.news[0], na = C(S.newsT / 0.4, 0, 1) * C((4 - S.newsT) / 0.25, 0, 1);
-      ctx.globalAlpha = na;
-      ctx.font = '800 12px ' + FONT;
-      var tw = Math.min(MAP.w - 30, ctx.measureText(n.msg).width + 28);
-      var nx = W / 2, ny2 = MAP.y + 16 - (1 - C((4 - S.newsT) / 0.25, 0, 1)) * 10;
-      TA.rrect(ctx, nx - tw / 2, ny2 - 11, tw, 22, 11); ctx.fillStyle = 'rgba(8,10,18,0.92)'; ctx.fill();
-      ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(n.col.length === 7 ? n.col : '#e8ecff', 0.7); ctx.stroke();
-      TA.text(ctx, n.msg, nx, ny2 + 0.5, 12, n.col, 'center', '800');
+  }
+  function drawMarket(g, ctx, gd) {
+    var v = S.v, here = v.port, trade = S.phase === 'trade', d = trade ? S.dest : -1, j, t = S.at;
+    /* header line: help first, then the guide, the news, or where you are */
+    var hx = 22, hw = W - 44;
+    if (S.hintT > 0 && S.hint) {
+      ctx.globalAlpha = C(S.hintT / 0.3, 0, 1);
+      fit(ctx, S.hint, W / 2, HEAD_Y, 14, hw, GOLD, 'center', '800');
       ctx.globalAlpha = 1;
-    }
-  }
-  function drawStrip(g, ctx) {
-    var v = S.v, x = STRIP.x + 6, y = STRIP.y + STRIP.h / 2;
-    if (S.phase === 'sail') {
-      var s = S.sail;
-      TA.text(ctx, s.wait ? 'Waiting in port...' : 'Sailing to ' + v.names[s.to], x, y - 9, 15, '#fff', 'left', '800');
-      TA.text(ctx, 'Day ' + v.day + (s.wait ? '' : '  ·  arrive day ' + (v.day + s.days - s.done)), x, y + 10, 12, CY, 'left', '700');
-      var k = C(s.t / s.dur, 0, 1);
-      TA.rrect(ctx, SAIL_BTN.x, y - 4, SAIL_BTN.w, 8, 4); ctx.fillStyle = 'rgba(30,36,66,0.9)'; ctx.fill();
-      TA.rrect(ctx, SAIL_BTN.x, y - 4, Math.max(8, SAIL_BTN.w * k), 8, 4); ctx.fillStyle = CY; ctx.fill();
-      return;
-    }
-    if (S.phase !== 'trade') {
-      var ok2 = S.result !== 'fail';
-      TA.text(ctx, v.endless ? 'Season ' + v.season + ' closed' : 'Voyage closed', x, y - 9, 16, ok2 ? GOLD : RED, 'left', '800');
-      TA.text(ctx, v.endless ? (ok2 ? 'Goal met. A new season is coming.' : 'Goal missed by ' + fmt(v.goal - v.coins) + ' coins.') : 'Final score: ' + fmt(v.coins) + ' coins', x, y + 10, 12, '#aab3d6', 'left', '700');
-      return;
-    }
-    var d = S.dest;
-    if (d >= 0) {
-      var days = v.tripDays(v.port, d), ok = v.canSail(d);
-      TA.text(ctx, 'To ' + v.names[d], x, y - 9, 16, '#fff', 'left', '800');
-      TA.text(ctx, ok ? days + (days === 1 ? ' day' : ' days') + '  ·  arrive day ' + (v.day + days) + (v.storm(d) || v.storm(v.port) ? '  (storm +1)' : '') : 'Too far: past day ' + DAYS, x, y + 10, 12, ok ? CY : RED, 'left', '700');
-      var pr = S.press && S.press.kind === 'sail';
-      button(ctx, SAIL_BTN, 'SAIL ▶', null, CY, ok, pr, ok ? 0.3 + 0.3 * Math.sin(S.at * 5) : 0);
+    } else if (gd) {
+      fit(ctx, gd.txt, W / 2, HEAD_Y, 14, hw, GOLD, 'center', '900');
+    } else if (S.newsT > 0 && S.news.length) {
+      var n = S.news[0];
+      ctx.globalAlpha = C(S.newsT / 0.4, 0, 1);
+      fit(ctx, '📣 ' + n.msg, W / 2, HEAD_Y, 13, hw, n.col, 'center', '800');
+      ctx.globalAlpha = 1;
+    } else if (S.phase === 'sail') {
+      var s = S.sail, k = C(s.t / s.dur, 0, 1);
+      fit(ctx, s.wait ? 'Waiting a day in ' + v.names[here] + '...' : 'Sailing to ' + v.names[s.to] + '  ·  arrive day ' + (v.day + s.days - s.done), hx, HEAD_Y - 2, 14, 250, CY, 'left', '800');
+      TA.rrect(ctx, 286, HEAD_Y - 5, 92, 8, 4); ctx.fillStyle = 'rgba(30,36,66,0.9)'; ctx.fill();
+      TA.rrect(ctx, 286, HEAD_Y - 5, Math.max(8, 92 * k), 8, 4); ctx.fillStyle = CY; ctx.fill();
     } else {
-      TA.text(ctx, 'Docked at ' + v.names[v.port], x, y - 9, 16, GOLD, 'left', '800');
-      var tip = v.day >= DAYS ? 'Last day: sell what you carry, then close.' : S.tut ? 'Tip: buy ' + GOODS[tutGood()].name.toLowerCase() + ' here, then tap a port' : 'Tap a port on the map to plan a trip.';
-      TA.text(ctx, tip, x, y + 10, 12, S.tut && v.day < DAYS ? GOODS[tutGood()].col : '#aab3d6', 'left', '700');
-      button(ctx, SAIL_BTN, 'SAIL ▶', null, CY, false, false, 0);
+      TA.text(ctx, 'MARKET', hx, HEAD_Y, 13, VIO, 'left', '900');
+      fit(ctx, v.names[here], 92, HEAD_Y, 13, 120, GOLD, 'left', '800');
+      TA.text(ctx, d >= 0 ? 'price in ' + v.names[d] : 'best price out there', W - 22, HEAD_Y, 12, d >= 0 ? CY : DIM, 'right', '800');
     }
-  }
-  function drawMarket(g, ctx) {
-    var v = S.v, here = v.port, trade = S.phase === 'trade', d = trade ? S.dest : -1;
-    TA.text(ctx, 'MARKET', 22, MKT_Y, 13, VIO, 'left', '900');
-    TA.text(ctx, v.names[here], 88, MKT_Y, 13, GOLD, 'left', '800');
-    if (d >= 0) TA.text(ctx, '→ ' + v.names[d], 212, MKT_Y, 11, CY, 'center', '800');
-    for (var q = 0; q < 3; q++) {
-      var r = { x: QTY_X[q] - QTY_W / 2, y: QTY_Y, w: QTY_W, h: QTY_H }, on = S.qty === q;
-      TA.rrect(ctx, r.x, r.y, r.w, r.h, 13);
-      ctx.fillStyle = on ? rgba(VIO, 0.35) : 'rgba(30,36,66,0.8)'; ctx.fill();
-      ctx.lineWidth = on ? 2 : 1; ctx.strokeStyle = on ? VIO : 'rgba(139,92,246,0.3)'; ctx.stroke();
-      TA.text(ctx, QTY_LBL[q], QTY_X[q], QTY_Y + QTY_H / 2 + 0.5, 12, on ? '#fff' : DIM, 'center', '800');
-    }
-    for (var j = 0; j < NG; j++) {
-      var y0 = rowY(j), cy = y0 + ROW_H / 2 - 2, sel = S.good === j;
-      if (sel) {
-        TA.rrect(ctx, 14, y0 + 2, W - 28, ROW_H - 8, 12); ctx.fillStyle = rgba(GOODS[j].col, 0.07); ctx.fill();
-        ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(GOODS[j].col, 0.45); ctx.stroke();
-      }
-      if (j > 0) { ctx.fillStyle = 'rgba(139,92,246,0.12)'; ctx.fillRect(22, y0 - 1, W - 44, 1); }
-      goodIcon(ctx, j, 34, cy - 1, 20);
-      TA.text(ctx, GOODS[j].name, 52, cy - 9, 15, '#fff', 'left', '800');
-      ctx.font = '800 15px ' + FONT;
-      arrow(ctx, 52 + ctx.measureText(GOODS[j].name).width + 10, cy - 9, v.trend(here, j));
+    /* goods rows */
+    for (j = 0; j < NG; j++) {
+      var r = rowR(j), y0 = r.y, cy = y0 + r.h / 2, sel = S.good === j, ghl = gd && gd.r === undefined ? false : gd && gd.r && gd.r.y === r.y && gd.r.h === r.h;
+      TA.rrect(ctx, r.x, r.y, r.w, r.h, 12);
+      ctx.fillStyle = sel ? rgba(GOODS[j].col, 0.12 + S.pulse[j] * 0.15) : 'rgba(255,255,255,0.025)'; ctx.fill();
+      ctx.lineWidth = sel ? 2 : 1; ctx.strokeStyle = sel ? rgba(GOODS[j].col, 0.8) : 'rgba(139,92,246,0.18)'; ctx.stroke();
+      goodIcon(ctx, j, 34, cy - 1, 21);
+      TA.text(ctx, GOODS[j].name, 54, cy - 9, 15, '#fff', 'left', '900');
+      ctx.font = '900 15px ' + FONT;
+      arrow(ctx, 54 + ctx.measureText(GOODS[j].name).width + 10, cy - 9, v.trend(here, j));
       var held = v.cargo[j];
       if (held) {
         var avg = Math.round(v.avgPaid(j)), bidH = v.bid(here, j);
-        TA.text(ctx, held + ' aboard · paid ' + avg, 52, cy + 10, 11, bidH > avg ? GRN : '#aab3d6', 'left', '700');
-      } else TA.text(ctx, 'none aboard', 52, cy + 10, 11, '#5f6890', 'left', '700');
-      /* there */
+        TA.text(ctx, held + ' aboard · paid ' + avg, 54, cy + 10, 12, bidH > avg ? GRN : '#aab3d6', 'left', '700');
+      } else TA.text(ctx, 'none aboard', 54, cy + 10, 12, '#6f78a2', 'left', '700');
+      TA.text(ctx, 'buy ' + v.ask(here, j), 238, cy - 9, 13, GOODS[j].col, 'center', '800');
+      TA.text(ctx, 'sell ' + v.bid(here, j), 238, cy + 10, 13, '#cfd6ff', 'center', '800');
       if (d >= 0) {
         var there = v.bid(d, j), ask = v.ask(here, j), gain = there - ask;
-        TA.text(ctx, String(there), 212, cy - 7, 15, gain > 0 ? GRN : '#8e98c4', 'center', '900');
-        TA.text(ctx, gain > 0 ? '+' + gain + ' each' : 'no gain', 212, cy + 10, 10, gain > 0 ? GRN : '#5f6890', 'center', '700');
+        TA.text(ctx, String(there), W - 26, cy - 9, 16, gain > 0 ? GRN : '#8e98c4', 'right', '900');
+        TA.text(ctx, gain > 0 ? '+' + gain + ' each' : 'no gain', W - 26, cy + 10, 12, gain > 0 ? GRN : '#6f78a2', 'right', '700');
+      } else {
+        var hi = 0, hp = -1;
+        for (var p = 0; p < NP; p++) if (p !== here && v.bid(p, j) > hi) { hi = v.bid(p, j); hp = p; }
+        TA.text(ctx, String(hi), W - 26, cy - 9, 15, hi > v.ask(here, j) ? GRN : '#8e98c4', 'right', '900');
+        fit(ctx, hp >= 0 ? v.names[hp] : '', W - 26, cy + 10, 12, 74, '#8f98c0', 'right', '700');
       }
-      var canSell = trade && held > 0, canBuy = trade && v.used() < v.cap() && v.ask(here, j) <= v.coins;
-      var pressS = S.press && S.press.kind === 'sell' && S.press.j === j, pressB = S.press && S.press.kind === 'buy' && S.press.j === j;
-      var nS = qtyN(j, true), nB = qtyN(j, false);
-      var subS = !trade ? '' : canSell ? (S.qty === 2 || nS > 1 ? 'x' + nS : 'each') : 'none aboard';
-      var subB = !trade ? '' : canBuy ? (S.qty === 2 || nB > 1 ? 'x' + nB : 'each') : v.used() >= v.cap() ? 'hold full' : 'need coins';
-      button(ctx, sellR(j), 'SELL ' + v.bid(here, j), subS, GOLD, canSell, pressS, S.pulse[j]);
-      button(ctx, buyR(j), 'BUY ' + v.ask(here, j), subB, GOODS[j].col, canBuy, pressB, S.pulse[j]);
     }
+    /* the slider */
+    var L = lim(S.good), on = trade && (L.sell > 0 || L.buy > 0), gc = GOODS[S.good].col;
+    var ty = SLD.y, kx = amtToX(S.amt);
+    ctx.globalAlpha = on ? 1 : 0.45;
+    TA.text(ctx, 'SELL', SLD.x0 - 32, ty, 12, L.sell ? GOLD : DIM, 'center', '900');
+    TA.text(ctx, 'BUY', SLD.x1 + 32, ty, 12, L.buy ? gc : DIM, 'center', '900');
+    TA.rrect(ctx, SLD.x0, ty - 6, SLD.x1 - SLD.x0, 12, 6); ctx.fillStyle = 'rgba(30,36,66,0.95)'; ctx.fill();
+    if (!L.sell) { TA.rrect(ctx, SLD.x0, ty - 6, SCX - SLD.x0, 12, 6); ctx.fillStyle = 'rgba(8,10,18,0.6)'; ctx.fill(); }
+    if (!L.buy) { TA.rrect(ctx, SCX, ty - 6, SLD.x1 - SCX, 12, 6); ctx.fillStyle = 'rgba(8,10,18,0.6)'; ctx.fill(); }
+    if (S.amt > 0) { TA.rrect(ctx, SCX, ty - 6, kx - SCX, 12, 6); ctx.fillStyle = rgba(gc, 0.75); ctx.fill(); }
+    if (S.amt < 0) { TA.rrect(ctx, kx, ty - 6, SCX - kx, 12, 6); ctx.fillStyle = rgba(GOLD, 0.75); ctx.fill(); }
+    ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(SCX - 1, ty - 10, 2, 20);
+    for (var tk = 1; tk <= 3; tk++) { ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(SCX + (SLD.x1 - SCX) * tk / 4, ty - 3, 1.5, 6); ctx.fillRect(SCX - (SCX - SLD.x0) * tk / 4, ty - 3, 1.5, 6); }
+    TA.glow(ctx, kx, ty, 30, S.amt < 0 ? GOLD : gc, 0.5);
+    ctx.beginPath(); ctx.arc(kx, ty, 15 + (S.drag ? 2 : 0), 0, 6.2832); ctx.fillStyle = '#0b1026'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = S.amt < 0 ? GOLD : S.amt > 0 ? gc : '#cfd6ff'; ctx.stroke();
+    TA.text(ctx, S.amt ? String(Math.abs(S.amt)) : '0', kx, ty + 0.5, 13, '#fff', 'center', '900');
+    ctx.globalAlpha = 1;
+    /* the trade button */
+    var nm = GOODS[S.good].name.toUpperCase(), lab, sub = null, bc = gc, act = trade && S.amt !== 0;
+    if (!trade) { lab = S.phase === 'sail' ? 'AT SEA' : 'SEASON CLOSED'; }
+    else if (S.amt > 0) { lab = 'BUY ' + S.amt + ' ' + nm; sub = 'costs ' + fmt(v.quoteBuy(here, S.good, S.amt)) + ' coins'; }
+    else if (S.amt < 0) {
+      var nn = -S.amt, earn = v.quoteSell(here, S.good, nn), pr2 = Math.round(earn - v.avgPaid(S.good) * nn);
+      lab = 'SELL ' + nn + ' ' + nm; sub = '+' + fmt(earn) + ' coins  ·  ' + (pr2 >= 0 ? 'profit +' + fmt(pr2) : 'loss ' + fmt(pr2)); bc = GOLD;
+    } else lab = L.buy || L.sell ? 'SLIDE TO BUY OR SELL' : v.used() >= v.cap() ? 'HOLD FULL' : 'NOT ENOUGH COINS';
+    button(ctx, GO_BTN, lab, sub, bc, act, S.press && S.press.kind === 'go', act && gd && gd.r === GO_BTN ? 0.4 + 0.4 * Math.sin(t * 6) : 0);
   }
-  function drawBottom(g, ctx) {
-    var v = S.v, trade = S.phase === 'trade', c = v.upCost();
+  function drawBottom(g, ctx, gd) {
+    var v = S.v, trade = S.phase === 'trade', c = v.upCost(), t = S.at;
     var canUp = trade && c && v.coins >= c;
-    button(ctx, UP_BTN, c ? 'HOLD ' + v.cap() + ' → ' + HOLDS[v.holdLv + 1] : 'HOLD MAXED', c ? 'upgrade · ' + fmt(c) + ' coins' : v.cap() + ' crates', VIO, canUp, S.press && S.press.kind === 'up', canUp ? 0.15 + 0.15 * Math.sin(S.at * 4) : 0);
+    button(ctx, UP_BTN, c ? 'HOLD → ' + HOLDS[v.holdLv + 1] : 'HOLD MAX', c ? fmt(c) + ' coins' : v.cap() + ' crates', VIO, canUp, S.press && S.press.kind === 'up', canUp ? 0.15 + 0.15 * Math.sin(t * 4) : 0);
     var last = v.day >= DAYS;
-    button(ctx, WAIT_BTN, last ? 'CLOSE SEASON ▶' : 'WAIT 1 DAY', last ? 'cargo sells at this dock' : 'prices drift, news comes', last ? GOLD : BLU, trade, S.press && S.press.kind === 'wait', last && trade ? 0.4 + 0.4 * Math.sin(S.at * 5) : 0);
+    button(ctx, WAIT_BTN, last ? 'CLOSE ▶' : 'WAIT', last ? 'end the season' : '1 day passes', last ? GOLD : BLU, trade, S.press && S.press.kind === 'wait', last && trade ? 0.4 + 0.4 * Math.sin(t * 5) : 0);
+    var d = S.dest, ok = trade && d >= 0 && v.canSail(d);
+    var ssub = d >= 0 ? v.names[d] + ' · ' + v.tripDays(v.port, d) + 'd' : 'tap a port';
+    button(ctx, SAIL_BTN, 'SAIL ▶', ssub, CY, ok, S.press && S.press.kind === 'sail', ok ? 0.3 + 0.3 * Math.sin(t * 5) : 0);
+  }
+  function drawCloseCard(g, ctx) {
+    if (S.phase !== 'close' && S.phase !== 'end') return;
+    var v = S.v, k = C(S.closeT / 0.3, 0, 1), sc = 0.85 + 0.15 * TA.ease(k), ok = S.result !== 'fail';
+    var title = !v.endless ? 'VOYAGE DONE' : ok ? 'SEASON ' + v.season + ' CLEAR!' : 'GOAL MISSED';
+    var col = !v.endless ? CY : ok ? GRN : RED;
+    ctx.save(); ctx.globalAlpha = k;
+    ctx.fillStyle = 'rgba(6,8,18,0.82)'; ctx.fillRect(8, HEAD_Y - 16, W - 16, GO_BTN.y + GO_BTN.h - HEAD_Y + 24);
+    ctx.translate(W / 2, 470); ctx.scale(sc, sc);
+    TA.rrect(ctx, -170, -96, 340, 192, 20); ctx.fillStyle = 'rgba(16,20,40,0.97)'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = col; ctx.stroke();
+    fit(ctx, title, 0, -58, 30, 310, col, 'center', '900');
+    coinIcon(ctx, -64, -12, 12);
+    TA.text(ctx, fmt(S.coinShow), -44, -11, 28, '#fff', 'left', '900');
+    if (v.endless) {
+      TA.text(ctx, (ok ? 'goal ' : 'needed ') + fmt(v.goal), 0, 22, 15, ok ? GRN : RED, 'center', '800');
+      if (ok) {
+        TA.text(ctx, 'New rank: ' + rankOf(v.season), 0, 48, 16, GOLD, 'center', '900');
+        TA.text(ctx, 'Season ' + (v.season + 1) + ' goal: ' + fmt(goalFor(v.season + 1)), 0, 74, 13, DIM, 'center', '700');
+      } else {
+        TA.text(ctx, fmt(v.goal - v.coins) + ' short', 0, 48, 14, DIM, 'center', '700');
+        TA.text(ctx, 'Rank: ' + rankOf(v.season - 1), 0, 74, 14, GOLD, 'center', '800');
+      }
+    } else TA.text(ctx, 'from ' + START_COINS + ' coins on day 1', 0, 22, 15, CY, 'center', '800');
+    ctx.restore();
   }
   function draw(g, ctx) {
     ctx.drawImage(background(ctx), 0, 0, W, H);
     if (!S) return;
+    var gd = g.state() === 'play' ? guideNow() : null;
+    S.gAt = gd;
     drawTopBar(g, ctx);
-    drawMap(g, ctx);
-    drawStrip(g, ctx);
-    drawMarket(g, ctx);
-    drawBottom(g, ctx);
+    drawMap(g, ctx, gd);
+    drawMarket(g, ctx, gd);
+    drawBottom(g, ctx, gd);
   }
   function drawTop(g, ctx) {
     if (!S) return;
+    drawCloseCard(g, ctx);   /* above the floating sale texts */
     for (var i = 0; i < S.flyers.length; i++) {
       var f = S.flyers[i]; if (f.t < 0) continue;
-      var k = TA.ease(f.t / f.d), x = TA.lerp(f.x0, f.x1, k), y = TA.lerp(f.y0, f.y1, k) - Math.sin(k * 3.14) * 40;
-      ctx.globalAlpha = 1 - Math.max(0, k - 0.8) * 5;
-      if (f.kind < 0) coinIcon(ctx, x, y, 5); else goodIcon(ctx, f.kind, x, y, 12);
+      var k = TA.ease(f.t / f.d), x = TA.lerp(f.x0, f.x1, k), y = TA.lerp(f.y0, f.y1, k) - Math.sin(k * 3.14) * 60;
+      ctx.globalAlpha = 1 - Math.max(0, k - 0.85) * 6;
+      if (f.kind < 0) coinIcon(ctx, x, y, 6); else goodIcon(ctx, f.kind, x, y, 14);
     }
     ctx.globalAlpha = 1;
-    if (S.hintT > 0 && S.hint) {
-      /* short help line: sits over the market header for a moment */
-      ctx.globalAlpha = C(S.hintT / 0.3, 0, 1);
-      ctx.font = '800 13px ' + FONT;
-      var tw = Math.min(W - 24, ctx.measureText(S.hint).width + 30), hy = MKT_Y;
-      TA.rrect(ctx, W / 2 - tw / 2, hy - 14, tw, 28, 14); ctx.fillStyle = 'rgba(8,10,18,0.96)'; ctx.fill();
-      ctx.lineWidth = 1.5; ctx.strokeStyle = GOLD; ctx.stroke();
-      TA.text(ctx, S.hint, W / 2, hy + 0.5, 13, GOLD, 'center', '800');
+    /* the guide's pointer: a pulsing ring around the next thing to tap */
+    var gd = S.gAt;
+    if (gd && gd.r) {
+      var a = 0.55 + 0.45 * Math.sin(S.at * 6), r = gd.r;
+      ctx.globalAlpha = a; ctx.lineWidth = 3; ctx.strokeStyle = GOLD;
+      TA.rrect(ctx, r.x - 4, r.y - 4, r.w + 8, r.h + 8, 16); ctx.stroke();
       ctx.globalAlpha = 1;
     }
-    if (S.tut && S.phase === 'trade' && S.bannerT <= 0) {
-      /* first-turn nudge: glow the BUY button of the best first deal */
-      var best = tutGood(), b = buyR(best), a = 0.6 + 0.4 * Math.sin(S.at * 5);
-      ctx.globalAlpha = a; ctx.lineWidth = 3; ctx.strokeStyle = GOODS[best].col;
-      TA.rrect(ctx, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 15); ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
+    /* season banner: over the top bar, never over the map */
     if (S.bannerT > 0) {
-      var ba = C(S.bannerT / 0.35, 0, 1) * C((2 - S.bannerT) / 0.12, 0, 1), sc = 1 + Math.max(0, S.bannerT - 1.85) * 2;
-      var by = MAP.y + MAP.h / 2;
+      var ba = C(S.bannerT / 0.35, 0, 1) * C((2.4 - S.bannerT) / 0.12, 0, 1), sc = 1 + Math.max(0, S.bannerT - 2.25) * 2;
       ctx.globalAlpha = ba;
-      ctx.fillStyle = 'rgba(6,8,18,0.7)'; ctx.fillRect(0, by - 46, W, 92);
-      ctx.save(); ctx.translate(W / 2, by - 10); ctx.scale(sc, sc);
-      ctx.font = '900 36px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.strokeText(S.banner, 0, 0);
-      ctx.fillStyle = S.bannerCol; ctx.fillText(S.banner, 0, 0);
+      ctx.fillStyle = 'rgba(6,8,18,0.96)'; ctx.fillRect(0, 0, W, TOP_H);
+      ctx.fillStyle = S.bannerCol; ctx.fillRect(0, TOP_H - 3, W, 3);
+      ctx.save(); ctx.translate(W / 2, 20); ctx.scale(sc, sc);
+      fit(ctx, S.banner, 0, 0, 24, W - 30, S.bannerCol, 'center', '900');
       ctx.restore();
-      if (S.bannerSub) TA.text(ctx, S.bannerSub, W / 2, by + 24, 15, TXT, 'center', '700');
+      if (S.bannerSub) fit(ctx, S.bannerSub, W / 2, 43, 14, W - 30, TXT, 'center', '700');
       ctx.globalAlpha = 1;
     }
   }
@@ -952,32 +1024,34 @@
 
   /* ---------- input ---------- */
   function portAt(x, y) {
-    var best = -1, bd = 34;
-    for (var p = 0; p < NP; p++) { var d = TA.dist(x, y, POS[p][0], POS[p][1] + 10); if (d < bd) { bd = d; best = p; } }
+    var best = -1, bd = 36;
+    for (var p = 0; p < NP; p++) { var d = TA.dist(x, y, POS[p][0], POS[p][1] + 12); if (d < bd) { bd = d; best = p; } }
     return best;
   }
+  function onSlider(x, y) { return y >= SLD.top && y <= SLD.bot && x >= SLD.x0 - 46 && x <= SLD.x1 + 46; }
   function hitAt(x, y) {
-    if (inR(SAIL_BTN, x, y, 4)) return { kind: 'sail' };
-    if (inR(UP_BTN, x, y, 4)) return { kind: 'up' };
-    if (inR(WAIT_BTN, x, y, 4)) return { kind: 'wait' };
-    for (var q = 0; q < 3; q++) if (inR({ x: QTY_X[q] - QTY_W / 2, y: QTY_Y, w: QTY_W, h: QTY_H }, x, y, 5)) return { kind: 'qty', q: q };
-    for (var j = 0; j < NG; j++) {
-      if (inR(sellR(j), x, y, 3)) return { kind: 'sell', j: j };
-      if (inR(buyR(j), x, y, 3)) return { kind: 'buy', j: j };
-      if (x < SELL_BTN.x - 4 && y >= rowY(j) && y < rowY(j) + ROW_H) return { kind: 'row', j: j };
-    }
+    if (inR(SAIL_BTN, x, y, 3)) return { kind: 'sail' };
+    if (inR(UP_BTN, x, y, 3)) return { kind: 'up' };
+    if (inR(WAIT_BTN, x, y, 3)) return { kind: 'wait' };
+    if (inR(GO_BTN, x, y, 3)) return { kind: 'go' };
+    if (onSlider(x, y)) return { kind: 'slider' };
+    for (var j = 0; j < NG; j++) if (inR(rowR(j), x, y, 2)) return { kind: 'row', j: j };
     if (y > MAP.y && y < MAP.y + MAP.h) { var p = portAt(x, y); if (p >= 0) return { kind: 'port', p: p }; }
     return null;
   }
-  function act(g, h) {
+  function slideTo(g, x) {
+    if (S.phase !== 'trade') return;
+    var a = x < SLD.x0 - 8 ? -lim(S.good).sell : x > SLD.x1 + 8 ? lim(S.good).buy : xToAmt(x);
+    if (a !== S.amt) { S.amt = a; TA.tone({ f: 500 + Math.min(900, Math.abs(a) * 22), d: 0.025, type: 'triangle', v: 0.06 }); }
+  }
+  function act(g, h, p) {
     if (!h) return;
     if (h.kind === 'sail') doSail(g);
     else if (h.kind === 'up') doUpgrade(g);
     else if (h.kind === 'wait') doWait(g);
-    else if (h.kind === 'qty') { S.qty = h.q; g.sfx('click'); }
-    else if (h.kind === 'sell') doSell(g, h.j);
-    else if (h.kind === 'buy') doBuy(g, h.j);
-    else if (h.kind === 'row') { if (S.good !== h.j) { S.good = h.j; g.sfx('blip'); } }
+    else if (h.kind === 'go') doTrade(g);
+    else if (h.kind === 'slider') { S.drag = S.phase === 'trade'; slideTo(g, p.x); }
+    else if (h.kind === 'row') { if (S.phase === 'trade' && S.good !== h.j) { setGood(h.j); g.sfx('blip'); } else if (S.good !== h.j) { S.good = h.j; g.sfx('blip'); } }
     else if (h.kind === 'port') pickDest(g, h.p);
   }
   function cycleDest(g, dir) {
@@ -989,10 +1063,9 @@
   if (/[?&]debug\b/.test(location.search)) {
     window.__portTrader = {
       S: function () { return S; },
-      Voyage: Voyage, GOODS: GOODS, HOLDS: HOLDS, HOLD_COST: HOLD_COST, BASE_DAYS: BASE_DAYS, POS: POS, DAYS: DAYS, goalFor: goalFor, START_COINS: START_COINS,
-      geo: { sellR: sellR, buyR: buyR, SAIL_BTN: SAIL_BTN, UP_BTN: UP_BTN, WAIT_BTN: WAIT_BTN, QTY_X: QTY_X, QTY_Y: QTY_Y, rowY: rowY, MAP: MAP },
-      buy: function (j) { return doBuy(TA.current, j); }, sell: function (j) { return doSell(TA.current, j); },
-      sail: function (p) { pickDest(TA.current, p); return doSail(TA.current); }, wait: function () { return doWait(TA.current); }, upgrade: function () { return doUpgrade(TA.current); }
+      Voyage: Voyage, GOODS: GOODS, HOLDS: HOLDS, HOLD_COST: HOLD_COST, BASE_DAYS: BASE_DAYS, POS: POS, POS0: POS0, DAYS: DAYS, goalFor: goalFor, START_COINS: START_COINS,
+      geo: { rowR: rowR, GO_BTN: GO_BTN, SLD: SLD, SCX: SCX, SAIL_BTN: SAIL_BTN, UP_BTN: UP_BTN, WAIT_BTN: WAIT_BTN, MAP: MAP, HEAD_Y: HEAD_Y, amtToX: amtToX },
+      guide: function () { return S.gAt; }
     };
   }
 
@@ -1011,23 +1084,28 @@
     idle: function (g, dt) { animate(g, dt); if (S && S.phase === 'trade') { S.shipX = dockX(S.v.port); S.shipY = dockY(S.v.port) + Math.sin(S.at * 2.2) * 1.5; } },
     down: function (g, p) {
       var h = hitAt(p.x, p.y);
-      S.press = h && (h.kind === 'sell' || h.kind === 'buy' || h.kind === 'sail' || h.kind === 'up' || h.kind === 'wait') ? h : null;
-      act(g, h);
-      if (h && (h.kind === 'sell' || h.kind === 'buy')) S.rep = { kind: h.kind, j: h.j, t: 0, n: 0 };
+      S.press = h && (h.kind === 'go' || h.kind === 'sail' || h.kind === 'up' || h.kind === 'wait') ? h : null;
+      act(g, h, p);
     },
-    up: function () { S.press = null; S.rep = null; },
+    move: function (g, p) { if (S.drag && g.ptr.down) slideTo(g, p.x); },
+    up: function () { S.press = null; S.drag = false; },
     key: function (g, k) {
-      if (k === 'ArrowUp') { S.good = (S.good + NG - 1) % NG; g.sfx('blip'); }
-      else if (k === 'ArrowDown') { S.good = (S.good + 1) % NG; g.sfx('blip'); }
-      else if (k === 'ArrowLeft' || k === 'KeyA') cycleDest(g, -1);
-      else if (k === 'ArrowRight' || k === 'KeyD') cycleDest(g, 1);
-      else if (k === 'Digit1' || k === 'Digit2' || k === 'Digit3' || k === 'Digit4') { S.good = +k.slice(5) - 1; g.sfx('blip'); }
-      else if (k === 'KeyB' || k === 'Equal' || k === 'NumpadAdd') doBuy(g, S.good);
-      else if (k === 'KeyS' || k === 'Minus' || k === 'NumpadSubtract') doSell(g, S.good);
-      else if (k === 'KeyQ' || k === 'KeyX') { S.qty = (S.qty + 1) % 3; g.sfx('click'); }
+      if (k === 'ArrowUp') { setGood((S.good + NG - 1) % NG); g.sfx('blip'); }
+      else if (k === 'ArrowDown') { setGood((S.good + 1) % NG); g.sfx('blip'); }
+      else if (k === 'ArrowLeft' || k === 'ArrowRight') {
+        if (S.phase !== 'trade') return;
+        var L = lim(S.good), na = C(S.amt + (k === 'ArrowLeft' ? -1 : 1), -L.sell, L.buy);
+        if (na !== S.amt) { S.amt = na; TA.tone({ f: 500 + Math.min(900, Math.abs(na) * 22), d: 0.03, type: 'triangle', v: 0.07 }); } else g.sfx('miss');
+      }
+      else if (k === 'Digit1' || k === 'Digit2' || k === 'Digit3' || k === 'Digit4') { setGood(+k.slice(5) - 1); g.sfx('blip'); }
+      else if (k === 'Enter' || k === 'KeyT') doTrade(g);
+      else if (k === 'KeyB' || k === 'Equal' || k === 'NumpadAdd') { if (S.phase === 'trade') { var mb = S.v.maxBuy(S.good); if (mb) doBuy(g, S.good, mb); else doBuy(g, S.good, 1); } }
+      else if (k === 'KeyS' || k === 'Minus' || k === 'NumpadSubtract') { if (S.phase === 'trade') doSell(g, S.good, Math.max(1, S.v.cargo[S.good])); }
+      else if (k === 'KeyQ' || k === 'KeyA') cycleDest(g, -1);
+      else if (k === 'KeyE' || k === 'KeyD') cycleDest(g, 1);
       else if (k === 'KeyU') doUpgrade(g);
       else if (k === 'KeyW') doWait(g);
-      else if (k === 'Space' || k === 'Enter') { if (S.dest >= 0) doSail(g); else hint('Pick a port with the arrow keys first'); }
+      else if (k === 'Space') { if (S.dest >= 0) doSail(g); else hint('Pick a port first: Q and E step through them'); }
     }
   });
 })();

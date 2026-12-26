@@ -1004,4 +1004,4 @@ window.TinyArcadeScores = (function () {
 })();
 
 /* Leaderboard + cloud-save client loader (js/leaderboard.js) */
-(function(){var s=document.createElement("script");s.src="/js/leaderboard.js?v=20261225-2";s.defer=true;document.head.appendChild(s);})();
+(function(){var s=document.createElement("script");s.src="/js/leaderboard.js?v=20261226-11";s.defer=true;document.head.appendChild(s);})();

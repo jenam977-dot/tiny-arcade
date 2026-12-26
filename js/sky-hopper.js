@@ -1137,6 +1137,11 @@
   TA.run({
     slug: 'sky-hopper', width: W, height: H, maxScale: 1.25,
     coachAt: 0.1,
+    /* the climb holds still until the first touch, click or key; the controls
+       tip rides in the same pill and leaves with it */
+    coachIn: 'pill',
+    waitForInput: true,
+    get waitText() { return window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 'Touch to start the climb' : 'Click or press an arrow key to start the climb'; },
     modes: [
       { id: 'endless', label: 'Endless', hint: 'Climb forever. The sky changes every 1000.' },
       { id: 'daily', label: "Today's climb", hint: 'The same sky for everyone today. Your best for today is kept.' }

@@ -12,7 +12,12 @@
    AMAX (2 * VLIM / 0.15 s). Corners never come closer than MIN_REV seconds.
    The debug hook re-checks every generated song numerically and runs a
    motor-limited follower (keyboard speed and ramp) along it.
-   Endless: songs get longer, faster and narrower until the glow runs out.
+   Endless: a set list of five songs (a forgiving warm-up first, the Finale
+   last), then Encore songs where the glow fades on its own, so every run
+   ends. Star beads sit just off the ribbon: swing out for big points, at the
+   cost of glow while you are off it.
+   Touch: the only finger on the screen steers, and its touch-down still
+   hits a bead in reach; putting it down again where no bead is near is free.
    Today's run: one seeded 90-second song for everyone today.
    Built on js/kit.js. */
 (function () {
@@ -39,6 +44,42 @@
   var NOUN = ['Tide', 'Kites', 'Rivers', 'Lanterns', 'Comets', 'Static', 'Gardens', 'Signals', 'Echoes', 'Harbor', 'Orbit', 'Waves'];
   var PROGS = [[0, 9, 5, 7], [9, 5, 0, 7], [0, 7, 9, 5], [5, 7, 0, 9], [0, 5, 9, 7]];
   var KEYS = [0, 2, 3, 5, 7];
+  /* Endless is a set list: five songs, the last one the Finale, then Encore
+     songs that keep going until the glow runs out. Song 1 is a forgiving
+     warm-up: full glow, slow drain, no cost for a stray tap. */
+  var SET = [
+    { name: 'Opener', bpm: 92, w: 40, tiers: [0, 0, 1] },
+    { name: 'Second Wind', bpm: 100, w: 35, tiers: [0, 1, 2, 1] },
+    { name: 'Crosswind', bpm: 108, w: 32, tiers: [1, 2, 3, 2] },
+    { name: 'Double Time', bpm: 116, w: 30, tiers: [2, 3, 4, 4] },
+    { name: 'Finale', bpm: 124, w: 28, tiers: [3, 4, 5, 4, 5, 6] }
+  ];
+  var NSET = SET.length;
+  /* glow rules per song: drain per second off the ribbon, cost of a missed
+     bead, cost of a stray tap, and (Encore only) a fade that never stops */
+  function rules(idx, daily, tier) {
+    // Today's run is one long song: its rules rise with the section, gentle to firm
+    if (daily) { var tq = Math.max(0, tier || 0); return { drain: 0.06 + 0.022 * tq, miss: 0.025 + 0.007 * tq, stray: tq ? 0.03 : 0, fade: 0 }; }
+    if (idx >= NSET) { var e = idx - NSET; return { drain: 0.32 + 0.04 * e, miss: 0.1 + 0.015 * e, stray: 0.04, fade: 0.08 + 0.06 * e }; }
+    return [
+      { drain: 0.05, miss: 0.02, stray: 0, fade: 0 },
+      { drain: 0.13, miss: 0.045, stray: 0.02, fade: 0 },
+      { drain: 0.19, miss: 0.06, stray: 0.03, fade: 0 },
+      { drain: 0.23, miss: 0.07, stray: 0.03, fade: 0 },
+      { drain: 0.27, miss: 0.08, stray: 0.03, fade: 0 }
+    ][idx];
+  }
+  /* each song has its own stage lights */
+  var PALS = [
+    { a: VIOLET, b: BLUE, sky: '#151033' },
+    { a: BLUE, b: CYAN, sky: '#0d1a33' },
+    { a: CYAN, b: LIME, sky: '#0c2229' },
+    { a: PINK, b: VIOLET, sky: '#2a1030' },
+    { a: GOLD, b: PINK, sky: '#2b1a12' },
+    { a: LIME, b: CYAN, sky: '#122612' }
+  ];
+  function palOf(idx, daily) { return daily ? PALS[2] : PALS[Math.min(idx, NSET)]; }
+  var STAR_OFF = 30, STAR_R = 26, STAR_PTS = 300;
 
   function mult(gl) { return gl >= 0.85 ? 4 : gl >= 0.6 ? 3 : gl >= 0.35 ? 2 : 1; }
 
@@ -168,6 +209,24 @@
     for (i = 0; i < secs.length; i++) secs[i].t += o.t0;
     song.beads = beads;
     song.endX = raw[n - 1];
+    // star beads: optional detours just outside the ribbon, never near a bead
+    song.stars = [];
+    if (o.stars) {
+      var lastStar = -9;
+      for (var bb = 0; bb < nsec * 4; bb++) {
+        if (o.tiers[Math.floor(bb / 4)] < 1 || r() > o.stars) continue;
+        var cands = [];
+        for (var sp = 2; sp < 16; sp += 2) {
+          var tc = o.t0 + (1 + bb) * bar + sp * step, clear = tc - lastStar > 1.2;
+          for (var q = 0; q < beads.length && clear; q++) if (Math.abs(beads[q].t - tc) < 0.26) clear = false;
+          if (clear) cands.push(tc);
+        }
+        if (!cands.length) continue;
+        var ts0 = r.pick(cands), rx0 = songX(song, ts0), side = rx0 < 200 ? 1 : -1;
+        song.stars.push({ t: ts0, x: rx0 + side * (o.w + STAR_OFF), star: true });
+        lastStar = ts0;
+      }
+    }
     return song;
   }
 
@@ -180,16 +239,20 @@
   }
 
   function endlessOpts(k, x0, t0, rng) {
-    var n = Math.min(10, 3 + k), lo = Math.min(3, k), hi = Math.min(6, 3 + k), tiers = [];
-    for (var j = 0; j < n; j++) tiers.push(Math.round(lo + (hi - lo) * (n === 1 ? 1 : j / (n - 1))));
-    if (k >= 2) for (var s = 1; s < n - 2; s++) if (rng() < 0.3) { var tmp = tiers[s]; tiers[s] = tiers[s + 1]; tiers[s + 1] = tmp; }
-    return { bpm: Math.min(176, 96 + 8 * k), tiers: tiers, x0: x0, t0: t0, w: Math.max(22, 34 - 2 * k), idx: k, name: rng.pick(ADJ) + ' ' + rng.pick(NOUN) };
+    if (k < NSET) {
+      var sl = SET[k];
+      return { bpm: sl.bpm, tiers: sl.tiers.slice(), x0: x0, t0: t0, w: sl.w, idx: k, name: sl.name, stars: [0, 0.3, 0.38, 0.45, 0.45][k] };
+    }
+    // Encore: five sections drawn from the hardest kinds, a little faster and narrower each time
+    var e = k - NSET, tiers = [];
+    for (var j = 0; j < 5; j++) tiers.push(rng.pick(j < 2 ? [3, 4, 5] : [4, 5, 6]));
+    return { bpm: Math.min(170, 132 + 6 * e), tiers: tiers, x0: x0, t0: t0, w: Math.max(22, 27 - 2 * e), idx: k, name: rng.pick(ADJ) + ' ' + rng.pick(NOUN), stars: 0.45 };
   }
   function dailyOpts(rng) {
     var bpm = 100 + rng.int(0, 4) * 4, bar = 240 / bpm;
     var nsec = Math.max(6, Math.round((90 / bar - 2) / 4)), tiers = [];
     for (var j = 0; j < nsec; j++) tiers.push(Math.min(6, Math.round(j * 6 / (nsec - 1))));
-    return { bpm: bpm, tiers: tiers, x0: 200, t0: 0, w: 31, idx: 0, name: rng.pick(ADJ) + ' ' + rng.pick(NOUN) };
+    return { bpm: bpm, tiers: tiers, x0: 200, t0: 0, w: 31, idx: 0, name: rng.pick(ADJ) + ' ' + rng.pick(NOUN), stars: 0.3 };
   }
 
   /* ---------- run state ---------- */
@@ -199,13 +262,15 @@
     S = {
       rng: TA.rng(seed), seed: seed, daily: g.mode === 'daily', demo: !!demo, phase: 'play',
       T: 0, frameMs: performance.now(), aoff: null, songs: [], beads: [], bi: 0,
-      cx: 200, kv: 0, glow: 0.5, bright: 1, on: true, onT: 0, playT: 0, rp: 0,
+      cx: 200, kv: 0, glow: 1, bright: 1, on: true, onT: 0, playT: 0, rp: 0,
       combo: 0, maxCombo: 0, perfect: 0, good: 0, miss: 0, stray: 0, cleared: 0, topBpm: 0,
       nSongs: 0, trail: [], banner: null, secIdx: -1, curSong: 0, steerId: null, step: { s: 0, k: 0 }, deadT: 0,
-      beatPulse: 0, hitGlow: 0, lastBeat: -1, warnT: 0, offWarned: false
+      beatPulse: 0, barPulse: 0, hitGlow: 0, lastBeat: -1, warnT: 0, offWarned: false,
+      stars: [], si: 0, starHits: 0, lastTap: -9, seen: {}, callout: null, setDone: false, firstHits: 0, lastSoloDown: -9,
+      eq: new Float32Array(16)
     };
     addSong(g);
-    if (!demo) { g.stat('song', 1); g.stat('combo', 0); }
+    if (!demo) { g.stat('song', songLabel(0)); g.stat('combo', 0); }
   }
   function addSong() {
     var last = S.songs[S.songs.length - 1], k = S.nSongs++;
@@ -213,6 +278,7 @@
     var s = genSong(Math.floor(S.rng() * 4294967296), o);
     S.songs.push(s);
     for (var i = 0; i < s.beads.length; i++) S.beads.push(s.beads[i]);
+    for (i = 0; i < s.stars.length; i++) S.stars.push(s.stars[i]);
     return s;
   }
   function songAt(tau) {
@@ -223,6 +289,13 @@
   function secAt(s, tau) { var sec = s.secs[0]; for (var i = 0; i < s.secs.length; i++) if (s.secs[i].t <= tau) sec = s.secs[i]; return sec; }
   function nowT() { return S.T + C((performance.now() - S.frameMs) / 1000, 0, 0.05); }
   function curW() { return songAt(S.T).w; }
+  function songLabel(idx) { return S.daily ? '1' : idx < NSET ? (idx + 1) + '/' + NSET : 'E' + (idx - NSET + 1); }
+  function songTitle(s) {
+    if (S.daily) return { title: "Today's song", sub: s.name + ' · ' + s.bpm + ' BPM', col: VIOLET };
+    if (s.idx === NSET - 1) return { title: 'FINALE', sub: 'Last song of the set · ' + s.bpm + ' BPM', col: GOLD };
+    if (s.idx >= NSET) return { title: 'ENCORE ' + (s.idx - NSET + 1), sub: 'Bonus song · the glow now fades on its own', col: LIME };
+    return { title: 'Song ' + (s.idx + 1) + ' of ' + NSET, sub: s.name + ' · ' + s.bpm + ' BPM' + (s.idx === 0 ? ' · warm-up' : ''), col: palOf(s.idx).a };
+  }
 
   /* ---------- audio ---------- */
   function snd(o) { if (o.v) o.v *= 0.35 + 0.65 * S.bright; TA.tone(o); }
@@ -296,9 +369,13 @@
   }
 
   /* ---------- play ---------- */
-  function tap(g) {
+  /* solo: the touch-down of the only finger on the screen. That finger also
+     steers, so putting it down (or back down) where no bead is in reach is
+     free: only a second solo touch within 0.4 s (mashing) counts as a stray. */
+  function tap(g, solo) {
     if (!S || S.phase !== 'play') return;
-    var tt = nowT(), best = null;
+    var tt = nowT(), best = null, mash = tt - S.lastTap < 0.4;
+    S.lastTap = tt;
     for (var i = S.bi; i < S.beads.length; i++) {
       var b = S.beads[i];
       if (b.t > tt + GOOD) break;
@@ -306,17 +383,28 @@
       if (Math.abs(b.t - tt) <= GOOD) { best = b; break; }
     }
     if (!best) {
-      // a tap with no bead in reach costs a little glow and the combo (so mashing never pays),
-      // except during the count-in and the outro, where taps are free
-      var cs = songAt(tt), free = tt - cs.t0 < cs.bar || tt >= cs.outro, near = null;
+      // a star bead in reach, with the orb out beside it
+      for (i = S.si; i < S.stars.length; i++) {
+        var st = S.stars[i];
+        if (st.t > tt + GOOD) break;
+        if (st.judged || Math.abs(st.t - tt) > GOOD) continue;
+        if (Math.abs(S.cx - st.x) <= STAR_R) { starHit(g, st, Math.abs(st.t - tt) <= PERF); return; }
+      }
+      var soloFree = solo && tt - S.lastSoloDown > 0.4;
+      if (solo) S.lastSoloDown = tt;
+      // a tap with no bead in reach breaks the combo and (after song 1) costs a little glow,
+      // so mashing never pays; taps in the count-in and the outro are free
+      var cs = songAt(tt), free = soloFree || tt - cs.t0 < cs.bar || tt >= cs.outro, near = null;
       for (i = S.bi; i < S.beads.length && S.beads[i].t < tt + 0.4; i++) if (!S.beads[i].judged && Math.abs(S.beads[i].t - tt) < 0.4) { near = S.beads[i]; break; }
       if (!free) {
-        S.stray++; S.combo = 0; S.glow = Math.max(0, S.glow - 0.03);
+        // tapping again within 0.4 s of the last tap is mashing, and costs extra
+        S.stray++; S.combo = 0; S.glow = Math.max(0, S.glow - rules(cs.idx, S.daily, secAt(cs, tt).tier).stray - (mash ? 0.04 : 0));
         if (!S.demo) { g.stat('combo', 0); g.sfx('tick'); g.fx.text(C(S.cx, 70, W - 70), LINE - 34, near ? (near.t > tt ? 'too early' : 'too late') : 'no bead', GREY, 14); }
-      } else if (!S.demo) TA.tone({ f: 900, d: 0.03, type: 'triangle', v: 0.05 });
-      if (!S.demo) S.tapRing = { x: S.cx, t: 0, ok: false };
+      } else if (!S.demo && !soloFree) TA.tone({ f: 900, d: 0.03, type: 'triangle', v: 0.05 });
+      if (!S.demo && !soloFree) S.tapRing = { x: S.cx, t: 0, ok: false };
       return;
     }
+    if (solo) S.lastSoloDown = tt;
     var d = best.t - tt, perfect = Math.abs(d) <= PERF, onR = Math.abs(S.cx - ribX(best.t)) <= songAt(best.t).w * 1.15;
     best.judged = perfect ? 'P' : 'G'; best.off = d;
     var m = mult(S.glow), pts = (perfect ? 100 : 50) * m * (onR ? 1 : 0.5) + Math.min(S.combo, 50);
@@ -325,15 +413,34 @@
     S.glow = Math.min(1, S.glow + (perfect ? 0.03 : 0.01));
     S.hitGlow = 1;
     if (S.demo) return;
+    S.firstHits++;
     g.addScore(pts);
     g.stat('combo', S.combo);
     beadSound(best, perfect);
     var bx = ribX(best.t), col = best.dbl ? PINK : GOLD;
-    g.fx.burst(bx, LINE, col, perfect ? 16 : 9, perfect ? 240 : 160, 3);
-    g.fx.ring(bx, LINE, perfect ? '#ffffff' : col, perfect ? 46 : 32, 0.3);
-    g.fx.text(C(bx, 90, W - 90), LINE - 44, (perfect ? 'PERFECT' : (d > 0 ? 'early' : 'late')) + (onR ? '' : ' · half (off ribbon)'), perfect ? GOLD : CYAN, perfect ? 17 : 14);
+    g.fx.burst(bx, LINE, col, perfect ? 18 : 10, perfect ? 260 : 170, 3);
+    g.fx.spray(bx, LINE - 4, perfect ? '#ffffff' : col, perfect ? 8 : 4, -Math.PI / 2, 0.9, 340, 260);
+    g.fx.ring(bx, LINE, perfect ? '#ffffff' : col, perfect ? 50 : 34, 0.32);
+    if (perfect) g.fx.ring(bx, LINE, col, 80, 0.45);
+    var word = S.firstHits === 1 ? 'NICE!' : perfect ? 'PERFECT' : (d > 0 ? 'early' : 'late');
+    g.fx.text(C(bx, 90, W - 90), LINE - 44, word + (onR ? '' : ' · half (off ribbon)'), perfect || S.firstHits === 1 ? GOLD : CYAN, perfect ? 17 : 14);
     if (S.combo > 0 && S.combo % 25 === 0) { g.fx.text(W / 2, 300, S.combo + ' COMBO', PINK, 26); g.sfx('combo', Math.min(13, S.combo / 25 + 4)); g.fx.flash(PINK, 0.12); }
     if (perfect) g.buzz(6);
+    S.tapRing = { x: S.cx, t: 0, ok: true };
+  }
+
+  function starHit(g, st, perfect) {
+    st.judged = 'S';
+    var m = mult(S.glow), pts = (perfect ? STAR_PTS * 1.5 : STAR_PTS) * m;
+    S.starHits++;
+    S.hitGlow = 1;
+    if (S.demo) return;
+    g.addScore(pts);
+    g.fx.burst(st.x, LINE, CYAN, 26, 300, 3.2);
+    g.fx.burst(st.x, LINE, '#ffffff', 10, 200, 2.4);
+    g.fx.ring(st.x, LINE, CYAN, 70, 0.4);
+    g.fx.text(C(st.x, 70, W - 70), LINE - 48, 'STAR +' + pts, CYAN, 18);
+    g.sfx('coin', 7); g.buzz(10);
     S.tapRing = { x: S.cx, t: 0, ok: true };
   }
 
@@ -341,7 +448,7 @@
     b.judged = 'M';
     var k = songAt(b.t).idx;
     S.miss++; S.combo = 0;
-    S.glow = Math.max(0, S.glow - Math.min(0.2, 0.08 + 0.015 * k));
+    S.glow = Math.max(0, S.glow - rules(k, S.daily, secAt(songAt(b.t), b.t).tier).miss);
     if (S.demo) return;
     g.stat('combo', 0);
     g.sfx('miss');
@@ -369,6 +476,7 @@
     S.on = Math.abs(S.cx - rx) <= w;
     var counting = S.T - cur.t0 < cur.bar || S.T >= cur.outro;
     S.playT += dt;
+    var R0 = rules(cur.idx, S.daily, secAt(cur, S.T).tier);
     if (S.on) {
       S.onT += dt;
       if (!counting) S.glow = Math.min(1, S.glow + 0.05 * dt);
@@ -376,17 +484,23 @@
       if (S.rp >= 1 && !S.demo) { var add = Math.floor(S.rp); S.rp -= add; g.addScore(add); }
       S.offWarned = false;
     } else if (!counting) {
-      S.glow = Math.max(0, S.glow - Math.min(0.8, 0.25 + 0.06 * cur.idx) * dt);
+      S.glow = Math.max(0, S.glow - R0.drain * dt);
       if (!S.offWarned && !S.demo) { S.offWarned = true; g.sfx('whoosh'); }
     }
-    // from song 5 on, the glow also fades on its own, a little more every song: only beads keep
-    // it up, and somewhere past song 15 even a flawless player can no longer outrun it
-    if (!counting && !S.daily && cur.idx >= 4) S.glow = Math.max(0, S.glow - Math.min(0.3, 0.012 * (cur.idx - 3)) * dt);
+    // in the Encore the glow also fades on its own, more every song: only beads keep it up,
+    // and a few Encore songs in even a flawless player can no longer outrun it
+    if (!counting && R0.fade) S.glow = Math.max(0, S.glow - R0.fade * dt);
     S.bright += ((S.on ? 1 : 0.2) - S.bright) * Math.min(1, dt * 6);
     // beads that passed
     while (S.bi < S.beads.length && (S.beads[S.bi].judged || S.beads[S.bi].t < S.T - GOOD)) {
       if (!S.beads[S.bi].judged) missBead(g, S.beads[S.bi]);
       S.bi++;
+    }
+    while (S.si < S.stars.length && (S.stars[S.si].judged || S.stars[S.si].t < S.T - GOOD)) S.si++;
+    // first sight of a star bead: a callout while it is still high on the screen
+    if (!S.seen.star && !S.demo) {
+      var ns = S.stars[S.si];
+      if (ns && ns.t - S.T < 1.6) { S.seen.star = true; S.callout = { title: 'NEW: star beads', sub: 'Swing out beside the ribbon and tap · +' + STAR_PTS + ' x glow', col: CYAN, t: 0, y: 236 }; g.sfx('power'); }
     }
     // section and song banners
     var si = -1;
@@ -396,23 +510,32 @@
       S.secIdx = key;
       var sec = cur.secs[si];
       if (sec.tier === -1) {
-        S.banner = { title: (S.daily ? "Today's song" : 'Song ' + (cur.idx + 1)), sub: cur.name + ' · ' + cur.bpm + ' BPM', col: VIOLET, t: 0 };
+        var st0 = songTitle(cur);
+        S.banner = { title: st0.title, sub: st0.sub, col: st0.col, t: 0 };
         S.curSong = cur.idx; S.topBpm = Math.max(S.topBpm, cur.bpm);
-        if (!S.demo) g.stat('song', cur.idx + 1);
+        if (!S.demo) { g.stat('song', songLabel(cur.idx)); if (cur.idx === NSET - 1 || cur.idx >= NSET) g.sfx('power'); }
       } else if (sec.tier === -2) {
         if (!S.demo) songClear(g, cur);
       } else {
-        var T0 = TIERS[sec.tier];
-        if (si === 1 || cur.secs[si - 1].tier !== sec.tier) S.banner = { title: T0.name, sub: T0.sub, col: T0.col, t: 0 };
+        var T0 = TIERS[sec.tier], isNew = !S.seen['t' + sec.tier];
+        S.seen['t' + sec.tier] = true;
+        if (isNew && sec.tier > 0 && !S.demo) { S.banner = { title: 'NEW: ' + T0.name, sub: T0.sub, col: T0.col, t: 0, isNew: true }; g.sfx('power'); }
+        else if (si === 1 || cur.secs[si - 1].tier !== sec.tier) S.banner = { title: T0.name, sub: T0.sub, col: T0.col, t: 0 };
         if (!S.demo && si > 1) g.sfx('whoosh');
       }
     }
     // beat pulse
     var bt = Math.floor((S.T - cur.t0) / cur.beat);
-    if (bt !== S.lastBeat) { S.lastBeat = bt; S.beatPulse = 1; }
+    if (bt !== S.lastBeat) { S.lastBeat = bt; S.beatPulse = 1; if (bt % 4 === 0) S.barPulse = 1; }
     S.beatPulse = Math.max(0, S.beatPulse - dt * 4);
+    S.barPulse = Math.max(0, S.barPulse - dt * 1.6);
+    for (var qe = 0; qe < 16; qe++) {
+      var want = (counting ? 0.15 : 0.35 + 0.65 * S.bright) * (0.35 + 0.65 * S.beatPulse) * (0.45 + 0.55 * Math.abs(Math.sin(S.T * (2.1 + qe * 0.37) + qe * 1.7)));
+      S.eq[qe] += (want - S.eq[qe]) * Math.min(1, dt * 14);
+    }
+    if (S.callout) { S.callout.t += dt; if (S.callout.t > 3) S.callout = null; }
     S.hitGlow = Math.max(0, S.hitGlow - dt * 3);
-    if (S.banner) { S.banner.t += dt; if (S.banner.t > 1.8) S.banner = null; }
+    if (S.banner) { S.banner.t += dt; if (S.banner.t > (S.banner.isNew || S.banner.big ? 2.6 : 1.8)) S.banner = null; }
     if (S.tapRing) { S.tapRing.t += dt; if (S.tapRing.t > 0.3) S.tapRing = null; }
     S.trail.push(S.T, S.cx);
     while (S.trail.length > 2 && S.trail[0] < S.T - 0.5) S.trail.splice(0, 2);
@@ -426,11 +549,21 @@
 
   function songClear(g, s) {
     S.cleared = Math.max(S.cleared, s.idx + 1);
-    var m = mult(S.glow), bonus = (S.daily ? 1000 : 250 * (s.idx + 1)) * m;
+    var m = mult(S.glow), fin = !S.daily && s.idx === NSET - 1;
+    var bonus = (S.daily ? 1000 : fin ? 3000 : s.idx >= NSET ? 1500 : 250 * (s.idx + 1)) * m;
     g.addScore(bonus);
-    S.glow = Math.min(1, S.glow + 0.15);
-    S.banner = { title: S.daily ? 'Song complete!' : 'Song ' + (s.idx + 1) + ' clear!', sub: '+' + bonus + ' bonus', col: LIME, t: 0 };
-    g.sfx('win'); g.fx.flash(LIME, 0.14); g.buzz(20);
+    S.glow = fin ? 1 : Math.min(1, S.glow + 0.15);
+    if (fin) {
+      S.setDone = true;
+      S.banner = { title: 'SET COMPLETE!', sub: '+' + bonus + ' · now the Encore', col: GOLD, t: 0, big: true };
+      g.sfx('win'); setTimeout(function () { if (S && S.phase === 'play') g.sfx('power'); }, 380);
+      g.fx.flash(GOLD, 0.25); g.fx.shake(5, 0.3); g.buzz([20, 40, 20]);
+      for (var k = 0; k < 5; k++) g.fx.burst(50 + k * 75, 180 + (k % 2) * 90, [GOLD, PINK, CYAN, LIME, VIOLET][k], 26, 300, 3.4, 0.9);
+    } else {
+      var nm = S.daily ? 'Song complete!' : s.idx >= NSET ? 'Encore ' + (s.idx - NSET + 1) + ' clear!' : 'Song ' + (s.idx + 1) + ' clear!';
+      S.banner = { title: nm, sub: '+' + bonus + ' bonus' + (!S.daily && s.idx === NSET - 2 ? ' · the Finale is next' : ''), col: LIME, t: 0 };
+      g.sfx('win'); g.fx.flash(LIME, 0.14); g.buzz(20);
+    }
     g.fx.burst(S.cx, LINE, LIME, 30, 320, 3.4);
     g.fx.ring(S.cx, LINE, LIME, 90, 0.5);
   }
@@ -445,11 +578,22 @@
     S.phase = 'over';
     var total = S.perfect + S.good + S.miss, acc = total ? Math.round((S.perfect + S.good * 0.5) / total * 100) : 0;
     var onPct = S.playT ? Math.round(S.onT / S.playT * 100) : 0;
-    var stats = S.daily ? [['Accuracy', acc + '%'], ['On ribbon', onPct + '%'], ['Perfect', S.perfect], ['Best combo', S.maxCombo]]
-      : [['Songs cleared', S.cleared], ['Top tempo', S.topBpm + ' BPM'], ['Accuracy', acc + '%'], ['On ribbon', onPct + '%'], ['Best combo', S.maxCombo]];
-    var msg = cleared ? 'You rode the whole song. ' + S.perfect + ' perfect, ' + S.good + ' good, ' + S.miss + ' missed.'
-      : 'The glow ran out' + (S.daily ? ' before the end of the song.' : ' in song ' + (S.curSong + 1) + '.') + ' Stay on the ribbon to keep it lit.';
-    g.over({ title: cleared ? 'Song complete!' : 'Glow out', message: msg, stats: stats, delay: cleared ? 900 : 500 });
+    var enc = Math.max(0, S.cleared - NSET);
+    var stats = S.daily ? [['Accuracy', acc + '%'], ['On ribbon', onPct + '%'], ['Perfect', S.perfect], ['Stars', S.starHits], ['Best combo', S.maxCombo]]
+      : [['Set', Math.min(S.cleared, NSET) + '/' + NSET + (enc ? ' + ' + enc + ' encore' : '')], ['Accuracy', acc + '%'], ['On ribbon', onPct + '%'], ['Stars', S.starHits], ['Best combo', S.maxCombo]];
+    var msg, title;
+    if (S.daily) {
+      title = cleared ? 'Song complete!' : 'Glow out';
+      msg = cleared ? 'You rode the whole song. ' + S.perfect + ' perfect, ' + S.good + ' good, ' + S.miss + ' missed.'
+        : 'The glow ran out before the end of the song. Stay on the ribbon to keep it lit.';
+    } else if (S.setDone) {
+      title = 'Set complete!';
+      msg = 'You played the whole set' + (enc ? ' and ' + enc + ' encore song' + (enc > 1 ? 's' : '') : '') + '. The glow went out in Encore ' + (S.curSong - NSET + 1) + '.';
+    } else {
+      title = 'Glow out';
+      msg = 'The glow ran out in song ' + (S.curSong + 1) + ' of ' + NSET + (S.curSong === NSET - 1 ? ', the Finale' : '') + '. Stay on the ribbon to keep it lit.';
+    }
+    g.over({ title: title, message: msg, stats: stats, delay: cleared ? 900 : 500 });
   }
 
   /* ---------- drawing ---------- */
@@ -471,12 +615,41 @@
   function yOf(tau) { return LINE - (tau - S.T) * VS; }
 
   var PX = new Float32Array(100), PY = new Float32Array(100);
+  var STARS = (function () { var r = TA.rng(77), a = []; for (var i = 0; i < 70; i++) a.push({ x: r() * W, y: r() * H, z: r() < 0.6 ? 0.08 : 0.2, s: 0.6 + r() * 1.4, p: r() * 6.28 }); return a; })();
   function draw(g, ctx) {
+    var cur = S ? songAt(S.T) : null, pal = cur ? palOf(cur.idx, S.daily) : PALS[0];
     var bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, BG2); bg.addColorStop(0.75, BG); bg.addColorStop(1, '#05060c');
+    bg.addColorStop(0, pal.sky); bg.addColorStop(0.55, BG2); bg.addColorStop(0.8, BG); bg.addColorStop(1, '#05060c');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     if (!S) return;
-    var cur = songAt(S.T), b = S.bright;
+    var b = S.bright, T = S.T;
+    // two layers of drifting stars (parallax with the scroll)
+    for (var si0 = 0; si0 < STARS.length; si0++) {
+      var sp0 = STARS[si0], sy = (sp0.y + T * VS * sp0.z) % H;
+      ctx.globalAlpha = (sp0.z > 0.1 ? 0.55 : 0.3) * (0.6 + 0.4 * Math.sin(T * 2 + sp0.p));
+      ctx.fillStyle = sp0.z > 0.1 ? INK : pal.b;
+      ctx.fillRect(sp0.x, sy, sp0.s, sp0.s);
+    }
+    ctx.globalAlpha = 1;
+    // stage lights: two beams that sway with the bar and flare on the beat
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    var swing = Math.sin(T * Math.PI / cur.bar);
+    for (var lb = 0; lb < 2; lb++) {
+      var ox = lb ? W - 40 : 40, ang = (lb ? -1 : 1) * (0.35 + 0.22 * swing);
+      var tx = ox + Math.sin(ang) * 620, ty = Math.cos(ang) * 620;
+      var lg = ctx.createLinearGradient(ox, 0, tx, ty);
+      lg.addColorStop(0, lb ? pal.b : pal.a); lg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = (0.08 + 0.12 * S.beatPulse) * (0.4 + 0.6 * b);
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.moveTo(ox - 6, -4); ctx.lineTo(tx - 70, ty); ctx.lineTo(tx + 70, ty); ctx.lineTo(ox + 6, -4); ctx.closePath(); ctx.fill();
+    }
+    // a ring that blooms from the hit line on every bar
+    if (S.barPulse > 0) {
+      var rr = (1 - S.barPulse) * 420;
+      ctx.globalAlpha = 0.22 * S.barPulse * b; ctx.strokeStyle = pal.a; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(W / 2, LINE, rr, Math.PI, 2 * Math.PI); ctx.stroke();
+    }
+    ctx.restore();
     // beat lines across the screen
     var bt0 = Math.ceil((S.T - 0.5 - cur.t0) / cur.beat);
     ctx.lineWidth = 1;
@@ -488,8 +661,16 @@
       ctx.strokeStyle = barLine ? 'rgba(139,92,246,0.22)' : 'rgba(77,141,255,0.08)';
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
     }
-    // side rails
+    // side rails with level lights that bounce with the music
     ctx.fillStyle = 'rgba(77,141,255,0.05)'; ctx.fillRect(0, 0, 10, H); ctx.fillRect(W - 10, 0, 10, H);
+    for (var e0 = 0; e0 < 8; e0++) {
+      var lv = S.eq[e0], lv2 = S.eq[e0 + 8], yb = 200 + e0 * 40;
+      ctx.globalAlpha = 0.35 + 0.65 * lv; ctx.fillStyle = e0 < 3 ? pal.a : e0 < 6 ? pal.b : PINK;
+      ctx.fillRect(1, yb, 8 * lv + 1.5, 32);
+      ctx.globalAlpha = 0.35 + 0.65 * lv2;
+      ctx.fillRect(W - 2.5 - 8 * lv2, yb, 8 * lv2 + 1.5, 32);
+    }
+    ctx.globalAlpha = 1;
 
     // ribbon
     var n = 0, w = cur.w;
@@ -524,6 +705,16 @@
     var fade = ctx.createLinearGradient(0, LINE, 0, H);
     fade.addColorStop(0, 'rgba(8,10,18,0)'); fade.addColorStop(1, 'rgba(5,6,12,0.85)');
     ctx.fillStyle = fade; ctx.fillRect(0, LINE + 2, W, H - LINE);
+    // a row of level bars along the floor, bouncing with the beat
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (var fq0 = 0; fq0 < 16; fq0++) {
+      var lvq = S.eq[(fq0 * 5) % 16], bh0 = 6 + 40 * lvq, bx0 = 8 + fq0 * 24.2;
+      var fg = ctx.createLinearGradient(0, H - bh0, 0, H);
+      fg.addColorStop(0, fq0 % 2 ? pal.a : pal.b); fg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.22 + 0.25 * lvq; ctx.fillStyle = fg;
+      ctx.fillRect(bx0, H - bh0, 18, bh0);
+    }
+    ctx.restore();
 
     // beads
     for (i = S.bi; i < S.beads.length; i++) {
@@ -541,9 +732,35 @@
       ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bx, by, 10, 0, 6.2832); ctx.stroke();
       ctx.fillStyle = col; ctx.beginPath(); ctx.arc(bx, by, 4.5, 0, 6.2832); ctx.fill();
       var dtb = bd.t - S.T;
+      if (!S.demo && S.firstHits < 3 && cur.idx === 0 && !S.daily && dtb > 0 && dtb < 1.2) {
+        ctx.globalAlpha = C(1.2 - dtb, 0, 1);
+        TA.text(ctx, 'TAP', bx + (bx > 300 ? -40 : 40), by, 16, GOLD, 'center', '900');
+        ctx.globalAlpha = 1;
+      }
       if (dtb > 0 && dtb < 0.45) {
         ctx.globalAlpha = 1 - dtb / 0.45; ctx.strokeStyle = col; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(bx, by, 10 + dtb * 60, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1;
+      }
+    }
+
+    // star beads: a dotted detour from the ribbon edge out to a spinning star
+    for (i = S.si; i < S.stars.length; i++) {
+      var sb = S.stars[i], sy2 = yOf(sb.t);
+      if (sy2 < -30) break;
+      if (sb.judged || sy2 > H + 30) continue;
+      var srx = ribX(sb.t), sx2 = sb.x;
+      ctx.strokeStyle = 'rgba(53,217,242,0.55)'; ctx.lineWidth = 2; ctx.setLineDash([4, 6]);
+      ctx.beginPath(); ctx.moveTo(srx + (sx2 > srx ? w : -w), sy2); ctx.lineTo(sx2, sy2); ctx.stroke(); ctx.setLineDash([]);
+      glow(ctx, sx2, sy2, 30, CYAN, 0.7);
+      ctx.save(); ctx.translate(sx2, sy2); ctx.rotate(S.T * 2.2 + i);
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = CYAN; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (var pk = 0; pk < 10; pk++) { var rad = pk % 2 ? 5.5 : 13, an = pk * Math.PI / 5; ctx.lineTo(Math.cos(an) * rad, Math.sin(an) * rad); }
+      ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      // a landing ring at the line, so the reach is easy to read
+      if (sb.t - S.T < 1) {
+        ctx.globalAlpha = 0.5 * (1 - (sb.t - S.T)); ctx.strokeStyle = CYAN; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(sx2, LINE, STAR_R, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1;
       }
     }
 
@@ -622,11 +839,29 @@
     var pr = C((S.T - cur.t0) / cur.dur, 0, 1);
     ctx.fillStyle = 'rgba(77,141,255,0.18)'; ctx.fillRect(mx, my + mh + 6, mw, 3);
     ctx.fillStyle = BLUE; ctx.fillRect(mx, my + mh + 6, mw * pr, 3);
-    TA.text(ctx, (S.daily ? 'Today · ' : 'Song ' + (cur.idx + 1) + ' · ') + cur.bpm + ' BPM', mx + mw, my + mh + 20, 11, GREY, 'right', '700');
+    // the set list: one light per song, a star for the Finale
+    var dy = my + mh + 20;
+    if (S.daily) TA.text(ctx, 'Today · ' + cur.bpm + ' BPM', mx + mw, dy, 12, GREY, 'right', '700');
+    else if (cur.idx >= NSET) TA.text(ctx, 'ENCORE ' + (cur.idx - NSET + 1) + ' · ' + cur.bpm + ' BPM', mx + mw, dy, 12, LIME, 'right', '800');
+    else {
+      for (var d0 = 0; d0 < NSET; d0++) {
+        var dx = mx + mw - (NSET - 1 - d0) * 18 - 6, done = d0 < cur.idx, now = d0 === cur.idx, dc = d0 === NSET - 1 ? GOLD : palOf(d0).a;
+        ctx.globalAlpha = done ? 1 : now ? 0.75 + 0.25 * S.beatPulse : 0.35;
+        ctx.fillStyle = done || now ? dc : 'rgba(124,132,166,0.6)';
+        if (d0 === NSET - 1) {
+          ctx.beginPath();
+          for (var q1 = 0; q1 < 10; q1++) { var rq = q1 % 2 ? 3 : 7, aq = q1 * Math.PI / 5 - Math.PI / 2; ctx.lineTo(dx + Math.cos(aq) * rq, dy + Math.sin(aq) * rq); }
+          ctx.closePath(); ctx.fill();
+        } else { ctx.beginPath(); ctx.arc(dx, dy, now ? 5.5 : 4.5, 0, 6.2832); ctx.fill(); }
+        if (now) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(dx, dy, 8, 0, 6.2832); ctx.stroke(); }
+      }
+      ctx.globalAlpha = 1;
+      TA.text(ctx, 'SONG ' + (cur.idx + 1) + '/' + NSET, mx + mw - NSET * 18 - 4, dy, 12, GREY, 'right', '800');
+    }
     // combo
     if (S.combo >= 4) {
       TA.text(ctx, S.combo + '', W - 40, 46, 17, S.combo >= 25 ? PINK : INK, 'center', '900');
-      TA.text(ctx, 'combo', W - 40, 62, 10, GREY, 'center', '700');
+      TA.text(ctx, 'combo', W - 40, 62, 11, GREY, 'center', '700');
     }
     // count-in
     var ci = S.T - cur.t0;
@@ -641,20 +876,31 @@
     }
     // banner
     if (S.banner && !S.demo) {
-      var bt = S.banner.t, a = bt < 0.2 ? bt / 0.2 : bt > 1.4 ? Math.max(0, 1 - (bt - 1.4) / 0.4) : 1;
-      ctx.globalAlpha = a;
-      TA.rrect(ctx, 60, 84, 280, 64, 16); ctx.fillStyle = 'rgba(8,10,18,0.66)'; ctx.fill();
-      ctx.strokeStyle = S.banner.col; ctx.lineWidth = 2; ctx.stroke();
-      TA.text(ctx, S.banner.title, W / 2, 108, 23, S.banner.col, 'center', '900');
-      TA.text(ctx, S.banner.sub, W / 2, 132, 13, INK, 'center', '600');
+      var bt = S.banner.t, bd0 = S.banner.isNew || S.banner.big ? 2.6 : 1.8, a = bt < 0.2 ? bt / 0.2 : bt > bd0 - 0.4 ? Math.max(0, 1 - (bt - bd0 + 0.4) / 0.4) : 1;
+      var big = S.banner.big, bh = big ? 84 : 64, sc0 = bt < 0.2 ? 0.85 + 0.15 * bt / 0.2 : 1;
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 84 + bh / 2); ctx.scale(sc0, sc0); ctx.translate(-W / 2, -84 - bh / 2);
+      TA.rrect(ctx, big ? 36 : 50, 84, big ? 328 : 300, bh, 16); ctx.fillStyle = 'rgba(8,10,18,0.72)'; ctx.fill();
+      ctx.strokeStyle = S.banner.col; ctx.lineWidth = big ? 3 : 2; ctx.stroke();
+      TA.text(ctx, S.banner.title, W / 2, big ? 114 : 108, big ? 32 : 23, S.banner.col, 'center', '900');
+      TA.text(ctx, S.banner.sub, W / 2, big ? 146 : 132, 13, INK, 'center', '600');
+      ctx.restore();
+    }
+    // a callout for a new kind of bead, lower down so it never covers the banner
+    if (S.callout && !S.demo) {
+      var ct = S.callout.t, ca = ct < 0.2 ? ct / 0.2 : ct > 2.6 ? Math.max(0, 1 - (ct - 2.6) / 0.4) : 1;
+      ctx.globalAlpha = ca;
+      TA.rrect(ctx, 40, S.callout.y - 28, 320, 56, 14); ctx.fillStyle = 'rgba(8,10,18,0.74)'; ctx.fill();
+      ctx.strokeStyle = S.callout.col; ctx.lineWidth = 2; ctx.stroke();
+      TA.text(ctx, S.callout.title, W / 2, S.callout.y - 9, 19, S.callout.col, 'center', '900');
+      TA.text(ctx, S.callout.sub, W / 2, S.callout.y + 13, 12, INK, 'center', '600');
       ctx.globalAlpha = 1;
     }
     if (S.demo) {
       TA.text(ctx, 'Stay on the ribbon · tap the beads', W / 2, LINE + 44, 13, GREY, 'center', '700');
-    } else if (S.playT < 6 && S.phase === 'play') {
+    } else if (S.playT < 6 && S.phase === 'play' && g.begun !== false) {
       ctx.globalAlpha = C(1 - (S.playT - 4.5) / 1.5, 0, 1);
-      TA.text(ctx, 'Steer anywhere · tap as beads hit the line', W / 2, LINE + 44, 13, INK, 'center', '700');
-      TA.text(ctx, 'Keys: ← → to steer, Space to tap', W / 2, LINE + 64, 12, GREY, 'center', '600');
+      TA.text(ctx, S.touch ? 'Slide your thumb to steer · tap as a bead hits the line' : 'Steer on the ribbon · tap as a bead hits the line', W / 2, LINE + 44, 13, INK, 'center', '700');
+      TA.text(ctx, S.touch ? 'Lifting and placing your thumb again is free' : 'Mouse: move and click · Keys: ← → and Space', W / 2, LINE + 64, 12, GREY, 'center', '600');
       ctx.globalAlpha = 1;
     }
   }
@@ -711,7 +957,8 @@
   if (/[?&]debug\b/.test(location.search)) window.__ribbonBeat = {
     S: function () { return S; }, genSong: genSong, verifySong: verifySong, followSong: followSong,
     endlessOpts: endlessOpts, dailyOpts: dailyOpts, songX: songX, ribX: function (t) { return ribX(t); },
-    K: { VMAX: VMAX, AMAX: AMAX, MIN_REV: MIN_REV, KEY_SPEED: KEY_SPEED, PERF: PERF, GOOD: GOOD, MIN_GAP: MIN_GAP, LINE: LINE, VS: VS }
+    rules: rules, SET: SET, NSET: NSET,
+    K: { STAR_R: STAR_R, VMAX: VMAX, AMAX: AMAX, MIN_REV: MIN_REV, KEY_SPEED: KEY_SPEED, PERF: PERF, GOOD: GOOD, MIN_GAP: MIN_GAP, LINE: LINE, VS: VS }
   };
 
   var cvs = document.getElementById('game');
@@ -720,9 +967,9 @@
 
   TA.run({
     slug: 'ribbon-beat', width: W, height: H, maxScale: 1.25,
-    coachAt: 0.15,
+    coachIn: 'pill',
     modes: [
-      { id: 'endless', label: 'Endless', hint: 'Song after song, each one longer, faster and narrower. The run ends when the glow runs out.' },
+      { id: 'endless', label: 'Endless', hint: 'A set of five songs, warm-up first and the Finale last, then Encore songs until the glow runs out.' },
       { id: 'daily', label: "Today's run", hint: 'One 90-second song, the same for everyone today. Ride it to the end for a big bonus.' }
     ],
     seedSalt: 83,
@@ -758,9 +1005,15 @@
     },
     down: function (g, p, e) {
       if (!S) return;
-      var touch = e && e.pointerType === 'touch';
-      if (!touch || S.steerId == null || S.steerId === e.pointerId) { S.cx = C(p.x, 12, W - 12); if (touch) S.steerId = e.pointerId; }
-      tap(g);
+      var touch = e && e.pointerType === 'touch', solo = false;
+      if (touch) S.touch = true;
+      if (!touch || S.steerId == null || S.steerId === e.pointerId) {
+        S.cx = C(p.x, 12, W - 12);
+        // the only finger down steers; its touch-down still hits a bead in reach,
+        // but placing it again where no bead is near costs nothing
+        if (touch) { S.steerId = e.pointerId; solo = true; }
+      }
+      tap(g, solo);
     },
     move: function (g, p, dx, dy, e) {
       if (!S) return;

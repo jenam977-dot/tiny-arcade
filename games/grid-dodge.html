@@ -22,8 +22,8 @@
 <meta name="twitter:description" content="Grid Dodge: a top-down laser dodging game. Laser walls warn, then fire across rows, columns and diagonals of a neon grid. Dodge homing mines, grab energy cores and dash through danger. Every pattern leaves a way out. Free in your browser.">
 <meta name="twitter:image" content="https://arcade.manasonroads.cv/img/share/grid-dodge.png">
 <script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<link rel="stylesheet" href="../styles.css?v=20261226-q1">
-<link rel="stylesheet" href="../css/game.css?v=20261226-q1">
+<link rel="stylesheet" href="../styles.css?v=20261226-11">
+<link rel="stylesheet" href="../css/game.css?v=20261226-11">
 <!-- gp:ld -->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://arcade.manasonroads.cv/"},{"@type":"ListItem","position":2,"name":"Explore games","item":"https://arcade.manasonroads.cv/#explore"},{"@type":"ListItem","position":3,"name":"Grid Dodge","item":"https://arcade.manasonroads.cv/games/grid-dodge.html"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Grid Dodge","url":"https://arcade.manasonroads.cv/games/grid-dodge.html","description":"Grid Dodge: a top-down laser dodging game. Laser walls warn, then fire across rows, columns and diagonals of a neon grid. Dodge homing mines, grab energy cores and dash through danger. Every pattern leaves a way out. Free in your browser.","genre":["Action","Arcade"],"gamePlatform":"Web browser","applicationCategory":"Game","isAccessibleForFree":true,"image":"https://arcade.manasonroads.cv/img/share/grid-dodge.png"}</script>
@@ -101,7 +101,7 @@
 <div class="overlay-card">
 <p class="gp-ov-kicker">Ready to play</p>
 <h2>Grid Dodge</h2>
-<p>Pink lines are <strong>warnings</strong>: when the squares in them fill up, a laser fires across that row, column or diagonal. Get your craft out of the lit cells in time. Grab gold <strong>cores</strong> for points, and keep away from violet <strong>mines</strong>.</p>
+<p>Pink lines are <strong>warnings</strong>: when the squares in them fill up, a laser fires across that row, column or diagonal. Get your craft out of the lit cells in time. Grab gold <strong>cores</strong> for points, and keep away from violet <strong>mines</strong>. Your shield takes 3 hits; clear phase 10 to beat the grid.</p>
 <div class="chips mode-row" id="modeRow" role="group" aria-label="Game mode"></div>
 <p class="mode-hint" id="modeHint"></p>
 <button class="btn btn-primary btn-lg" id="startBtn" type="button">▶ Start Game</button>
@@ -142,9 +142,10 @@
 <li><strong>Safe means outside the lit cells:</strong> a laser hits only the cells it crosses. Sit in any other cell and it cannot touch you, even right beside it, which earns a <strong>close call</strong> bonus.</li>
 <li><strong>Dash:</strong> double-tap, click or press <kbd>Space</kbd> to dash a short way. You cannot be hit during a dash, so it can carry you through a laser or a mine. The ring around your craft fills when the dash is ready again.</li>
 <li><strong>Cores:</strong> gold cores appear around the arena. Each one scores 100 times your streak (up to x5) and recharges your dash at once. Let one fade and the streak resets.</li>
-<li><strong>Mines:</strong> violet mines drift slowly toward you and end the run on contact. Dash through one to pop it, or lead it under a laser to zap it.</li>
+<li><strong>Shield:</strong> a laser or a mine knocks off one of your 3 shield points (bottom left) and gives you a moment of safety; the third hit ends the run. A hit also resets your core streak.</li>
+<li><strong>Mines:</strong> violet mines drift slowly toward you and cost a shield point on contact. Dash through one to pop it, or lead it under a laser to zap it.</li>
 <li><strong>Warm-up:</strong> nothing fires until you first touch the game, click or press a key. On your first few runs the beams also glow a little longer for the first 20 seconds while you get the feel.</li>
-<li><strong>Phases:</strong> every 14 seconds warnings get shorter and new patterns join in: pairs, crosses, diagonals, bars, sweeps, cages, laser rain and combinations.</li>
+<li><strong>Phases:</strong> every 14 seconds warnings get shorter and new patterns join in: pairs, crosses, diagonals, bars, sweeps, cages, laser rain and combinations. Phase 10 is the <strong>final phase</strong>: survive it to clear the grid for a 1500 point bonus and a full shield, then keep going in overtime.</li>
 <li><strong>Always a way out:</strong> before any pattern appears, the game checks every route over the grid in time with the beams and only lets it in if your craft can reach a safe cell with time to spare, without needing to dash.</li>
 <li><strong>Keyboard:</strong> arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to steer, <kbd>Space</kbd> or <kbd>Shift</kbd> to dash the way you are moving.</li>
 <li><strong>Today's run</strong> is the same 90 second pattern for everyone today. Survive to the end for a 1000 point bonus.</li>
@@ -215,10 +216,10 @@ P.paintBest();})();</script>
 </div>
 <span class="footer-signature" aria-hidden="true">TINY ARCADE</span>
 </footer>
-<script src="../js/arcade.js?v=20261226-q1"></script>
-<script src="../js/kit.js?v=20261226-q1"></script>
-<script src="../js/grid-dodge.js?v=20261226-fx"></script>
-<script src="../js/games-data.js?v=20261225-6" defer></script>
+<script src="../js/arcade.js?v=20261226-12"></script>
+<script src="../js/kit.js?v=20261226-11"></script>
+<script src="../js/grid-dodge.js?v=20261226-12"></script>
+<script src="../js/games-data.js?v=20261226-12" defer></script>
 <script src="../js/motion.js?v=20261225-5" defer></script>
 <script src="../js/achievements.js?v=20261225-6" defer></script>
 </body>

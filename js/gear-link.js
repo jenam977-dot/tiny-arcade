@@ -31,6 +31,9 @@
     clear: { x: 306, y: 540, w: 76, h: 78 }
   };
   var DAILY_SET = [3, 5, 8, 11, 14], CLOCK_START = 60, CLOCK_CAP = 150;
+  /* Endless levels 1..FREE_LEVELS are practice: the shift clock waits until the next level */
+  var FREE_LEVELS = 3;
+  function clockOn() { return !S.daily && S.n > FREE_LEVELS; }
   var KIND_FREE = 0, KIND_MOTOR = 1, KIND_TARGET = 2, KIND_BOLT = 3;
 
   var PX = [], PY = [], D1 = [], D3 = [], D2 = [];
@@ -421,6 +424,11 @@
     S.banner = S.daily ? 'LEVEL ' + k + ' OF 5' : 'LEVEL ' + k;
     S.bannerSub = tip || ('Par ' + L.par + ' gear' + (L.par > 1 ? 's' : '') + ' · ' + L.targets.length + ' target' + (L.targets.length > 1 ? 's' : ''));
     S.bannerT = tip ? 2.6 : 1.6;
+    if (!S.daily && k <= FREE_LEVELS && !tip) { S.bannerSub = 'Practice · no clock until level ' + (FREE_LEVELS + 1); S.bannerT = 2.2; }
+    if (!S.daily && k === FREE_LEVELS + 1) {
+      S.banner = 'LEVEL ' + k + ' · CLOCK ON'; S.bannerSub = 'Finished machines add time'; S.bannerT = 2.8;
+      TA.tone({ f: 330, f2: 660, d: 0.2, type: 'triangle', v: 0.14, at: 0.1 });
+    }
     S.msgT = 0;
   }
   function trayHasBig() { return S.L.tray[1] > 0; }
@@ -606,7 +614,8 @@
     if (!h) return;
     S.hint = { i: h.i, act: h.act, s: h.s, t: 0 };
     S.hints++; S.hintsTotal++; S.btnFlash.hint = 0.3;
-    if (!S.daily) { S.clock -= 10; g.fx.text(W - 70, 70, '-10s', COL.red, 16); }
+    if (clockOn()) { S.clock -= 10; g.fx.text(W - 70, 70, '-10s', COL.red, 16); }
+    else if (!S.daily) g.fx.text(W - 70, 70, 'free', COL.green, 16);
     else g.fx.text(BTN.hint.x + BTN.hint.w / 2, BTN.hint.y - 8, '-60', COL.red, 16);
     g.sfx('select');
     g.fx.ring(PX[h.i], PY[h.i], h.act === 'remove' ? COL.red : COL.gold, 40, 0.5);
@@ -637,8 +646,8 @@
       var base = 100 + 20 * (S.n - 1);
       pts = perfect ? base + 40 * Math.min(5, S.streak) : Math.max(40, base - 20 * over);
     }
-    var addT = S.daily ? 0 : Math.max(8, Math.round(12 + 3 * L.par + (perfect ? 5 : 0) - S.n * 0.45));
-    if (!S.daily) { addT = Math.min(addT, Math.max(0, Math.ceil(CLOCK_CAP - S.clock))); S.clock = Math.min(CLOCK_CAP, S.clock + addT); }
+    var addT = !clockOn() ? 0 : Math.max(8, Math.round(12 + 3 * L.par + (perfect ? 5 : 0) - S.n * 0.45));
+    if (clockOn()) { addT = Math.min(addT, Math.max(0, Math.ceil(CLOCK_CAP - S.clock))); S.clock = Math.min(CLOCK_CAP, S.clock + addT); }
     S.cleared++; S.totalGears += usedN; S.totalPar += L.par; S.totalTime += S.lvlT;
     g.addScore(pts);
     S.clearInfo = { pts: pts, perfect: perfect, over: over, used: usedN, par: L.par, streak: S.streak, addT: addT, secs: secs, hints: S.hints };
@@ -756,7 +765,7 @@
     spin(dt);
     if (S.phase === 'play') {
       S.lvlT += dt;
-      if (!S.daily) {
+      if (clockOn()) {
         S.clock -= dt;
         if (S.clock <= 10 && S.clock > 0) {
           S.tickT -= dt;
@@ -1004,8 +1013,8 @@
       ctx.strokeStyle = ok ? COL.green : COL.pink; ctx.lineWidth = 1.6; ctx.stroke();
     }
     if (!S.daily) {
-      var low = S.clock <= 10, cc = low ? COL.red : COL.cyan;
-      TA.text(ctx, 'CLOCK', 374, 30, 12, COL.dim, 'right', '700');
+      var low = S.clock <= 10 && clockOn(), cc = low ? COL.red : clockOn() ? COL.cyan : COL.green;
+      TA.text(ctx, clockOn() ? 'CLOCK' : 'CLOCK FROM L' + (FREE_LEVELS + 1), 374, 30, 12, COL.dim, 'right', '700');
       var pulse = low ? 1 + Math.sin(t * 10) * 0.08 : 1;
       ctx.save(); ctx.translate(374, 54); ctx.scale(pulse, pulse);
       TA.text(ctx, fmtTime(S.clock), 0, 0, 26, cc, 'right', '900'); ctx.restore();
@@ -1038,7 +1047,7 @@
     var hx = BTN.hint.x + BTN.hint.w / 2, hy = BTN.hint.y + 30;
     ctx.beginPath(); ctx.arc(hx, hy - 3, 9, Math.PI * 0.8, Math.PI * 2.2); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(hx - 4, hy + 9); ctx.lineTo(hx + 4, hy + 9); ctx.moveTo(hx - 3, hy + 13); ctx.lineTo(hx + 3, hy + 13); ctx.stroke();
-    TA.text(ctx, S.daily ? 'HINT -60' : 'HINT -10s', hx, BTN.hint.y + 64, 10, COL.gold, 'center', '800');
+    TA.text(ctx, S.daily ? 'HINT -60' : 'HINT ' + (clockOn() ? '-10s' : 'FREE'), hx, BTN.hint.y + 64, 10, COL.gold, 'center', '800');
     panel(ctx, BTN.clear, COL.pink, playing && usedN > 0, S.btnFlash.clear);
     var cx2 = BTN.clear.x + BTN.clear.w / 2, cy2 = BTN.clear.y + 30;
     ctx.strokeStyle = COL.pink; ctx.lineWidth = 2.4;
@@ -1082,7 +1091,7 @@
       TA.text(ctx, ci.perfect ? (ci.streak > 1 ? 'PERFECT x' + ci.streak : 'PERFECT') : 'IT TURNS!', W / 2, cy + 32, 28, ci.perfect ? COL.green : '#ffffff', 'center', '900');
       TA.text(ctx, ci.used + ' gear' + (ci.used === 1 ? '' : 's') + ' · par ' + ci.par + (S.daily ? ' · ' + fmtTime(ci.secs) : ''), W / 2, cy + 64, 15, COL.ink, 'center', '700');
       TA.text(ctx, '+' + ci.pts, W / 2, cy + 94, 22, COL.gold, 'center', '900');
-      var sub = S.daily ? (ci.hints ? ci.hints + ' hint' + (ci.hints > 1 ? 's' : '') + ' used' : 'No hints') : ci.addT > 0 ? '+' + ci.addT + 's on the clock' : 'Clock is full';
+      var sub = S.daily ? (ci.hints ? ci.hints + ' hint' + (ci.hints > 1 ? 's' : '') + ' used' : 'No hints') : S.n < FREE_LEVELS ? 'Practice level: no clock yet' : S.n === FREE_LEVELS ? 'The shift clock starts next level' : ci.addT > 0 ? '+' + ci.addT + 's on the clock' : 'Clock is full';
       TA.text(ctx, sub, W / 2, cy + 124, 13, COL.cyan, 'center', '700');
       ctx.globalAlpha = 1;
     }

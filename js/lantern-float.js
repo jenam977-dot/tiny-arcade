@@ -16,6 +16,9 @@
   var C = TA.clamp, W = 400, H = 640;
   var LAUNCH_Y = 612, SAFE_Y = 516, TOP_SAVE = 6, LR = 11;
   var GUST_R = 125, GUST_F = 230, DRAG = 1.7, LANE = 46, DAILY_LEN = 120, SPARE = 2;
+  /* Endless is one night of five hours, 48 s each; dawn ends it. */
+  var HOUR = 38, HOURS = ['10 PM', '11 PM', 'Midnight', '1 AM', '2 AM'], NIGHT_LEN = HOUR * HOURS.length, DAWN_BONUS = 5;
+  var HOUR_SUB = ['Steer lanterns through the gaps', 'More lanterns rise', 'The wind picks up', 'Gaps get narrow', 'Last hour before dawn'];
   var COL = { violet: '#8B5CF6', blue: '#4D8DFF', cyan: '#35D9F2', pink: '#F472B6', green: '#A3E635', gold: '#FFD166' };
   var DEBUG = /[?&]debug\b/.test(location.search);
 
@@ -224,15 +227,51 @@
     return false;
   }
 
+  /* The open gap a lantern should aim for: the nearest gap of the next
+     hazard row above it (within 170 px), or null when the way is clear. */
+  function aimFor(st, L) {
+    var best = null;
+    for (var i = 0; i < st.rows.length; i++) {
+      var rw = st.rows[i];
+      if (rw.y >= SAFE_Y || rw.y + rw.down + LR < L.y - 170 || rw.y - rw.up > L.y + LR) continue;
+      if (!best || rw.y > best.y) best = rw;
+    }
+    if (!best || best.kind === 'bats') return null;
+    var gaps = [[best.gL, best.gR]];
+    if (best.gaps2) gaps.push(best.gaps2);
+    var tx = null, bd = 1e9, inside = false;
+    for (var k = 0; k < gaps.length; k++) {
+      var lo = gaps[k][0] + LR + 12, hi = gaps[k][1] - LR - 12;
+      if (hi < lo) lo = hi = (gaps[k][0] + gaps[k][1]) / 2;
+      var x = C(L.x, lo, hi), d = Math.abs(x - L.x);
+      if (d < bd) { bd = d; tx = x; inside = d < 1; }
+    }
+    return { x: tx, row: best, off: bd, inside: inside };
+  }
+  /* How strong the gust assist is: full in the first hours, easing off
+     late in the night so a skilled player has the sky to themselves. */
+  function assistOf(st) { return C(1 - (params(st).k - 1.6) / 1.6 * 0.7, 0.3, 1); }
   function gust(st, x, y) {
-    var hit = [];
+    var hit = [], A = assistOf(st);
     for (var i = 0; i < st.lanterns.length; i++) {
       var L = st.lanterns[i], dx = L.x - x, dy = L.y - y, d = Math.hypot(dx, dy);
       if (d >= GUST_R) continue;
       var nx = 0, ny = -1;
       if (d > 6) { nx = dx / d; ny = dy / d; }
-      var f = GUST_F * (0.35 + 0.65 * (1 - d / GUST_R));
-      L.vx += nx * f; L.vy += ny * f;
+      var aim = aimFor(st, L), f = GUST_F * (0.35 + 0.65 * (1 - d / GUST_R));
+      /* the plain gust: straight away from the tap, never a hard push down */
+      var py = C(ny, -1, 0.3) - 0.15, pl = Math.hypot(nx, py) || 1;
+      var pvx = L.vx + nx / pl * f, pvy = L.vy + py / pl * f;
+      if (aim) {
+        /* Gust assist, with a row coming: the sideways push is pulled toward
+           the speed that coasts the lantern to its gap and stops there (a
+           lantern already lined up is mostly held in place), and it is not
+           rushed upward into the branch while it is still off the gap. */
+        var want = (aim.x - L.x) * DRAG * 1.05, vx1 = L.vx + nx * f;
+        var avx = vx1 + (want - vx1) * (aim.inside ? 0.65 : 0.42);
+        var avy = L.vy + (aim.inside ? C(ny, -1, 0.3) - 0.15 : Math.max(C(ny, -1, 0.3) - 0.1, -0.35)) * f * 0.8;
+        L.vx = pvx + (avx - pvx) * A; L.vy = pvy + (avy - pvy) * A;
+      } else { L.vx = pvx; L.vy = pvy; }
       hit.push(L);
     }
     st.gusts++;
@@ -259,7 +298,7 @@
       var guard = 0;
       while (spawnRow(st, P, ev) && guard++ < 4) { /* fill */ }
       st.spawnT -= dt;
-      var dawnSoon = st.daily && st.T > DAILY_LEN - 4;
+      var dawnSoon = st.daily ? st.T > DAILY_LEN - 4 : st.T > NIGHT_LEN - 4;
       if (st.spawnT <= 0 && !dawnSoon && !st.ending) {
         if (st.lanterns.length < P.maxL && spawnLantern(st, P, ev)) st.spawnT = P.spawnEvery * (0.85 + spawnRng() * 0.3);
         else st.spawnT = 0.4;
@@ -343,11 +382,11 @@
   }
 
   /* ---------- run wiring (sound, effects, HUD) ---------- */
-  var V = { t: 0, float: [], gusts: [], burns: [], skyStars: [], ash: [], banner: '', bannerT: 0, hintT: 0, sel: -1, selT: -9, kb: false, beat: 0, beatN: 0, sparkT: 0, seenWire: false, seenBat: false, lastGust: -9, dawn: 0, tick: 0 };
+  var V = { t: 0, float: [], gusts: [], burns: [], skyStars: [], ash: [], banner: '', bannerT: 0, hintT: 0, sel: -1, selT: -9, kb: false, beat: 0, beatN: 0, sparkT: 0, seenWire: false, seenBat: false, lastGust: -9, dawn: 0, tick: 0, hour: 0, slow: 0, slowCool: 0, slowFor: -1, hourBonus: 0 };
   var STARS = [];
   (function () { var r = TA.rng(4242); for (var i = 0; i < 80; i++) STARS.push({ x: r() * W, y: r() * 560, s: 0.5 + r() * 1.3, p: r() * 6.28, c: r() < 0.15 ? COL.cyan : r() < 0.25 ? COL.gold : '#dfe6ff' }); })();
 
-  function banner(txt, t) { V.banner = txt; V.bannerT = t || 1.8; }
+  function banner(txt, t, sub) { V.banner = txt; V.bannerT = t || 1.8; V.bannerSub = sub || ''; }
 
   function makeEv(g) {
     return {
@@ -379,6 +418,7 @@
         var base = Math.min(6, S.streak % 7);
         TA.tone({ f: TA.note(base + 4, 523), d: 0.28, type: 'sine', v: 0.1 });
         TA.tone({ f: TA.note(base + 6, 523), d: 0.4, type: 'sine', v: 0.07, at: 0.09 });
+        g.sfx('coin', Math.min(12, S.streak));
         if (L.stars >= 3) g.sfx('power');
         if (!S.daily && mult > 1 && S.streak % 8 === 1) banner('Glow streak  x' + mult, 1.5);
         if (S.saved % 25 === 0) banner(S.saved + ' lanterns!', 1.6);
@@ -410,6 +450,7 @@
     EV = makeEv(g);
     V.gusts = []; V.float = []; V.burns = []; V.skyStars = []; V.banner = ''; V.bannerT = 0; V.hintT = 7;
     V.sel = -1; V.selT = -9; V.beat = 0; V.beatN = 0; V.seenWire = false; V.seenBat = false; V.dawn = 0; V.lastGust = -9; V.tick = 0;
+    V.hour = 0; V.slow = 0; V.slowCool = 0; V.slowFor = -1; V.hourBonus = 0; g.timeScale = 1;
     g.stat('saved', 0);
     g.stat('left', S.daily ? '2:00' : '3 lives');
   }
@@ -427,7 +468,29 @@
     if (P.e > 0.35 && n % 4 === 2) TA.tone({ f: TA.note(stp + 5, 523), d: 0.3, type: 'sine', v: 0.018 });
   }
 
-  function update(g, dt) {
+  /* A short slow-motion when a lantern is about to touch a hazard, so a
+     beginner has time to tap it clear. At most once every 2.5 seconds. */
+  function slowMo(g, rawDt) {
+    var dt = rawDt == null ? 1 / 60 : rawDt;
+    V.slowCool -= dt;
+    var worst = null;
+    for (var i = 0; i < S.lanterns.length; i++) { var L = S.lanterns[i]; if (L.near != null && L.near < 18 && L.y < SAFE_Y + 20 && (!worst || L.near < worst.near)) worst = L; }
+    if (V.slow > 0) {
+      V.slow -= dt;
+      var still = false;
+      for (i = 0; i < S.lanterns.length; i++) if (S.lanterns[i].id === V.slowFor && S.lanterns[i].near < 30) still = true;
+      if (!still) V.slow = Math.min(V.slow, 0.12);
+      if (V.slow <= 0) { V.slowCool = 2.5; V.slowFor = -1; }
+    } else if (worst && V.slowCool <= 0 && S.ending <= 0) {
+      V.slow = 0.7; V.slowFor = worst.id;
+      TA.tone({ f: 330, f2: 220, d: 0.3, type: 'sine', v: 0.06 });
+    }
+    var want = V.slow > 0 ? 0.45 : 1;
+    g.timeScale += (want - g.timeScale) * Math.min(1, dt * 12);
+    if (Math.abs(g.timeScale - want) < 0.01) g.timeScale = want;
+  }
+
+  function update(g, dt, rawDt) {
     V.t += dt;
     if (V.bannerT > 0) V.bannerT -= dt;
     if (V.hintT > 0 && S.gusts > 2) V.hintT = Math.min(V.hintT, 0.5);
@@ -436,10 +499,24 @@
     if (S.ending > 0) {
       S.ending -= dt;
       updateVisuals(g, dt);
+      g.timeScale = 1;
       if (S.ending <= 0) finish(g);
       return;
     }
     step(S, dt, EV, false);
+    if (!S.daily) {
+      var hr = Math.min(HOURS.length - 1, Math.floor(S.T / HOUR));
+      if (hr > V.hour) {
+        V.hour = hr;
+        /* each new hour mends one burned lantern life */
+        var mend = S.lost > 0;
+        if (mend) { S.lost--; g.stat('left', (3 - S.lost) + (3 - S.lost === 1 ? ' life' : ' lives')); g.sfx('power'); }
+        banner(HOURS[hr], 2.4, 'Hour ' + (hr + 1) + ' of 5 · ' + (mend ? 'a lantern life returns' : HOUR_SUB[hr]));
+        TA.tone({ f: TA.note(4, 262), d: 0.5, type: 'sine', v: 0.08 }); TA.tone({ f: TA.note(7, 262), d: 0.7, type: 'sine', v: 0.06, at: 0.12 });
+      }
+      if (S.T >= NIGHT_LEN) dawn(g);
+    }
+    slowMo(g, rawDt);
     if (S.daily) {
       var left = Math.max(0, DAILY_LEN - S.T), sec = Math.ceil(left);
       g.stat('left', Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2));
@@ -452,6 +529,11 @@
   function dawn(g) {
     banner('Dawn', 2);
     V.dawn = 1;
+    if (!S.daily) {
+      V.hourBonus = (3 - S.lost) * DAWN_BONUS;
+      S.points += V.hourBonus;
+      S.reachedDawn = true;
+    }
     while (S.lanterns.length) {
       var L = S.lanterns.pop();
       V.float.push({ x: L.x, y: L.y, stars: L.stars, ph: L.ph, vy: -60, t: 0 });
@@ -465,9 +547,12 @@
     var mins = Math.floor(S.T / 60), secs = Math.floor(S.T % 60);
     var t = mins + ':' + ('0' + secs).slice(-2);
     g.setScore(S.points);
+    var hr = HOURS[Math.min(HOURS.length - 1, Math.floor(S.T / HOUR))];
     g.over({
-      title: S.daily ? 'Dawn' : 'Night over',
-      message: S.daily ? 'You sent ' + S.saved + ' lanterns into today\'s sky.' : 'Your lanterns lit the night for ' + t + '.',
+      title: S.daily || S.reachedDawn ? 'Dawn' : 'Night over',
+      message: S.daily ? 'You sent ' + S.saved + ' lanterns into today\'s sky.' :
+        S.reachedDawn ? 'You guided the lanterns through the whole night. Dawn bonus +' + V.hourBonus + ' for ' + (3 - S.lost) + (3 - S.lost === 1 ? ' life' : ' lives') + ' left.' :
+        'Your lanterns lit the night until ' + hr + ' (' + t + '). Dawn comes after 2 AM.',
       stats: [['Saved', S.saved], ['Stars', S.starsHome], ['Burned', S.lost], ['Best streak', S.bestStreak]],
       delay: 300
     });
@@ -514,6 +599,7 @@
     g.fx.ring(x, y, 'rgba(53,217,242,0.8)', 52, 0.35);
     g.fx.spray(x, y, '#bfefff', 5, Math.random() * 6.28, 6.28, 90, 0);
     TA.tone({ noise: true, f: 420, f2: 1500, d: 0.2, v: hit.length ? 0.07 : 0.04 });
+    if (hit.length) { g.sfx('whoosh'); hit.forEach(function (L) { g.fx.spray(L.x, L.y + 10, '#bfefff', 3, Math.atan2(L.vy, L.vx) + Math.PI, 0.8, 70, 0); }); }
     TA.tone({ f: 300, f2: 420, d: 0.12, type: 'sine', v: 0.035 });
   }
 
@@ -836,6 +922,13 @@
         else ctx.fillStyle = 'rgba(255,255,255,0.14)';
         lanternPath(ctx, x, y, 0.62); ctx.fill(); ctx.restore();
       }
+      var hrI = Math.min(HOURS.length - 1, Math.floor(S.T / HOUR));
+      TA.text(ctx, HOURS[hrI], W / 2, 18, 14, '#e4e9ff', 'center', '800');
+      ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(W / 2 - 50, 30, 100, 3);
+      var dk = C(S.T / NIGHT_LEN, 0, 1), dgc = ctx.createLinearGradient(W / 2 - 50, 0, W / 2 + 50, 0);
+      dgc.addColorStop(0, COL.violet); dgc.addColorStop(1, COL.gold);
+      ctx.fillStyle = dgc; ctx.fillRect(W / 2 - 50, 30, 100 * dk, 3);
+      TA.text(ctx, 'dawn', W / 2 + 56, 31, 9, 'rgba(255,209,102,0.8)', 'left', '700');
       var mult = Math.min(3, 1 + Math.floor(S.streak / 8));
       if (S.streak >= 2) TA.text(ctx, 'streak ' + S.streak + (mult > 1 ? '  x' + mult : ''), W - 12, 20, 12, mult > 1 ? COL.gold : '#c9d1f5', 'right', '700');
     } else {
@@ -846,6 +939,30 @@
       ctx.fillStyle = COL.gold; ctx.fillRect(W / 2 - 50, 32, 100 * C(1 - S.T / DAILY_LEN, 0, 1), 3);
       TA.text(ctx, '★ ' + S.starsHome + '   ✦ ' + S.saved, 12, 20, 12, '#c9d1f5', 'left', '700');
     }
+    // slow motion: a soft pink edge while time is slowed
+    if (g.timeScale < 0.95) {
+      var sa = (1 - g.timeScale) * 1.2;
+      var vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.32, W / 2, H / 2, H * 0.72);
+      vg.addColorStop(0, 'rgba(244,114,182,0)'); vg.addColorStop(1, 'rgba(244,114,182,' + (0.32 * sa) + ')');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    }
+    // gust preview: where to tap to push the most urgent lantern toward its gap
+    var pv = previewTarget();
+    if (pv) {
+      var L2 = pv.L, dir = pv.aim.x > L2.x ? 1 : -1, tx = L2.x - dir * 30, ty = L2.y + 16, pa = pv.a;
+      var pulse = (t * 1.6) % 1;
+      ctx.save(); ctx.globalAlpha = pa;
+      ctx.strokeStyle = COL.cyan; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.arc(tx, ty, 11, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+      ctx.globalAlpha = pa * (1 - pulse); ctx.beginPath(); ctx.arc(tx, ty, 11 + pulse * 12, 0, 6.283); ctx.stroke();
+      ctx.globalAlpha = pa; ctx.fillStyle = COL.cyan; ctx.beginPath(); ctx.arc(tx, ty, 3, 0, 6.283); ctx.fill();
+      // arrow from the lantern toward the gap
+      var ax0 = L2.x + dir * 18, ax1 = L2.x + dir * (18 + Math.min(42, Math.max(16, pv.aim.off * 0.6))), ay = L2.y - 6;
+      ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(ax0, ay + 4); ctx.quadraticCurveTo((ax0 + ax1) / 2, ay - 6, ax1, ay - 8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ax1, ay - 8); ctx.lineTo(ax1 - dir * 8, ay - 12); ctx.moveTo(ax1, ay - 8); ctx.lineTo(ax1 - dir * 6, ay - 1); ctx.stroke();
+      ctx.restore();
+    }
     // banner
     if (V.bannerT > 0) {
       var a = C(V.bannerT / 0.4, 0, 1);
@@ -854,6 +971,11 @@
       ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(8,10,18,0.6)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.strokeText(V.banner, W / 2, H * 0.3);
       TA.text(ctx, V.banner, W / 2, H * 0.3, 26, V.banner === 'Dawn' ? COL.gold : '#ffffff');
+      if (V.bannerSub) {
+        ctx.font = '700 14px system-ui, -apple-system, "Segoe UI", sans-serif'; ctx.lineWidth = 4;
+        ctx.strokeText(V.bannerSub, W / 2, H * 0.3 + 28);
+        TA.text(ctx, V.bannerSub, W / 2, H * 0.3 + 28, 14, COL.cyan, 'center', '700');
+      }
       ctx.globalAlpha = 1;
     }
     // first-seconds hint
@@ -870,6 +992,25 @@
       TA.text(ctx, 'Tap beside a lantern to blow it away', W / 2, 470, 14, '#ffffff', 'center', '700');
       ctx.restore();
     }
+  }
+
+  /* The lantern that most needs a push: off its gap line and close to the
+     next row. Its preview fades in as the row gets near. */
+  function previewTarget() {
+    if (!S || S.ending > 0 || V.hintT > 0.6) return null;
+    var best = null;
+    for (var i = 0; i < S.lanterns.length; i++) {
+      var L = S.lanterns[i];
+      if (L.y > 590) continue;
+      var aim = aimFor(S, L);
+      if (!aim || aim.inside || aim.off < 10) continue;
+      var dist = L.y - (aim.row.y + aim.row.down);
+      if (dist < -6 || dist > 150) continue;
+      if (!best || dist < best.dist) best = { L: L, aim: aim, dist: dist };
+    }
+    if (!best) return null;
+    best.a = C((150 - best.dist) / 70, 0, 1) * (S.daily || V.hour >= 2 ? 0.55 : 0.85);
+    return best;
   }
 
   function idle(g, dt) {
@@ -899,7 +1040,7 @@
 
   if (DEBUG) {
     window.__lanternFloat = function () { return S; };
-    window.__lanternFloatSim = { step: step, gust: gust, clone: clone, params: params, newState: newState, rowClear: rowClear, LR: LR, SAFE_Y: SAFE_Y, GUST_R: GUST_R, setRng: function (a, b) { rowRng = a; spawnRng = b; }, V: V };
+    window.__lanternFloatSim = { step: step, gust: gust, clone: clone, params: params, newState: newState, rowClear: rowClear, aimFor: aimFor, LR: LR, SAFE_Y: SAFE_Y, GUST_R: GUST_R, setRng: function (a, b) { rowRng = a; spawnRng = b; }, V: V };
   }
 
   TA.run({
@@ -908,7 +1049,7 @@
     /* the night waits for the player's first touch, so nobody loses a lantern while reading */
     waitForInput: true, waitText: 'Tap the sky to light the first lantern',
     modes: [
-      { id: 'endless', label: 'Endless night', hint: 'More lanterns rise as the night goes on. Burn out 3 and the night ends.' },
+      { id: 'endless', label: 'Full night', hint: 'Five hours from 10 PM to dawn. Burn out 3 lanterns and the night ends early.' },
       { id: 'daily', label: "Today's run", hint: 'One 2-minute night, the same sky for everyone today. Score = stars + lanterns saved.' }
     ],
     seedSalt: 53,

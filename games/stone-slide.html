@@ -22,8 +22,8 @@
 <meta name="twitter:description" content="Stone Slide: a neon curling-style target game seen from above. Drag back to throw a glowing stone down the ice, sweep to make it run farther, swipe to curl it round blockers, and knock pink stones out to score. Endless ends and a daily run. Free in your browser.">
 <meta name="twitter:image" content="https://arcade.manasonroads.cv/img/share/stone-slide.png">
 <script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<link rel="stylesheet" href="../styles.css?v=20261226-q1">
-<link rel="stylesheet" href="../css/game.css?v=20261226-q1">
+<link rel="stylesheet" href="../styles.css?v=20261226-11">
+<link rel="stylesheet" href="../css/game.css?v=20261226-11">
 <!-- gp:ld -->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://arcade.manasonroads.cv/"},{"@type":"ListItem","position":2,"name":"Explore games","item":"https://arcade.manasonroads.cv/#explore"},{"@type":"ListItem","position":3,"name":"Stone Slide","item":"https://arcade.manasonroads.cv/games/stone-slide.html"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Stone Slide","url":"https://arcade.manasonroads.cv/games/stone-slide.html","description":"Stone Slide: a neon curling-style target game seen from above. Drag back to throw a glowing stone down the ice, sweep to make it run farther, swipe to curl it round blockers, and knock pink stones out to score. Endless ends and a daily run. Free in your browser.","genre":["Sports","Casual"],"gamePlatform":"Web browser","applicationCategory":"Game","isAccessibleForFree":true,"image":"https://arcade.manasonroads.cv/img/share/stone-slide.png"}</script>
@@ -101,7 +101,7 @@
 <div class="overlay-card">
 <p class="gp-ov-kicker">Ready to play</p>
 <h2>Stone Slide</h2>
-<p><strong>Drag down</strong> and let go to slide your stone at the rings. While it glides, <strong>hold</strong> to sweep it farther and <strong>swipe sideways</strong> once to curl it. A stone counts only if it sits closer to the centre than every pink blocker.</p>
+<p><strong>Drag down</strong> and let go to slide your stone at the rings. While it glides, <strong>hold</strong> to sweep it farther and <strong>swipe sideways</strong> once to curl it. A stone counts only if it sits closer to the centre than every pink blocker. Play four <strong>matches</strong> of three ends, the last one the <strong>Final</strong>, with <strong>3 chances</strong>.</p>
 <div class="chips mode-row" id="modeRow" role="group" aria-label="Game mode"></div>
 <p class="mode-hint" id="modeHint"></p>
 <button class="btn btn-primary btn-lg" id="startBtn" type="button">▶ Start Game</button>
@@ -145,7 +145,11 @@
 <li><strong>Counting:</strong> after four stones, each of yours touching the rings counts if it is closer to the centre than every pink blocker that touches the rings: 1 point in the outer ring, 2, 3, and 4 on the gold button. Points are times ten and times the end number.</li>
 <li><strong>Knockouts:</strong> knock a blocker off the ice for a bonus, and clear every blocker for a bigger one. Get all four stones counting for a <strong>Full house</strong> bonus.</li>
 <li><strong>Ice:</strong> from end 2 the ice can be keen (stones run farther) or heavy, and from end 3 it can drift to one side. Blue arrows on the ice show the drift.</li>
-<li><strong>Endless:</strong> every end brings more blockers and smaller rings. The run ends after an end where none of your stones counts.</li>
+<li><strong>Matches:</strong> Endless is played as four matches of three ends: Match 1, Match 2, Match 3 and the <strong>Final</strong> (ends 10 to 12). Each match won pays a bonus, and winning the Final makes you <strong>Champion</strong>, with a bonus for every chance you still have.</li>
+<li><strong>Chances:</strong> you start with 3. An end where none of your stones counts costs one, and the run ends when they are gone. Play a whole match without losing one and you get one back.</li>
+<li><strong>New on the ice:</strong> every end brings more blockers and smaller rings. From end 9 one new thing arrives each end, called out when it comes: a <strong>slick band</strong> where stones speed up, gold <strong>posts</strong> that stones bounce off, a <strong>snow band</strong> that slows stones down, and a last end of the Final that scores <strong>double</strong>.</li>
+<li><strong>Overtime:</strong> after the Final the run goes on as sudden death. Every hazard can turn up, the rings keep shrinking, and each end has a target of ring points to beat (4, then 3 more every end). The first end under its target ends the run.</li>
+<li><strong>First throw:</strong> a dotted ghost shows one throw that scores on the first end, and the power bar marks its power.</li>
 <li><strong>Today's run</strong> is five ends with the same ice and blockers for everyone today, and all five are played.</li>
 <li><strong>Keyboard:</strong> <kbd>←</kbd> <kbd>→</kbd> aim, <kbd>↑</kbd> <kbd>↓</kbd> set power, <kbd>Space</kbd> throws. While it glides, hold <kbd>Space</kbd> to sweep and press <kbd>←</kbd> or <kbd>→</kbd> to curl.</li>
 <li><strong>Fair ends:</strong> before an end appears, the game tries hundreds of throws on that exact layout and only keeps it if a throw scores and the throws just around it score too.</li>
@@ -216,10 +220,10 @@ P.paintBest();})();</script>
 </div>
 <span class="footer-signature" aria-hidden="true">TINY ARCADE</span>
 </footer>
-<script src="../js/arcade.js?v=20261226-q1"></script>
-<script src="../js/kit.js?v=20261226-q1"></script>
-<script src="../js/stone-slide.js?v=20261226-fx"></script>
-<script src="../js/games-data.js?v=20261225-6" defer></script>
+<script src="../js/arcade.js?v=20261226-12"></script>
+<script src="../js/kit.js?v=20261226-11"></script>
+<script src="../js/stone-slide.js?v=20261226-12"></script>
+<script src="../js/games-data.js?v=20261226-12" defer></script>
 <script src="../js/motion.js?v=20261225-5" defer></script>
 <script src="../js/achievements.js?v=20261225-6" defer></script>
 </body>

@@ -7,6 +7,9 @@
   'use strict';
   var C = TA.clamp, W = 480, H = 640;
   var WARM_T = 20;
+  /* shield: SHIELD hits end the run, each hit gives HURT_T of safety; Endless phase FINAL_PHASE (1-based)
+     is the finale: survive it to clear the grid (bonus, shield refilled), then overtime runs on */
+  var SHIELD = 3, HURT_T = 1.6, FINAL_PHASE = 10, CLEAR_BONUS = 1500;
   var COLS = 8, ROWS = 10, CELL = 54, AX = 24, AY = 82, AW = COLS * CELL, AH = ROWS * CELL, N = COLS * ROWS;
   var K = {
     SPEED: 270, DRAG_MAX: 640, V_EFF: 0.85, REACT: 0.25, PAD: 0.03, FIRE: 0.34, INSET: 2,
@@ -275,7 +278,8 @@
       streak: 1, cores_n: 0, grazes: 0, minesPopped: 0, beams: 0, survAcc: 0,
       nextCore: 2.2, nextMine: 16, coreIdx: 0, mineIdx: 0, volIdx: 0, fireMask: new Uint8Array(N),
       drag: null, pend: { x: 0, y: 0 }, mouseSteer: false, aim: null, lastTap: 0, lastTapX: 0, lastTapY: 0,
-      zapT: 0, won: false, demo: 0, idleT: 0
+      zapT: 0, won: false, demo: 0, idleT: 0,
+      shield: SHIELD, hurtT: 0, hits: 0, cleared: false, mineTip: false, shieldPop: 0
     };
     S.daily = g.mode === 'daily' ? buildDaily(g.rng) : null;
     /* a player's first runs in Endless open with a short warm-up: the first
@@ -318,6 +322,35 @@
     while (TA.dist(pt.x, pt.y, S.p.x, S.p.y) < 170 && tries++ < 8) { side = (side + 1) % 4; pt = edgePoint(side, 1 - u); }
     S.mineSpawns.push({ x: pt.x, y: pt.y, t: 0, dur: 1.4 });
     g.sfx('tick');
+    if (!S.mineTip) {
+      S.mineTip = true;
+      g.fx.text(C(pt.x, 110, W - 110), C(pt.y + (pt.y < AY + AH / 2 ? 34 : -34), AY + 20, AY + AH - 20), 'NEW: MINE · dash through to pop it', COL.violet, 14);
+      g.fx.ring(pt.x, pt.y, COL.violet, 40, 0.6);
+    }
+  }
+
+  function hurt(g, cause, mi) {
+    if (S.dead || S.hurtT > 0) return;
+    if (S.shield <= 1) { S.shield = 0; die(g, cause); return; }
+    S.shield--; S.hits++; S.hurtT = HURT_T; S.shieldPop = 0.5; S.streak = 1;
+    var p = S.p;
+    if (mi != null && S.mines[mi]) { var m = S.mines[mi]; g.fx.burst(m.x, m.y, COL.violet, 16, 200, 2.6); S.mines.splice(mi, 1); }
+    g.fx.burst(p.x, p.y, COL.pink, 22, 260, 3); g.fx.ring(p.x, p.y, COL.cyan, 46, 0.4); g.fx.ring(p.x, p.y, COL.white, 26, 0.25);
+    g.fx.flash('#F472B6', 0.28); g.fx.shake(9, 0.3); g.fx.hitstop(0.06);
+    g.fx.text(C(p.x, 80, W - 80), p.y - 30, 'SHIELD HIT · ' + S.shield + ' LEFT', COL.pink, 16);
+    g.sfx('hurt'); g.buzz([30, 30, 50]);
+    TA.tone({ f: 660, f2: 220, d: 0.25, type: 'square', v: 0.08 });
+    g.stat('streak', 'x1');
+  }
+  function clearGrid(g) {
+    S.cleared = true; S.shield = SHIELD; S.shieldPop = 0.8;
+    g.addScore(CLEAR_BONUS);
+    S.banner = 'GRID CLEARED!'; S.bannerSub = '+' + CLEAR_BONUS + ' · SHIELD FULL · OVERTIME'; S.bannerT = 3;
+    g.fx.flash('#FFD166', 0.35); g.fx.shake(6, 0.3);
+    g.fx.burst(S.p.x, S.p.y, COL.gold, 40, 340, 3.4, 0.9); g.fx.ring(W / 2, AY + AH / 2, COL.gold, 260, 0.8);
+    g.fx.text(W / 2, AY + AH / 2, '+' + CLEAR_BONUS, COL.gold, 32);
+    g.sfx('win');
+    [0, 2, 4, 7, 9].forEach(function (k, i) { TA.tone({ f: TA.note(k, 392), d: 0.18, type: 'triangle', v: 0.12, at: i * 0.07 }); });
   }
 
   function die(g, cause) {
@@ -335,7 +368,7 @@
     g.timeScale = 1;
     var L = level(g) + 1;
     g.over({
-      title: won ? 'Survived!' : 'Game Over',
+      title: won ? 'Survived!' : S.cleared ? 'Overtime over' : 'Game Over',
       message: won ? 'You lasted all 90 seconds of today\'s pattern.' : (S.cause === 'mine' ? 'A mine caught you after ' + fmt(S.t) + '.' : 'A beam caught you after ' + fmt(S.t) + '.'),
       stats: [['Time', fmt(S.t)], ['Phase', L], ['Cores', S.cores_n], ['Close calls', S.grazes]],
       delay: won ? 500 : 250
@@ -379,7 +412,9 @@
     if (lv > S.phase) {
       S.phase = lv;
       S.banner = 'PHASE ' + (lv + 1); S.bannerSub = UNLOCK[lv] ? UNLOCK[lv] + ' ONLINE' : 'FASTER WARNINGS'; S.bannerT = 1.8;
-      g.sfx('power'); g.fx.flash('#8B5CF6', 0.12);
+      if (!S.daily && lv + 1 === FINAL_PHASE) { S.banner = 'FINAL PHASE'; S.bannerSub = 'SURVIVE ' + K.PHASE_T + ' S TO CLEAR THE GRID'; S.bannerT = 2.4; }
+      if (!S.daily && lv === FINAL_PHASE && !S.cleared) clearGrid(g);
+      else { g.sfx('power'); g.fx.flash('#8B5CF6', 0.12); }
     }
 
     /* survival score */
@@ -390,6 +425,8 @@
     /* dash cooldown */
     if (S.dashCd > 0) { S.dashCd -= dt; if (S.dashCd <= 0 && !S.dashReady) { S.dashReady = true; g.sfx('tick'); g.fx.ring(p.x, p.y, COL.cyan, 22, 0.25); } }
     if (p.inv > 0) p.inv -= dt;
+    if (S.hurtT > 0) S.hurtT -= dt;
+    if (S.shieldPop > 0) S.shieldPop -= dt;
 
     /* movement */
     if (S.dash) {
@@ -506,13 +543,13 @@
     /* hits */
     if (!S.dash && p.inv <= 0) {
       var mask = S.fireMask;
-      if (mask[pc]) {
+      if (S.hurtT <= 0 && mask[pc]) {
         var lx = p.x - AX - (pc % COLS) * CELL, ly = p.y - AY - Math.floor(pc / COLS) * CELL;
-        if (lx > K.INSET && lx < CELL - K.INSET && ly > K.INSET && ly < CELL - K.INSET) { die(g, 'beam'); return; }
+        if (lx > K.INSET && lx < CELL - K.INSET && ly > K.INSET && ly < CELL - K.INSET) { hurt(g, 'beam'); if (S.dead) return; }
       }
-      for (i = 0; i < S.mines.length; i++) {
+      for (i = 0; i < S.mines.length && S.hurtT <= 0; i++) {
         m = S.mines[i];
-        if (TA.dist(m.x, m.y, p.x, p.y) < K.R + K.MINE_R - 3) { die(g, 'mine'); return; }
+        if (TA.dist(m.x, m.y, p.x, p.y) < K.R + K.MINE_R - 3) { hurt(g, 'mine', i); if (S.dead) return; break; }
       }
     } else {
       for (i = S.mines.length - 1; i >= 0; i--) {
@@ -782,7 +819,7 @@
     }
     glow(ctx, p.x, p.y, S.dash ? 40 : 28, COL.cyan, 0.9);
     ctx.restore();
-    var blink = p.inv > 0 && !S.dash && Math.floor(t * 20) % 2 === 0;
+    var blink = (p.inv > 0 && !S.dash && Math.floor(t * 20) % 2 === 0) || (S.hurtT > 0 && Math.floor(t * 14) % 2 === 0);
     var ang = Math.atan2(p.fy, p.fx);
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(ang);
     ctx.fillStyle = blink ? 'rgba(233,254,255,0.4)' : '#e9feff';
@@ -817,13 +854,13 @@
     TA.text(ctx, daily ? 'LEFT' : 'TIME', AX + 2, 54, 11, '#8f9bd0', 'left', '700');
     if (playing && S.bannerT > 0) {
       /* phase banner lives in the HUD so it never hides a warning */
-      var a = C(S.bannerT / 0.4, 0, 1), sc = 1 + Math.max(0, S.bannerT - 1.5) * 0.8;
+      var a = C(S.bannerT / 0.4, 0, 1), sc = 1 + Math.min(0.24, Math.max(0, S.bannerT - 1.5) * 0.8);
       ctx.globalAlpha = a;
       TA.text(ctx, S.banner, W / 2, 28, Math.round(24 * sc), COL.white);
       TA.text(ctx, S.bannerSub, W / 2, 56, 12, '#ffb3d9', 'center', '800');
       ctx.globalAlpha = 1;
     } else {
-      TA.text(ctx, 'PHASE ' + (S.phase + 1), W / 2, 30, 17, '#c9b4ff');
+      TA.text(ctx, daily ? 'PHASE ' + (S.phase + 1) : S.cleared ? 'OVERTIME ' + (S.phase + 1 - FINAL_PHASE) : 'PHASE ' + (S.phase + 1) + '/' + FINAL_PHASE, W / 2, 30, 17, S.phase + 1 === FINAL_PHASE && !S.cleared && !daily ? COL.gold : '#c9b4ff');
       /* phase progress */
       var pp = daily ? C(tt / K.DAILY_T, 0, 1) : (S.phase >= 12 ? 1 : (tt % K.PHASE_T) / K.PHASE_T);
       ctx.fillStyle = 'rgba(139,92,246,0.18)'; TA.rrect(ctx, W / 2 - 60, 46, 120, 5, 2.5); ctx.fill();
@@ -834,6 +871,15 @@
     /* dash label under the arena */
     var ready = S.dashCd <= 0;
     TA.text(ctx, ready ? 'DASH READY' : 'DASH ' + S.dashCd.toFixed(1) + 's', W / 2, AY + AH + 12, 10.5, ready ? COL.cyan : '#6f7aa8', 'center', '800');
+    /* shield pips, bottom left */
+    TA.text(ctx, 'SHIELD', AX + 2, AY + AH + 12, 10.5, '#8f9bd0', 'left', '800');
+    var sp = S.shieldPop > 0 ? 1 + S.shieldPop * 0.8 : 1;
+    for (var si = 0; si < SHIELD; si++) {
+      var on = si < S.shield, sx = AX + 62 + si * 16, sy = AY + AH + 12;
+      ctx.fillStyle = on ? (S.shield === 1 ? COL.pink : COL.cyan) : 'rgba(255,255,255,0.14)';
+      ctx.save(); ctx.translate(sx, sy); ctx.scale(sp, sp);
+      ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(5, -3); ctx.lineTo(4, 3); ctx.lineTo(0, 6); ctx.lineTo(-4, 3); ctx.lineTo(-5, -3); ctx.closePath(); ctx.fill(); ctx.restore();
+    }
     /* wreck marker after a crash */
     if (S.dead) {
       var k = C(S.deadT / 0.4, 0, 1), wx = S.p.x, wy = S.p.y;
@@ -857,7 +903,7 @@
     /* beams wait for the player's first touch, click or key */
     waitForInput: true,
     modes: [
-      { id: 'endless', label: 'Endless', hint: 'Survive as long as you can. A new phase every 14 seconds adds patterns and shortens warnings.' },
+      { id: 'endless', label: 'Endless', hint: 'A new phase every 14 seconds adds patterns. Clear phase 10 to beat the grid, then go for overtime. Your shield takes 3 hits.' },
       { id: 'daily', label: "Today's run", hint: 'Everyone gets the same 90 second laser pattern today. Survive it for +1000.' }
     ],
     seedSalt: 67,

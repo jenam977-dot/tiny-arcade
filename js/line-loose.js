@@ -12,6 +12,8 @@
   var BOX = { x0: 28, y0: 108, x1: 372, y1: 588 };          // dot centres stay inside this
   var SOLVE = { x0: 46, y0: 124, x1: 354, y1: 572 };        // solved layouts are built inside this
   var DOT_R = 11, DAILY_LEVELS = 5, START_BANK = 30, MAX_CARRY = 60;
+  /* Endless warm-up: the first webs have no clock, so a new player can learn the idea */
+  var FREE_LEVELS = 3;
   var DAILY = [{ N: 8, pins: 0 }, { N: 11, pins: 0 }, { N: 14, pins: 1 }, { N: 18, pins: 2 }, { N: 22, pins: 3 }];
   /* chord roots in semitones above C4 and whether they are minor: a soft I-vi-IV-V-ii-iii walk */
   var CHORDS = [[0, 0], [9, 1], [5, 0], [7, 0], [2, 1], [4, 1]];
@@ -281,7 +283,7 @@
       moves: 0, levelT: 0, par: null, P: null, sel: -1, hover: -1, drag: null,
       kbd: { dirty: false, idle: 0, hold: 0 }, sndT: 0, tickT: 0,
       cleared: 0, underPar: 0, movesTotal: 0, freedTotal: 0, pulse: null, banner: '', bannerSub: '', bannerT: 0,
-      clearInfo: null, timeupT: 0, pinsSeen: false
+      clearInfo: null, timeupT: 0, pinsSeen: false, eflash: [], clearT: 0
     };
     if (g.mode === 'daily') for (var k = 1; k <= DAILY_LEVELS; k++) S.totalPar += parFor(levelParams(k, 'daily')).time;
     g.stat('level', 1);
@@ -301,12 +303,23 @@
     S.cross = crossings(S.dots, S.edges, S.bad, S.xpts); S.cross0 = Math.max(1, S.cross);
     S.prevBad = S.bad.slice();
     S.moves = 0; S.levelT = 0; S.sel = -1; S.drag = null; S.kbd.dirty = false; S.pulse = null; S.clearInfo = null;
-    if (g.mode !== 'daily') { S.banked = Math.min(S.clock, MAX_CARRY); S.clock = S.banked + P.grant; }
+    S.eflash = S.edges.map(function () { return 0; });
+    if (g.mode !== 'daily') {
+      if (S.level <= FREE_LEVELS) { S.banked = 0; S.clock = START_BANK; }
+      else { S.banked = Math.min(S.clock, MAX_CARRY); S.clock = S.banked + P.grant; }
+    }
     S.phase = 'intro'; S.phaseT = 0;
     S.banner = 'LEVEL ' + S.level;
     S.bannerSub = P.N + ' dots' + (P.pins ? ' · ' + P.pins + ' pinned' : '');
     S.bannerT = 1.3;
+    if (g.mode !== 'daily' && S.level <= FREE_LEVELS) S.bannerSub += ' · no clock yet';
+    if (g.mode !== 'daily' && S.level === FREE_LEVELS + 1) {
+      /* the moment the clock switches on gets its own callout */
+      S.banner = 'CLOCK ON'; S.bannerSub = 'Level ' + S.level + ' · fast clears bank time'; S.bannerT = 2.4;
+      TA.tone({ f: 660, d: 0.08, type: 'square', v: 0.05 }); TA.tone({ f: 880, d: 0.1, type: 'square', v: 0.05, at: 0.1 });
+    }
     S.hint = S.level === 1 ? 'Drag the dots until no lines cross.'
+      : (g.mode !== 'daily' && S.level === FREE_LEVELS + 1) ? 'From here the clock runs. Clear webs fast to bank time.'
       : (P.pins && !S.pinsSeen) ? 'Violet hexagons are pinned. They can\'t move.'
         : L.layout === 'ring' ? 'Pull dots out of the ring one at a time.' : 'Pink lines cross. Cyan lines are free.';
     if (P.pins) S.pinsSeen = true;
@@ -330,7 +343,11 @@
     if (S.sndT > 0) return;
     S.sndT = 0.06;
     var step = C(Math.round((1 - S.cross / S.cross0) * 11), 0, 13);
-    TA.tone({ f: TA.note(step, 392), d: 0.14, type: 'triangle', v: 0.09 + Math.min(0.05, k * 0.015) });
+    /* one rising note for each line freed by this move (up to four) */
+    for (var n = 0; n < Math.min(4, k); n++) {
+      TA.tone({ f: TA.note(step + n, 392), d: 0.14, type: 'triangle', v: 0.09 + Math.min(0.04, n * 0.01), at: n * 0.055 });
+    }
+    TA.tone({ f: TA.note(step, 784), d: 0.05, type: 'sine', v: 0.04 });
   }
   function tangleNote() {
     if (S.sndT > 0) return;
@@ -345,13 +362,16 @@
     for (var i = 0; i < S.edges.length; i++) {
       if (S.prevBad[i] && !S.bad[i]) {
         freed++;
-        if (freed <= 4) {
-          var a = S.dots[S.edges[i][0]], b = S.dots[S.edges[i][1]];
-          g.fx.spray((a.x + b.x) / 2, (a.y + b.y) / 2, COL.cyan, 4, Math.random() * TAU, TAU, 90, 0);
+        S.eflash[i] = 1;
+        if (freed <= 5) {
+          /* every freed line gets its own small burst and a flash along it */
+          var a = S.dots[S.edges[i][0]], b = S.dots[S.edges[i][1]], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+          g.fx.burst(mx, my, COL.cyan, 7, 110, 2.2, 0.4);
+          g.fx.spray(mx, my, '#ffffff', 3, Math.random() * TAU, TAU, 70, 0);
         }
       } else if (!S.prevBad[i] && S.bad[i]) tangled++;
     }
-    if (freed) { S.freedTotal += freed; freedNote(freed); }
+    if (freed) { S.freedTotal += freed; freedNote(freed); if (freed >= 3) g.fx.shake(2, 0.1); }
     else if (tangled) tangleNote();
     S.prevBad = S.bad.slice();
   }
@@ -381,13 +401,19 @@
     S.clearInfo = { pts: pts, under: under, t: t, moves: S.moves, time: under };
     S.phase = 'clear'; S.phaseT = 0; S.drag = null;
     chord(S.level);
-    g.buzz(25);
-    g.fx.flash(COL.cyan, 0.12);
+    g.buzz([20, 30, 40]);
+    g.fx.flash(COL.cyan, 0.2);
+    g.fx.shake(6, 0.3); g.fx.hitstop(0.07);
+    g.sfx('win');
+    S.clearT = 1.6;
+    /* a fountain of sparks from every dot, and confetti from the panel's lower corners */
+    S.dots.forEach(function (dt, k) { if (k < 24) g.fx.burst(dt.x, dt.y, k % 3 ? COL.cyan : COL.gold, 5, 150, 2.4, 0.6); });
+    g.fx.spray(FIELD.x + 20, FIELD.y + FIELD.h - 10, COL.gold, 16, -Math.PI / 3, 0.7, 420, 520);
+    g.fx.spray(FIELD.x + FIELD.w - 20, FIELD.y + FIELD.h - 10, COL.pink, 16, -Math.PI * 2 / 3, 0.7, 420, 520);
     S.dots.forEach(function (dt, k) { dt.flare = 1; if (k % 2 === 0) g.fx.ring(dt.x, dt.y, k % 4 ? COL.cyan : COL.gold, 34, 0.6); });
     var cx = 0, cy = 0; S.dots.forEach(function (dt) { cx += dt.x; cy += dt.y; }); cx /= S.dots.length; cy /= S.dots.length;
     g.fx.burst(d.x, d.y, COL.gold, 18, 240, 3, 0.7);
     g.fx.text(cx, cy - 10, '+' + pts, COL.gold, 30);
-    if (under) g.fx.text(cx, cy + 24, 'UNDER PAR', COL.green, 18);
   }
 
   /* ---------- update ---------- */
@@ -403,6 +429,8 @@
       if (d.flare > 0) d.flare = Math.max(0, d.flare - dt * 0.9);
     }
     if (S.pulse) S.pulse.t += dt;
+    if (S.clearT > 0) S.clearT = Math.max(0, S.clearT - dt);
+    for (var e = 0; e < S.eflash.length; e++) if (S.eflash[e] > 0) S.eflash[e] = Math.max(0, S.eflash[e] - dt * 2.2);
   }
 
   var ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
@@ -420,7 +448,7 @@
     } else if (S.phase === 'play') {
       S.levelT += dt;
       if (g.mode === 'daily') S.totalT += dt;
-      else {
+      else if (S.level > FREE_LEVELS) {
         S.clock -= dt;
         if (S.clock < 10) {
           S.tickT -= dt;
@@ -566,6 +594,8 @@
           wave = Math.exp(-Math.pow((pulseR - md) / 70, 2));
           col = wave > 0.35 ? COL.gold : COL.cyan;
         }
+        var fl = S.eflash[i] || 0;
+        if (fl > 0 && !bad) { col = fl > 0.5 ? '#ffffff' : COL.cyan; wave = Math.max(wave, fl * 0.8); }
         var al = (bad ? pinkA : 0.9) * dim;
         if (S.drag && !bad && (S.edges[i][0] === S.drag.i || S.edges[i][1] === S.drag.i)) al = 1;
         ctx.strokeStyle = col;
@@ -643,10 +673,15 @@
       var over = S.totalT > S.totalPar;
       TA.text(ctx, fmt1(S.totalT), W - 18, 43, 24, over ? '#ff9ccc' : '#ffffff', 'right', '800');
     } else {
-      var low = S.clock < 10 && (ph === 'play' || ph === 'timeup');
-      TA.text(ctx, 'CLOCK', W - 18, 18, 11, low ? COL.pink : COL.dim, 'right', '800');
-      var pop = low ? 1 + 0.12 * Math.max(0, Math.sin(S.vt * TAU)) : 1;
-      TA.text(ctx, fmt(S.clock), W - 18, 43, Math.round(26 * pop), low ? COL.pink : '#ffffff', 'right', '800');
+      if (S.level <= FREE_LEVELS) {
+        TA.text(ctx, 'CLOCK', W - 18, 18, 11, COL.dim, 'right', '800');
+        TA.text(ctx, 'OFF', W - 18, 43, 22, COL.green, 'right', '800');
+      } else {
+        var low = S.clock < 10 && (ph === 'play' || ph === 'timeup');
+        TA.text(ctx, 'CLOCK', W - 18, 18, 11, low ? COL.pink : COL.dim, 'right', '800');
+        var pop = low ? 1 + 0.12 * Math.max(0, Math.sin(S.vt * TAU)) : 1;
+        TA.text(ctx, fmt(S.clock), W - 18, 43, Math.round(26 * pop), low ? COL.pink : '#ffffff', 'right', '800');
+      }
     }
     // par line
     var par = S.par, mOk = S.moves <= par.moves, tOk = S.levelT <= par.time;
@@ -675,6 +710,16 @@
       TA.text(ctx, S.bannerSub, W / 2, cy + 15, 12.5, COL.cyan, 'center', '700');
       ctx.restore();
     }
+    if (ph === 'clear' && S.clearT > 0) {
+      var ca = C(S.clearT / 0.4, 0, 1), age = 1.6 - S.clearT, csc = age < 0.2 ? 0.7 + 1.5 * age : 1;
+      ctx.save(); ctx.globalAlpha = ca;
+      ctx.translate(W / 2, 214); ctx.scale(csc, csc);
+      ctx.fillStyle = 'rgba(8,10,18,0.72)'; TA.rrect(ctx, -140, -30, 280, 60, 18); ctx.fill();
+      ctx.strokeStyle = S.clearInfo && S.clearInfo.under ? COL.green : COL.gold; ctx.lineWidth = 2; ctx.stroke();
+      TA.text(ctx, S.clearInfo && S.clearInfo.under ? 'UNDER PAR!' : 'UNTANGLED!', 0, -6, 26, S.clearInfo && S.clearInfo.under ? COL.green : COL.gold, 'center', '900');
+      TA.text(ctx, 'Level ' + S.level + ' clear', 0, 17, 12, '#e6ebff', 'center', '700');
+      ctx.restore();
+    }
     if (ph === 'timeup') {
       ctx.save(); ctx.globalAlpha = C(S.phaseT / 0.3, 0, 1);
       ctx.fillStyle = 'rgba(8,10,18,0.8)'; TA.rrect(ctx, 70, 300, W - 140, 64, 18); ctx.fill();
@@ -688,7 +733,7 @@
     slug: 'line-loose', width: W, height: H, maxScale: 1.25,
     coachAt: 'bottom',
     modes: [
-      { id: 'endless', label: 'Endless', hint: 'Webs grow from 5 to 30 dots. Each level adds time to the clock; fast clears bank it.' },
+      { id: 'endless', label: 'Endless', hint: 'Webs grow from 5 to 30 dots. No clock for the first 3; then each level adds time and fast clears bank it.' },
       { id: 'daily', label: "Today's run", hint: 'The same 5 webs for everyone today, against a total par time.' }
     ],
     seedSalt: 61,

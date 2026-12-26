@@ -48,14 +48,33 @@
     19: ['DOUBLE', 'A second striker follows up. Get up fast']
   };
 
+  /* ---------- stages: a goal per stage, a warm-up where goals are free, and a
+     cup final; after it the run goes on in extra time ---------- */
+  var STAGES = [
+    { name: 'Warm-up', from: 0, n: 6, save: 4, free: true },
+    { name: 'Bending shots', from: 6, n: 7, save: 5 },
+    { name: 'Mind games', from: 13, n: 8, save: 6 },
+    { name: 'Pressure', from: 21, n: 9, save: 7 },
+    { name: 'Cup final', from: 30, n: 10, save: 8, final: true }
+  ];
+  var CUP_END = 40, ET_LEN = 10;
+  function stageOf(n) {
+    for (var i = 0; i < STAGES.length; i++) if (n < STAGES[i].from + STAGES[i].n) return { i: i, st: STAGES[i] };
+    var k = Math.floor((n - CUP_END) / ET_LEN);
+    return { i: STAGES.length + k, st: { name: 'Extra time ' + (k + 1), from: CUP_END + k * ET_LEN, n: ET_LEN, save: 8, et: true } };
+  }
+
   /* ---------- the shot list (seeded: same list for everyone in Today's run) ---------- */
-  function baseT(n) { return Math.max(0.8, 1.42 - 0.016 * n); }
+  function baseT(n) { return Math.max(n < 30 ? 0.8 : n < CUP_END ? 0.74 : 0.7, 1.42 - 0.016 * n); }
+  /* the reaction time a shot is built around: a human's 0.45 s, a little
+     less in the cup final and in extra time */
+  function reactFor(n) { return n < 30 ? REACT : n < CUP_END ? 0.42 : 0.4; }
   function lockOf(type, n) {
     var l = TYPES[type].lock;
     if (type !== 'straight') l -= Math.min(0.1, n * 0.0015);
     return l;
   }
-  function needT(c, r, lock) { return (REACT + CHORD + reach(c, r) + 0.02) / (1 - lock); }
+  function needT(c, r, lock, n) { return ((n == null ? REACT : reactFor(n)) + CHORD + reach(c, r) + 0.02) / (1 - lock); }
   function makeBall(rng, n, type, c, r, kx, ky) {
     var z = zc(c, r);
     var b = {
@@ -74,7 +93,7 @@
     }
     var T = baseT(n) * rng.range(0.96, 1.06);
     if (type !== 'straight') T *= 1.04;
-    b.T = Math.max(T, needT(c, r, b.lock));
+    b.T = Math.max(T, needT(c, r, b.lock, n));
     return b;
   }
   function pickZone(rng, n, prev) {
@@ -100,7 +119,7 @@
     var z = pickZone(rng, n, prevBall);
     var kx = 200 + rng.range(-62, 62), ky = 262;
     var a = makeBall(rng, n, type, z.c, z.r, kx, ky);
-    var feint = n >= 11 && (n === 11 || rng.chance(Math.min(0.42, 0.22 + (n - 11) * 0.006)));
+    var feint = n >= 11 && (n === 11 || rng.chance(n < 30 ? Math.min(0.42, 0.22 + (n - 11) * 0.006) : Math.min(0.68, 0.45 + (n - 30) * 0.008)));
     a.tellC = a.c;
     if (feint) { a.tellC = a.c === 1 ? (rng.chance(0.5) ? 0 : 2) : 2 - a.c; a.feint = true; }
     var sh = {
@@ -109,13 +128,15 @@
       tellFrom: Math.min(0.72, 0.3 + n * 0.008),
       side: kx < 200 ? -1 : 1
     };
-    var dbl = n === 19 || (n > 19 && rng.chance(Math.min(0.32, 0.12 + (n - 19) * 0.01)));
+    var dbl = n === 19 || (n > 19 && rng.chance(n < 30 ? Math.min(0.32, 0.12 + (n - 19) * 0.01) : Math.min(0.5, 0.34 + (n - 30) * 0.008)));
     if (dbl) {
       var z2 = pickZone(rng, n, a);
       var kx2 = C(kx - sh.side * rng.range(80, 120), 90, 310);
       var t2 = n >= 30 && rng.chance(0.35) ? 'curve' : 'straight';
+      var feint2 = n >= 30 && rng.chance(0.3);
       sh.b = makeBall(rng, n, t2, z2.c, z2.r, kx2, 284);
       sh.b.tellC = sh.b.c; sh.b.rebound = true;
+      if (feint2) { sh.b.tellC = sh.b.c === 1 ? 0 : 2 - sh.b.c; sh.b.feint = true; }
     }
     if (INTRO[n]) sh.intro = INTRO[n];
     return sh;
@@ -134,8 +155,11 @@
       n: 0, cur: null, keeper: freshKeeper(), lives: LIVES, conceded: 0,
       saves: 0, perfects: 0, streak: 0, bestStreak: 0, shotsFaced: 0,
       phase: 'play', phaseT: 0, banner: null, bannerT: 0, net: { x: 200, y: 500, a: 0 },
-      chord: null, crowd: 0, hintT: demo ? 0 : 5, lastWhy: '', stars: makeStars(), clock: 0
+      chord: null, crowd: 0, hintT: demo ? 0 : 5, lastWhy: '', stars: makeStars(), clock: 0,
+      started: false, stage: 0, stSaves: 0, stGoals: 0, stRes: [], sban: null, sbanT: 0,
+      goalsMet: 0, cup: false, cupT: 0, freeGoals: 0
     };
+    if (!demo) { S.sban = { t1: 'STAGE 1 · WARM-UP', t2: 'Goals are free here', t3: 'Save ' + STAGES[0].save + ' of ' + STAGES[0].n + ' to win a stage' }; S.sbanT = 2.4; }
     if (!demo) { g.stat('saves', 0); g.stat('letin', '0/' + LIVES); }
     startShot(g);
   }
@@ -158,7 +182,8 @@
   function startShot(g) {
     var sh = S.list[Math.min(S.n, S.list.length - 1)];
     var kick1 = SETUP + sh.runup;
-    var cur = { sh: sh, t: 0, balls: [], kickers: [], endT: null };
+    var cur = { sh: sh, t: S.holdNext ? -S.holdNext : 0, balls: [], kickers: [], endT: null };
+    S.holdNext = 0;
     cur.kickers.push(kickerFor(sh.a, sh.side, SETUP, kick1));
     cur.balls.push(newBall(sh.a, kick1, 0));
     if (sh.b) {
@@ -297,6 +322,7 @@
     if (k.st === 'dive') { k.st = 'saved'; k.t = 0; }
     if (S.demo) return;
     S.saves++; S.streak++; if (S.streak > S.bestStreak) S.bestStreak = S.streak;
+    if (!b.counted) { b.counted = true; S.shotSaves = (S.shotSaves || 0) + 1; }
     if (perfect) S.perfects++;
     var m = multiplier();
     var base = body ? 40 : 100 + TYPES[s.type].bonus + (s.feint ? 40 : 0) + (s.rebound ? 60 : 0) + (perfect ? 100 : 0);
@@ -330,13 +356,16 @@
       if (!o.kicked) { o.cancel = true; S.cur.kickers[o.k].cancel = true; }
     }
     if (S.demo) return;
-    S.conceded++; S.streak = 0; S.lastWhy = why;
+    S.shotGoal = true;
+    var free = stageOf(S.n).st.free;
+    S.streak = 0; S.lastWhy = why;
+    if (free) S.freeGoals++; else S.conceded++;
     g.stat('letin', S.conceded + '/' + LIVES);
     g.fx.flash(COL.pink, 0.32); g.fx.shake(11, 0.35); g.fx.hitstop(0.07);
     g.fx.burst(b.x, b.y, COL.pink, 26, 300, 3.2);
     g.fx.text(W / 2, 318, 'GOAL', COL.pink, 40);
-    g.fx.text(W / 2, 352, why, '#ffb7d9', 16);
-    g.sfx('hurt'); g.buzz([30, 40, 60]);
+    g.fx.text(W / 2, 352, free ? why + ' · FREE IN WARM-UP' : why, '#ffb7d9', 16);
+    if (free) g.sfx('miss'); else { g.sfx('hurt'); g.buzz([30, 40, 60]); }
     if (S.conceded >= LIVES) { S.phase = 'dead'; S.phaseT = 0; g.timeScale = 0.45; }
   }
 
@@ -355,8 +384,17 @@
   /* ---------- update ---------- */
   function step(g, dt) {
     var cur = S.cur, i, b, kk;
-    S.clock += dt; S.phaseT += dt;
+    S.clock += dt; S.phaseT += dt; S.started = true;
     if (S.bannerT > 0) S.bannerT -= dt;
+    if (S.sbanT > 0) S.sbanT -= dt;
+    if (S.cupT > 0) {
+      S.cupT -= dt;
+      if (!S.demo && Math.floor((S.cupT + dt) / 0.3) !== Math.floor(S.cupT / 0.3)) {
+        var fc = [COL.gold, COL.cyan, COL.pink, COL.green][Math.floor(Math.random() * 4)];
+        g.fx.burst(40 + Math.random() * 320, 90 + Math.random() * 200, fc, 24, 260, 3, 0.9);
+        tone({ f: 400 + Math.random() * 500, f2: 1000, d: 0.18, type: 'sine', v: 0.05 });
+      }
+    }
     if (S.hintT > 0 && S.shotsFaced >= 2) S.hintT -= dt;
     if (S.crowd > 0) S.crowd = Math.max(0, S.crowd - dt * 1.2);
     if (S.net.a > 0) S.net.a = Math.max(0, S.net.a - dt * 1.4);
@@ -408,20 +446,59 @@
     if (S.phase === 'dead') {
       if (S.phaseT > 0.75 && !S.demo) {
         g.timeScale = 1;
+        var stN = stageOf(S.n);
         g.over({
-          title: 'Run over',
-          message: 'You faced ' + S.shotsFaced + ' shots. Last one: ' + S.lastWhy.toLowerCase() + '.',
-          stats: [['Saves', S.saves], ['Perfect', S.perfects], ['Best streak', S.bestStreak]],
+          title: S.cup ? 'Cup winner' : 'Run over',
+          message: 'You faced ' + S.shotsFaced + ' shots' + (S.cup ? ' and won the cup' : ' and reached stage ' + (stN.i + 1) + ', ' + stN.st.name.toLowerCase()) + '. Last one: ' + S.lastWhy.toLowerCase() + '.',
+          stats: [['Saves', S.saves], ['Perfect', S.perfects], ['Best streak', S.bestStreak], ['Stage goals', S.goalsMet]],
           delay: 250
         });
       }
       return;
     }
     if (allDone) {
+      if (!S.demo) shotDone(g);
       S.n++;
       if (S.demo && S.n >= S.list.length) S.n = 0;
+      if (!S.demo && stageOf(S.n).i !== stageOf(S.n - 1).i) stageDone(g, stageOf(S.n - 1), stageOf(S.n));
       startShot(g);
     }
+  }
+
+  /* a shot counts as saved for the stage when nothing in it went in */
+  function shotDone(g) {
+    var saved = !S.shotGoal && (S.shotSaves || 0) > 0;
+    S.stRes.push(saved ? 1 : 2);
+    if (saved) S.stSaves++; else S.stGoals++;
+    S.shotGoal = false; S.shotSaves = 0;
+  }
+  function stageDone(g, prev, next) {
+    var st = prev.st, met = S.stSaves >= st.save, t1, t2, t3;
+    if (met) {
+      S.goalsMet++;
+      var bonus = 300 * (prev.i + 1);
+      g.addScore(bonus);
+      var back = S.conceded > 0;
+      if (back) { S.conceded--; g.stat('letin', S.conceded + '/' + LIVES); }
+      t2 = 'Goal met · +' + bonus + (back ? ' · a glove back' : '');
+      g.sfx('win'); g.fx.flash(COL.green, 0.16); S.crowd = 1;
+      g.fx.burst(W / 2, 150, COL.green, 30, 280, 3);
+    } else { t2 = 'Goal missed · ' + S.stSaves + ' of ' + st.save + ' saves'; g.sfx('select'); }
+    if (st.final) {
+      /* the ending: the cup final is over and the keeper is still standing */
+      S.cup = true; S.cupT = 3.2;
+      g.addScore(2000);
+      g.sfx('combo', 8); g.fx.flash(COL.gold, 0.35); g.fx.shake(8, 0.4); g.buzz([30, 40, 30, 40, 90]);
+      t1 = 'CUP WON!'; t3 = 'Extra time next: save ' + next.st.save + ' of ' + next.st.n;
+      S.holdNext = 3.0;
+    } else {
+      t1 = 'STAGE ' + (next.i + 1) + ' · ' + next.st.name.toUpperCase();
+      t3 = (next.st.final ? 'The last stage. ' : '') + 'Save ' + next.st.save + ' of ' + next.st.n;
+      S.holdNext = 1.3;
+    }
+    S.sban = { t1: t1, t2: t2, t3: t3, met: met, cup: st.final };
+    S.sbanT = st.final ? 3.6 : 2.6;
+    S.stage = next.i; S.stSaves = 0; S.stGoals = 0; S.stRes = [];
   }
 
   /* ---------- demo keeper (start screen) ---------- */
@@ -763,21 +840,40 @@
     }
     // goals let in
     for (var i = 0; i < LIVES; i++) {
-      var x = 22 + i * 26, y = 22, on = i >= S.conceded;
+      var x = 24 + i * 30, y = 22, on = i >= S.conceded;
       ctx.lineWidth = 2;
       ctx.strokeStyle = on ? COL.cyan : 'rgba(244,114,182,0.8)';
       ctx.fillStyle = on ? 'rgba(53,217,242,0.18)' : 'rgba(244,114,182,0.25)';
-      TA.rrect(ctx, x - 10, y - 8, 20, 15, 3); ctx.fill(); ctx.stroke();
-      if (!on) { ctx.beginPath(); ctx.moveTo(x - 6, y - 4); ctx.lineTo(x + 6, y + 4); ctx.moveTo(x + 6, y - 4); ctx.lineTo(x - 6, y + 4); ctx.stroke(); }
+      TA.rrect(ctx, x - 12, y - 9, 24, 18, 4); ctx.fill(); ctx.stroke();
+      if (!on) { ctx.beginPath(); ctx.moveTo(x - 6, y - 5); ctx.lineTo(x + 6, y + 5); ctx.moveTo(x + 6, y - 5); ctx.lineTo(x - 6, y + 5); ctx.stroke(); }
     }
-    TA.text(ctx, 'SHOT ' + (S.n + 1), W / 2, 22, 14, '#c9d2ff');
+    TA.text(ctx, 'SHOT ' + (S.n + 1), W / 2, 22, 16, '#e0e6ff');
     var m = multiplier();
     if (S.streak > 0) {
-      TA.text(ctx, S.streak + ' in a row' + (m > 1 ? '  ·  x' + m : ''), W - 14, 22, 13, m > 1 ? COL.gold : '#c9d2ff', 'right');
+      TA.text(ctx, S.streak + ' in a row' + (m > 1 ? ' · x' + m : ''), W - 14, 22, 14, m > 1 ? COL.gold : '#c9d2ff', 'right');
       var into = S.streak % 4;
-      for (var d = 0; d < 4; d++) { ctx.fillStyle = d < into || m >= 5 ? COL.gold : 'rgba(255,255,255,0.14)'; ctx.fillRect(W - 14 - 4 * 13 + d * 13, 34, 10, 4); }
+      for (var d = 0; d < 4; d++) { ctx.fillStyle = d < into || m >= 5 ? COL.gold : 'rgba(255,255,255,0.14)'; ctx.fillRect(W - 14 - 4 * 13 + d * 13, 35, 10, 4); }
     }
-    if (S.bannerT > 0 && S.banner) {
+    // stage line: name, goal and one pip per shot (green saved, pink in, grey to come)
+    var sg = stageOf(S.n), st = sg.st, met = S.stSaves >= st.save;
+    TA.text(ctx, 'STAGE ' + (sg.i + 1) + ' · ' + st.name.toUpperCase() + (st.free ? ' · GOALS FREE' : ''), W / 2, 50, 13, st.final ? COL.gold : st.free ? COL.green : '#c9d2ff', 'center', '800');
+    var pw = 14, gap = 5, tot = st.n * pw + (st.n - 1) * gap, px = W / 2 - tot / 2 - 34;
+    for (var q = 0; q < st.n; q++) {
+      var rs = S.stRes[q];
+      ctx.fillStyle = rs === 1 ? COL.green : rs === 2 ? COL.pink : q === S.stRes.length ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.14)';
+      TA.rrect(ctx, px + q * (pw + gap), 62, pw, 7, 3.5); ctx.fill();
+    }
+    TA.text(ctx, 'save ' + Math.min(S.stSaves, st.save) + '/' + st.save + (met ? ' ✓' : ''), px + tot + 10, 66, 12, met ? COL.green : '#c9d2ff', 'left', '800');
+    if (S.sbanT > 0 && S.sban) {
+      var sb = S.sban, sa = C(Math.min(S.sbanT / 0.4, (3.6 - S.sbanT) / 0.2), 0, 1), cup = sb.cup;
+      ctx.save(); ctx.globalAlpha = sa;
+      ctx.fillStyle = 'rgba(8,10,18,0.82)'; TA.rrect(ctx, 30, 82, 340, cup ? 112 : 92, 16); ctx.fill();
+      ctx.strokeStyle = cup ? COL.gold : sb.met === false ? 'rgba(244,114,182,0.6)' : 'rgba(163,230,53,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+      TA.text(ctx, sb.t1, W / 2, cup ? 116 : 106, cup ? 36 : 19, cup ? COL.gold : '#ffffff', 'center', '900');
+      TA.text(ctx, sb.t2, W / 2, cup ? 150 : 132, 13.5, sb.met === false ? '#ffb7d9' : COL.green, 'center', '800');
+      TA.text(ctx, sb.t3, W / 2, cup ? 174 : 154, 12.5, '#dfe4ff', 'center', '700');
+      ctx.restore();
+    } else if (S.bannerT > 0 && S.banner) {
       var a = C(S.bannerT / 0.4, 0, 1), sc = 1 + Math.max(0, S.bannerT - 2.3) * 0.8;
       ctx.globalAlpha = a;
       ctx.fillStyle = 'rgba(8,10,18,0.7)'; TA.rrect(ctx, 40, 118, 320, 64, 14); ctx.fill();
@@ -786,11 +882,11 @@
       TA.text(ctx, S.banner[1], W / 2, 164, 12.5, '#dfe4ff', 'center', '600');
       ctx.globalAlpha = 1;
     }
-    if (S.hintT > 0 && !(S.bannerT > 0)) {
+    if (S.hintT > 0 && !(S.bannerT > 0) && !(S.sbanT > 0)) {
       ctx.globalAlpha = C(S.hintT, 0, 1) * 0.95;
-      ctx.fillStyle = 'rgba(8,10,18,0.72)'; TA.rrect(ctx, 46, 60, 308, 46, 12); ctx.fill();
-      TA.text(ctx, 'Dive where the gold ring is', W / 2, 76, 14, COL.gold);
-      TA.text(ctx, 'Swipe or tap that way · keys: arrows / WASD, Space', W / 2, 94, 11, '#c9d2ff', 'center', '600');
+      ctx.fillStyle = 'rgba(8,10,18,0.72)'; TA.rrect(ctx, 46, 80, 308, 48, 12); ctx.fill();
+      TA.text(ctx, 'Dive where the gold ring is', W / 2, 97, 15, COL.gold);
+      TA.text(ctx, 'Swipe or tap that way · keys: arrows / WASD, Space', W / 2, 116, 11.5, '#c9d2ff', 'center', '600');
       ctx.globalAlpha = 1;
     }
   }
@@ -798,14 +894,14 @@
   /* ---------- wiring ---------- */
   if (/[?&]debug\b/.test(location.search)) {
     window.__netguard = function () {
-      return { S: S, jump: function (i) { S.n = i; startShot(TA.current); }, genList: genList, reach: reach, zc: zc, depthW: depthW, consts: { REACT: REACT, CHORD: CHORD, HOLD: HOLD, LATE: LATE, PERFECT: PERFECT, GAP: GAP, RECOVER: RECOVER, SETUP: SETUP, GOAL: GOAL, ZW: ZW, ZH: ZH, MAX_SHOTS: MAX_SHOTS } };
+      return { S: S, jump: function (i) { S.n = i; startShot(TA.current); }, genList: genList, stageOf: stageOf, reach: reach, zc: zc, depthW: depthW, consts: { REACT: REACT, CHORD: CHORD, HOLD: HOLD, LATE: LATE, PERFECT: PERFECT, GAP: GAP, RECOVER: RECOVER, SETUP: SETUP, GOAL: GOAL, ZW: ZW, ZH: ZH, MAX_SHOTS: MAX_SHOTS } };
     };
   }
   TA.run({
     slug: 'net-guard', width: W, height: H, maxScale: 1.25,
     coachAt: 0.23,
     modes: [
-      { id: 'endless', label: 'Endless', hint: 'Shots get faster and trickier the longer you last. Three goals and you are out.' },
+      { id: 'endless', label: 'Endless', hint: 'Five stages to the cup, then extra time. Three goals and you are out.' },
       { id: 'daily', label: "Today's run", hint: 'Everyone faces the same shot list today. Your best for today is kept.' }
     ],
     seedSalt: 53,
@@ -831,13 +927,21 @@
         }
       }
     },
-    down: function (g, p) { touch.on = true; touch.sx = p.x; touch.sy = p.y; touch.done = false; },
+    /* shots wait for the first touch; that touch starts the run and is not a dive */
+    waitForInput: true,
+    coachIn: 'pill',
+    get waitText() { return window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 'Touch to face the first shot' : 'Click or press Space to face the first shot'; },
+    down: function (g, p) {
+      if (!S.started) { touch.on = false; touch.skip = true; return; }
+      touch.on = true; touch.sx = p.x; touch.sy = p.y; touch.done = false;
+    },
     move: function (g, p) {
       if (!touch.on || touch.done) return;
       var dx = p.x - touch.sx, dy = p.y - touch.sy;
       if (Math.hypot(dx, dy) > 26) { var d = sector(dx, dy); touch.done = true; diveDir(g, d[0], d[1], 'swipe'); }
     },
     up: function (g, p, info) {
+      if (touch.skip) { touch.skip = false; touch.on = false; return; }
       if (touch.on && !touch.done) {
         var dx = p.x - touch.sx, dy = p.y - touch.sy;
         if (Math.hypot(dx, dy) > 26) { var d = sector(dx, dy); diveDir(g, d[0], d[1], 'swipe'); }
@@ -845,6 +949,6 @@
       }
       touch.on = false; touch.done = false;
     },
-    key: function (g, code) { onKey(g, code); }
+    key: function (g, code) { if (S.started) onKey(g, code); }
   });
 })();

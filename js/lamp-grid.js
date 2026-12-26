@@ -22,6 +22,8 @@
   var RETRY = { x: 14, y: 578, w: 112, h: 46 };
   var DAILY_N = [2, 4, 7, 9, 12];
   var MAX_HEARTS = 3;
+  /* Endless board 1 is a teaching board: failing or retrying it costs no heart */
+  function practice() { return S && !S.daily && S.n === 1; }
   var ENUM_CAP = 30000;
   var DIM_LV = 0.42;
 
@@ -299,6 +301,7 @@
     S.banner = S.daily ? 'Board ' + (S.di + 1) + ' of 5' : 'Board ' + S.n;
     var news = fresh2.filter(function (k) { return k !== 'plus'; });
     S.bannerSub = news.length ? 'New: ' + news.map(function (k) { return KIND[k].name; }).join(', ') : 'Par ' + L.par + '  ·  ' + L.limit + ' moves';
+    if (!S.daily && S.n === 1 && !news.length) S.bannerSub = 'Practice board: no hearts at risk';
     g.stat('board', S.daily ? (S.di + 1) + '/5' : S.n);
     g.stat('moves', S.movesLeft);
   }
@@ -312,7 +315,7 @@
   }
   function lampAt(x, y) { var i = cellAt(x, y); return i >= 0 && !S.L.block[i] ? i : -1; }
   function inRetry(p) { return p.x >= RETRY.x - 4 && p.x <= RETRY.x + RETRY.w + 4 && p.y >= RETRY.y - 6 && p.y <= RETRY.y + RETRY.h + 6; }
-  function canRetry() { return S && (S.phase === 'play' || S.phase === 'intro') && S.used > 0 && S.hearts > 1; }
+  function canRetry() { return S && (S.phase === 'play' || S.phase === 'intro') && S.used > 0 && (S.hearts > 1 || practice()); }
 
   /* ---------- sound ---------- */
   function chime(up, k, at, tri) {
@@ -401,11 +404,15 @@
   function startFail(g, why, r) {
     var L = S.L;
     S.phase = 'fail'; S.phaseT = 0; S.notes.length = 0;
-    S.hearts--; S.fails++; S.chain = 0; S.heartFx = -1;
+    var free = practice();
+    if (!free) { S.hearts--; S.heartFx = -1; }
+    S.fails++; S.chain = 0;
     S.banner = why === 'retry' ? 'Board reset' : why === 'reach' ? 'Out of reach' : 'Out of moves';
     S.bannerSub = why === 'reach' && r && !r.big ? 'Finishing now needs ' + r.cost + ', only ' + S.movesLeft + ' left' :
-      why === 'retry' ? 'Cost one heart' : litCount() + ' of ' + L.lamps.length + ' lamps lit';
+      why === 'retry' ? (free ? 'Free on the practice board' : 'Cost one heart') : litCount() + ' of ' + L.lamps.length + ' lamps lit';
+    if (free && why !== 'retry') S.bannerSub = (why === 'reach' && r && !r.big ? 'Needs ' + r.cost + ', only ' + S.movesLeft + ' left' : litCount() + ' of ' + L.lamps.length + ' lit') + ' · no heart lost';
     S.bannerT = 1.8;
+    if (free) { TA.tone({ f: 392, f2: 330, d: 0.3, type: 'sine', v: 0.12 }); g.fx.shake(3, 0.2); g.buzz(25); return; }
     for (var q = 0; q < L.lamps.length; q++) { var c = L.lamps[q]; S.pop[c] = Math.max(S.pop[c], 0.5 * Math.random()); }
     g.fx.shake(6, 0.3);
     g.fx.flash(RED, 0.16);
@@ -805,7 +812,8 @@
       if (full) glow(ctx, hx, hy - 3, 16, PINK, 0.35);
       heart(ctx, hx, hy, 10 * pulse, full ? PINK : null, full ? null : 'rgba(244,114,182,0.45)');
     }
-    if (S.chain > 0) {
+    if (practice()) TA.text(ctx, 'PRACTICE BOARD', 326, 64, 11, GREEN, 'center', '900');
+    else if (S.chain > 0) {
       var cs = 1 + S.chainFx * 0.4;
       TA.text(ctx, S.chain >= 5 ? 'PAR CHAIN x5' : 'NEXT PAR x' + (S.chain + 1), 326, 64, Math.round(12 * cs), PINK, 'center', '900');
     } else TA.text(ctx, 'par = fewest taps', 326, 64, 10, DIM, 'center', '700');
@@ -816,7 +824,7 @@
     TA.rrect(ctx, RETRY.x, RETRY.y, RETRY.w, RETRY.h, 14); ctx.fill();
     ctx.strokeStyle = rOn ? VIOLET : 'rgba(125,134,179,0.3)'; ctx.lineWidth = 1.6; ctx.stroke();
     TA.text(ctx, '↺ Retry', RETRY.x + RETRY.w / 2, RETRY.y + 17, 15, rOn ? '#ffffff' : DIM, 'center', '800');
-    TA.text(ctx, 'costs 1 heart', RETRY.x + RETRY.w / 2, RETRY.y + 34, 10, rOn ? PINK : 'rgba(125,134,179,0.6)', 'center', '700');
+    TA.text(ctx, practice() ? 'free on board 1' : 'costs 1 heart', RETRY.x + RETRY.w / 2, RETRY.y + 34, 10, practice() ? (rOn ? GREEN : 'rgba(163,230,53,0.5)') : rOn ? PINK : 'rgba(125,134,179,0.6)', 'center', '700');
     var ix = 140, iy = 590, tgt = previewTarget();
     if (S.notes.length) {
       var nt = S.notes[S.notes.length - 1];

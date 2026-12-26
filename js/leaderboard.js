@@ -110,7 +110,18 @@
     });
   });
 
-  /* Top-10 panel */
+  /* Top-10 panel. The empty-board line names the game's own scored mode
+     where it is not called Endless: a page can set <main data-lb-empty="...">,
+     or the game is listed here. */
+  var EMPTY_LINES = {
+    'tangram-fit': 'No scores yet. Finish a Journey run to take the first spot.',
+    'market-stall': 'No scores yet. Finish a Season run to take the first spot.',
+    'lantern-float': 'No scores yet. Finish a Full night run to take the first spot.'
+  };
+  function emptyLine() {
+    var own = main ? main.getAttribute('data-lb-empty') : '';
+    return String(own || EMPTY_LINES[game] || 'No scores yet. Finish an endless run to take the first spot.').replace(/[<>&"]/g, '');
+  }
   var panel = null, listEl = null;
   function buildPanel() {
     if (!game || panel) return;
@@ -153,7 +164,7 @@
     if (!listEl) return;
     top(game, 10).then(function (d) {
       if (!d || !d.leaderboard || !d.leaderboard.length) {
-        listEl.innerHTML = '<li class="lb-empty">No scores yet. Finish an endless run to take the first spot.</li>';
+        listEl.innerHTML = '<li class="lb-empty">' + emptyLine() + '</li>';
         return;
       }
       var me = playerName();

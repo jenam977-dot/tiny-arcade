@@ -22,8 +22,8 @@
 <meta name="twitter:description" content="Rope Swing: a one-touch grappling swing game with real pendulum physics. Hold to hook, let go to fly, skip hooks, hit boost rings and outrun the collapse across an endless glowing canyon. Free in your browser.">
 <meta name="twitter:image" content="https://arcade.manasonroads.cv/img/share/rope-swing.png">
 <script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<link rel="stylesheet" href="../styles.css?v=20261226-q1">
-<link rel="stylesheet" href="../css/game.css?v=20261226-q1">
+<link rel="stylesheet" href="../styles.css?v=20261226-11">
+<link rel="stylesheet" href="../css/game.css?v=20261226-11">
 <!-- gp:ld -->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://arcade.manasonroads.cv/"},{"@type":"ListItem","position":2,"name":"Explore games","item":"https://arcade.manasonroads.cv/#explore"},{"@type":"ListItem","position":3,"name":"Rope Swing","item":"https://arcade.manasonroads.cv/games/rope-swing.html"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Rope Swing","url":"https://arcade.manasonroads.cv/games/rope-swing.html","description":"Rope Swing: a one-touch grappling swing game with real pendulum physics. Hold to hook, let go to fly, skip hooks, hit boost rings and outrun the collapse across an endless glowing canyon. Free in your browser.","genre":["Arcade","Action"],"gamePlatform":"Web browser","applicationCategory":"Game","isAccessibleForFree":true,"image":"https://arcade.manasonroads.cv/img/share/rope-swing.png"}</script>
@@ -100,11 +100,11 @@
 <div class="overlay-card">
 <p class="gp-ov-kicker">Ready to play</p>
 <h2>Rope Swing</h2>
-<p><strong>Hold</strong> to fire your rope at the nearest hook and swing. <strong>Let go</strong> to fly. Keep moving right across the canyon: fall into the abyss, or let the collapse behind you catch up, and the run is over.</p>
+<p><strong>Hold</strong> to fire your rope at the nearest hook and swing. <strong>Let go</strong> to fly. Cross seven canyon stages, beacon to beacon, to reach the Summit Gate. A fall costs one of your three ropes and puts you back on the last beacon.</p>
 <div class="chips mode-row" id="modeRow" role="group" aria-label="Game mode"></div>
 <p class="mode-hint" id="modeHint"></p>
 <button class="btn btn-primary btn-lg" id="startBtn" type="button">▶ Start Game</button>
-<p class="keys-hint">Phone or mouse: press and hold anywhere, let go to fly. Keys: hold Space (or Up, W, X) and let go.</p>
+<p class="keys-hint">Phone: press and hold anywhere, let go to fly. Mouse: hold the button, let go to fly. Keys: hold Space (or Up, W, X) and let go.</p>
 </div>
 </div>
 <div class="overlay hidden gp-ov-pause" id="pauseOverlay">
@@ -135,15 +135,18 @@
 <details class="panel gp-how" open>
 <summary>How to play</summary>
 <div class="panel-body">
-<p>You start on a cliff edge above a glowing canyon. Hooks float ahead of you, and the rope always aims at the nearest hook above you that is in reach: the dotted line and the white marks show which one.</p>
+<p>You start on a cliff above a glowing canyon. Hooks float ahead of you, and the rope always aims at the nearest hook above you that is in reach: the dotted line and the white marks show which one.</p>
 <ul>
 <li><strong>Hold</strong> (touch, mouse button or <kbd>Space</kbd>) to fire the rope and swing. Each forward swing pushes you a little faster, like pumping a playground swing.</li>
-<li><strong>Let go</strong> to fly. Let go on the way up, when you are moving up and to the right, for a <strong>Sweet release</strong> and a small speed boost.</li>
-<li><strong>Hooks:</strong> blue hooks stay put, pink hooks slide along their dotted track, gold hooks crumble a moment after you grab them, so swing and go.</li>
-<li><strong>Boost rings:</strong> green rings sit on good flight paths. Fly through one for extra speed and points.</li>
-<li><strong>Score:</strong> one point per metre, plus style. Long flights, skipped hooks and very high arcs earn points, and back-to-back long flights raise your style multiplier (x2 after 3, up to x4 after 9). Hang on one hook for more than about two and a half seconds and the multiplier resets.</li>
-<li><strong>The collapse</strong> follows you from the left and speeds up the further you go. The left edge glows pink when it is close.</li>
-<li><strong>Fair canyon:</strong> before a hook appears, the game simulates a plain swing on the hook before it and keeps the new hook only if a release window of at least a twelfth of a second reaches it.</li>
+<li><strong>Let go</strong> to fly. Let go on the way up, moving up and to the right, for a <strong>Sweet release</strong> and a small speed boost. Hold again to catch the next hook.</li>
+<li><strong>Stages:</strong> the canyon has seven stages. Each one ends at a <strong>beacon</strong>, a rock pillar with a flag. Pass it to clear the stage: it lights up and becomes your checkpoint. The bar at the top shows how far the beacon is. You can also land on a beacon to rest.</li>
+<li><strong>Ropes:</strong> you have three. Falling into the abyss or being caught by the collapse costs one and puts you back on the last beacon. Clearing stages 3 and 6 gives a lost rope back.</li>
+<li><strong>Safety net:</strong> in stage 1 a net catches every fall and bounces you back up. In stages 2 to 4 it holds for a few catches (shown as NET x2), then it is gone.</li>
+<li><strong>Something new each stage:</strong> the collapse (stage 2) eats the canyon behind you, so keep moving; the <strong>high road</strong> (stage 3) splits from the low road; pink <strong>sliding hooks</strong> (stage 4) move along a track; green <strong>boost rings</strong> (stage 5) give speed; gold <strong>crumbling hooks</strong> (stage 6) break soon after you grab them. A label points at each one the first time it shows up.</li>
+<li><strong>High road or low road:</strong> where the hooks split, the high hooks carry gems but sit further apart, with less time to let go. The low hooks are close together and easy. Fly high for gems, or play it safe.</li>
+<li><strong>The Summit Gate</strong> ends stage 7, Canyon's End. Cross it for a big bonus (more for every rope you still have). Past the gate the Deep Canyon goes on forever and gets harder with every stage.</li>
+<li><strong>Score:</strong> one point per metre, plus style. Long flights, skipped hooks, very high arcs, boost rings, gems and each beacon earn points, and back-to-back long flights raise your style multiplier (x2 after 3, up to x4 after 9). Hang on one hook for more than about two and a half seconds and the multiplier resets.</li>
+<li><strong>Fair canyon:</strong> before a hook appears, the game simulates a plain swing on the hook before it and keeps the new hook only if a long enough release window reaches it: about a quarter of a second in stage 1, never less than a twentieth of a second deep in the canyon.</li>
 <li><strong>Today's run</strong> gives everyone the same canyon for the day.</li>
 <li>Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause. Your best score is saved on this device only.</li>
 </ul>
@@ -212,10 +215,10 @@ P.paintBest();})();</script>
 </div>
 <span class="footer-signature" aria-hidden="true">TINY ARCADE</span>
 </footer>
-<script src="../js/arcade.js?v=20261226-q1"></script>
-<script src="../js/kit.js?v=20261226-q1"></script>
-<script src="../js/rope-swing.js?v=20261226-fx"></script>
-<script src="../js/games-data.js?v=20261225-6" defer></script>
+<script src="../js/arcade.js?v=20261226-12"></script>
+<script src="../js/kit.js?v=20261226-11"></script>
+<script src="../js/rope-swing.js?v=20261226-12"></script>
+<script src="../js/games-data.js?v=20261226-12" defer></script>
 <script src="../js/motion.js?v=20261225-5" defer></script>
 <script src="../js/achievements.js?v=20261225-6" defer></script>
 </body>

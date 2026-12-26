@@ -47,15 +47,32 @@
   ];
   var SPIN_W = 1.6, PULSE_F = 1.1, PULSE_A = 0.15;
 
+  /* Chapters: 8 rounds each, a goal of fast finds, and a gold chapter final.
+     Chapter 5's final is the last round of the game; after it the run goes on
+     as encore chapters. Between chapters the player picks Steady or Bold. */
+  var CH_LEN = 8, LAST_CH = 5, BOLD_COST = 5, STEADY_GAIN = 4, AUTO_PICK = 8;
+  var CHAPTERS = [
+    { name: 'First light', goal: 3 },
+    { name: 'Moving parts', goal: 4 },
+    { name: 'Fine print', goal: 4 },
+    { name: 'Deep field', goal: 5 },
+    { name: 'Final glow', goal: 5 }
+  ];
+  function chOf(r) { return Math.floor(r / CH_LEN) + 1; }
+  function chInfo(c) { return c <= LAST_CH ? CHAPTERS[c - 1] : { name: 'Encore ' + (c - LAST_CH), goal: 6 }; }
+  function isChFinal(r) { return r % CH_LEN === CH_LEN - 1; }
+  function isLastRound(r) { return r === CH_LEN * LAST_CH - 1; }
+
   function gridFor(r) { return r < 2 ? 2 : r < 5 ? 3 : r < 9 ? 4 : r < 14 ? 5 : r < 20 ? 6 : 7; }
-  function drainFor(r) { return 1 + Math.min(0.8, r * 0.0125); }
+  /* chapter 1 is a gentle warm-up: the bar drains slower and finds give a second more */
+  function drainFor(r) { return r < 8 ? 0.75 : 1 + Math.min(0.8, r * 0.0125); }
   function gainFor(r) { return 1 - Math.min(0.4, Math.max(0, r - 25) * 0.015); }
 
   var S;
 
   /* ---------- rounds (all randomness here uses g.rng: Today's run is the same for everyone) ---------- */
   function makeRound(g, r, force) {
-    var rng = g.rng, n = gridFor(r), kind = null, i;
+    var rng = g.rng, n = isLastRound(r) ? 7 : gridFor(r), kind = null, i;
     for (i = 0; i < KINDS.length; i++) if (KINDS[i].at === r && r > 0) kind = KINDS[i];
     if (force) for (i = 0; i < KINDS.length; i++) if (KINDS[i].id === force.kind) kind = KINDS[i];
     if (!kind) {
@@ -105,7 +122,8 @@
       time: START_TIME, round: 0, rd: null, phase: 'play', rt: 0, pt: 0, anim: 0,
       streak: 0, bestStreak: 0, found: 0, fast: 0, wrong: 0, biggest: 2,
       cur: { x: 0, y: 0 }, kbd: false, marks: [], tickT: 0, lastKind: null, lastGlyph: null,
-      popT: 0, hintNew: false, lastPts: 0
+      popT: 0, hintNew: false, lastPts: 0,
+      ch: 1, chFast: 0, chBannerT: 2.2, bold: false, goalsMet: 0, beat: false, brk: null, fwT: 0
     };
     S.rd = makeRound(g, 0);
     g.stat('round', 1); g.stat('streak', 0);
@@ -116,6 +134,8 @@
     S.round++;
     S.rd = makeRound(g, S.round);
     S.phase = 'play'; S.rt = 0; S.marks.length = 0;
+    if (chOf(S.round) !== S.ch) { S.ch = chOf(S.round); S.chFast = 0; S.chBannerT = 2.2; g.sfx('power'); }
+    if (isChFinal(S.round)) { g.sfx('whoosh'); TA.tone({ f: 523, f2: 784, d: 0.3, type: 'triangle', v: 0.1 }); }
     S.cur.x = Math.min(S.cur.x, S.rd.n - 1); S.cur.y = Math.min(S.cur.y, S.rd.n - 1);
     if (S.rd.n > S.biggest) S.biggest = S.rd.n;
     g.stat('round', S.round + 1);
@@ -167,9 +187,10 @@
       S.streak++; S.found++; if (fast) S.fast++;
       if (S.streak > S.bestStreak) S.bestStreak = S.streak;
       var mult = 1 + 0.1 * Math.min(S.streak - 1, 30);
-      var pts = Math.round(10 * rd.n * mult * (fast ? 1.5 : 1));
+      var pts = Math.round(10 * rd.n * mult * (fast ? 1.5 : 1) * (isChFinal(rd.r) ? 2 : 1) * (S.bold ? 2 : 1));
+      if (fast) S.chFast++;
       g.addScore(pts); S.lastPts = pts;
-      var gain = (1 + 0.25 * rd.n) * gainFor(rd.r) + (fast ? 1 : 0);
+      var gain = (1 + 0.25 * rd.n) * gainFor(rd.r) + (fast ? 1 : 0) + (rd.r < CH_LEN ? 1 : 0);
       S.time = Math.min(MAX_TIME, S.time + gain);
       S.gainT = 0.6; S.gainV = gain;
       var col = hsl(rd.pal.h, rd.pal.s, Math.min(85, rd.pal.l + 10));
@@ -183,25 +204,76 @@
       g.stat('streak', S.streak);
       S.phase = 'reveal'; S.pt = 0; S.revealFast = fast;
     } else {
-      S.time = Math.max(0, S.time - WRONG_COST);
+      var cost = S.bold ? BOLD_COST : WRONG_COST;
+      S.time = Math.max(0, S.time - cost);
       S.streak = 0; S.wrong++;
       g.stat('streak', 0);
       S.marks.push({ i: i, t: 0 });
       g.fx.shake(7, 0.22); g.fx.flash('#ff2e5b', 0.16);
       g.fx.burst(c.x, c.y, '#ff4d6d', 10, 160, 2.5);
-      g.fx.text(c.x, c.y - 10, '-' + WRONG_COST + 's', '#ff6b8b', 18);
+      g.fx.text(c.x, c.y - 10, '-' + cost + 's', '#ff6b8b', 20);
       g.sfx('miss'); g.sfx('hit'); g.buzz([20, 30, 20]);
     }
   }
+
+  /* ---------- chapters ---------- */
+  function startFinale(g) {
+    S.phase = 'finale'; S.pt = 0; S.fwT = 0; S.beat = true;
+    g.addScore(1000);
+    g.fx.flash(GOLD, 0.35); g.fx.shake(8, 0.4);
+    g.sfx('win'); g.sfx('combo', 6); g.buzz([30, 40, 30, 40, 80]);
+    g.fx.text(W / 2, BOARD.y + BOARD.s * 0.8, '+1000', GOLD, 34);
+  }
+  function startBreak(g) {
+    var info = chInfo(S.ch), met = S.chFast >= info.goal, bonus = met ? 150 * S.ch : 0;
+    if (met) { S.goalsMet++; g.addScore(bonus); S.time = Math.min(MAX_TIME, S.time + 2); }
+    S.brk = { ch: S.ch, met: met, bonus: bonus, fast: S.chFast, goal: info.goal, sel: 0 };
+    S.phase = 'break'; S.pt = 0; S.kbd = false;
+    if (met) { g.sfx('win'); g.fx.flash(GREEN, 0.14); g.fx.burst(W / 2, 190, GREEN, 24, 240, 3); } else g.sfx('select');
+  }
+  /* Steady: +4 s now. Bold: no time now, but double points for the whole
+     next chapter, and a wrong tap costs 5 s instead of 2.5 s. */
+  function choose(g, bold) {
+    if (S.phase !== 'break') return;
+    S.bold = !!bold;
+    if (bold) { g.sfx('power'); g.fx.flash(PINK, 0.14); g.fx.burst(BTN_B.x + BTN_B.w / 2, BTN_B.y + BTN_B.h / 2, PINK, 22, 260, 3); }
+    else { S.time = Math.min(MAX_TIME, S.time + STEADY_GAIN); g.sfx('coin', 4); g.fx.burst(BTN_S.x + BTN_S.w / 2, BTN_S.y + BTN_S.h / 2, CYAN, 22, 240, 3); S.gainT = 0.6; S.gainV = STEADY_GAIN; S.revealFast = false; }
+    S.brk = null;
+    nextRound(g);
+  }
+  var BTN_S = { x: 34, y: 300, w: 158, h: 128 }, BTN_B = { x: 208, y: 300, w: 158, h: 128 };
+  function inBtn(b, x, y) { return x >= b.x - 6 && x <= b.x + b.w + 6 && y >= b.y - 6 && y <= b.y + b.h + 6; }
 
   /* ---------- update ---------- */
   function update(g, dt) {
     S.anim += dt; S.rt += dt;
     if (S.gainT > 0) S.gainT -= dt;
     for (var i = S.marks.length - 1; i >= 0; i--) { S.marks[i].t += dt; if (S.marks[i].t > 0.6) S.marks.splice(i, 1); }
+    if (S.chBannerT > 0) S.chBannerT -= dt;
     if (S.phase === 'reveal') {
       S.pt += dt;
-      if (S.pt >= REVEAL_T) nextRound(g);
+      if (S.pt >= REVEAL_T) {
+        if (isLastRound(S.rd.r)) startFinale(g);
+        else if (isChFinal(S.rd.r)) startBreak(g);
+        else nextRound(g);
+      }
+      return;
+    }
+    if (S.phase === 'finale') {
+      S.pt += dt; S.fwT -= dt;
+      if (S.fwT <= 0 && S.pt < 2.4) {
+        S.fwT = 0.28;
+        var fx = 50 + Math.random() * 300, fy = 140 + Math.random() * 260;
+        var cols = [GOLD, PINK, CYAN, GREEN, VIOLET];
+        g.fx.burst(fx, fy, cols[Math.floor(Math.random() * cols.length)], 26, 260, 3, 0.9);
+        TA.tone({ f: 300 + Math.random() * 500, f2: 900, d: 0.2, type: 'sine', v: 0.05 });
+      }
+      if (S.pt >= 3.2) startBreak(g);
+      return;
+    }
+    if (S.phase === 'break') {
+      S.pt += dt;
+      if (S.pt >= AUTO_PICK) choose(g, false);
       return;
     }
     if (S.phase === 'end') {
@@ -209,9 +281,9 @@
       if (S.pt >= END_T && !S.overSent) {
         S.overSent = true;
         g.over({
-          title: 'Out of time',
-          message: 'The odd one was: ' + S.rd.label.toLowerCase() + '. You found ' + S.found + '.',
-          stats: [['Found', S.found], ['Best streak', S.bestStreak], ['Fast finds', S.fast], ['Biggest grid', S.biggest + '×' + S.biggest]],
+          title: S.beat ? 'You saw it all' : 'Out of time',
+          message: 'The odd one was: ' + S.rd.label.toLowerCase() + '. You found ' + S.found + (S.beat ? ' and beat the Final glow.' : ' and reached chapter ' + S.ch + ' of ' + LAST_CH + '.'),
+          stats: [['Found', S.found], ['Chapter', S.ch > LAST_CH ? 'Encore ' + (S.ch - LAST_CH) : S.ch + '/' + LAST_CH], ['Goals met', S.goalsMet], ['Best streak', S.bestStreak], ['Fast finds', S.fast]],
           delay: 250
         });
       }
@@ -275,13 +347,12 @@
   }
 
   function drawHud(g, ctx) {
-    var rd = S.rd;
-    TA.text(ctx, 'ROUND', 22, 24, 11, '#8a93b8', 'left', '700');
-    TA.text(ctx, String(S.round + 1), 22, 42, 22, '#ffffff', 'left', '900');
-    TA.text(ctx, rd.n + ' × ' + rd.n, 74, 43, 13, CYAN, 'left', '800');
+    var rd = S.rd, inCh = S.round % CH_LEN + 1;
+    TA.text(ctx, S.ch > LAST_CH ? 'ENCORE' : 'CHAPTER ' + S.ch, 20, 20, 13, '#9aa3c8', 'left', '800');
+    TA.text(ctx, inCh + '/' + CH_LEN, 20, 44, 26, '#ffffff', 'left', '900');
     var sc = S.streak;
-    TA.text(ctx, 'STREAK', W - 22, 24, 11, '#8a93b8', 'right', '700');
-    TA.text(ctx, sc ? 'x' + (1 + 0.1 * Math.min(sc - 1, 30)).toFixed(1) + '  ' + sc : '0', W - 22, 42, 20, sc >= 5 ? GOLD : sc ? PINK : '#5d6488', 'right', '900');
+    TA.text(ctx, 'STREAK', W - 20, 20, 13, '#9aa3c8', 'right', '800');
+    TA.text(ctx, sc ? 'x' + (1 + 0.1 * Math.min(sc - 1, 30)).toFixed(1) + '  ' + sc : '0', W - 20, 44, 24, sc >= 5 ? GOLD : sc ? PINK : '#5d6488', 'right', '900');
     // timer bar
     var bx = 20, by = 62, bw = W - 40, bh = 14, f = C(S.time / MAX_TIME, 0, 1);
     ctx.fillStyle = '#111522'; TA.rrect(ctx, bx, by, bw, bh, 7); ctx.fill();
@@ -297,11 +368,27 @@
       glow(ctx, bx + 2 + (bw - 4) * f, by + bh / 2, 22, low ? '#ff4d6d' : CYAN, 0.6);
     }
     var ts = S.time.toFixed(1) + 's';
-    TA.text(ctx, ts, W / 2, 44, 15, S.time < 4 ? '#ff6b8b' : '#dfe4ff', 'center', '800');
+    TA.text(ctx, ts, W / 2, 40, 22, S.time < 4 ? '#ff6b8b' : '#dfe4ff', 'center', '900');
     if (S.gainT > 0) {
       ctx.save(); ctx.globalAlpha = C(S.gainT / 0.25, 0, 1);
-      TA.text(ctx, '+' + S.gainV.toFixed(1) + 's' + (S.revealFast ? ' FAST' : ''), W / 2 + 38, 44 - (0.6 - S.gainT) * 14, 13, GREEN, 'left', '800');
+      TA.text(ctx, '+' + S.gainV.toFixed(1) + 's' + (S.revealFast ? ' FAST' : ''), W / 2 - 42, 40 - (0.6 - S.gainT) * 14, 14, GREEN, 'right', '800');
       ctx.restore();
+    }
+    // chapter line: the chapter's name flashes in, then its goal and progress
+    var info = chInfo(S.ch), gy = 89;
+    if (S.chBannerT > 0 && S.phase !== 'break') {
+      var ba = C(Math.min((2.2 - S.chBannerT) / 0.2, S.chBannerT / 0.3), 0, 1);
+      ctx.save(); ctx.globalAlpha = ba;
+      TA.text(ctx, (S.ch > LAST_CH ? '' : 'CHAPTER ' + S.ch + ' · ') + info.name.toUpperCase(), W / 2, gy, 15, GOLD, 'center', '900');
+      ctx.restore();
+    } else {
+      var met = S.chFast >= info.goal;
+      var line = S.phase === 'break' ? (S.ch > LAST_CH ? 'ENCORE CLEAR' : 'CHAPTER ' + S.ch + ' CLEAR') : isLastRound(S.round) ? 'FINAL ROUND · find it to beat the game' : isChFinal(S.round) ? 'CHAPTER FINAL · double points' : 'Goal: ' + info.goal + ' fast finds   ' + Math.min(S.chFast, info.goal) + '/' + info.goal + (met ? '  ✓' : '');
+      TA.text(ctx, line, W / 2, gy, 13, isChFinal(S.round) ? GOLD : met ? GREEN : '#c9d0ee', 'center', '800');
+    }
+    if (S.bold) {
+      ctx.fillStyle = 'rgba(244,114,182,0.18)'; TA.rrect(ctx, W / 2 - 92, 4, 46, 16, 8); ctx.fill();
+      TA.text(ctx, 'BOLD', W / 2 - 69, 12.5, 10, PINK, 'center', '900');
     }
   }
 
@@ -343,6 +430,10 @@
       ctx.beginPath(); ctx.moveTo(mc.x - h, mc.y - h); ctx.lineTo(mc.x + h, mc.y + h); ctx.moveTo(mc.x + h, mc.y - h); ctx.lineTo(mc.x - h, mc.y + h); ctx.stroke();
       ctx.restore();
     }
+    if (isChFinal(rd.r) && (S.phase === 'play' || S.phase === 'reveal')) {
+      ctx.save(); ctx.strokeStyle = GOLD; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.45 + 0.25 * Math.sin(S.anim * 4);
+      TA.rrect(ctx, BOARD.x - 6, BOARD.y - 6, BOARD.s + 12, BOARD.s + 12, 18); ctx.stroke(); ctx.restore();
+    }
     // keyboard highlight
     if (S.kbd && S.phase === 'play') {
       var ci = S.cur.y * n + S.cur.x, kc = cellCenter(ci);
@@ -354,7 +445,7 @@
   /* the strip under the board: hints while playing, the answer after a find */
   function drawPanel(g, ctx) {
     var rd = S.rd, y0 = BOARD.y + BOARD.s + 14, cx = W / 2;
-    if (S.phase === 'reveal' || S.phase === 'end') {
+    if (S.phase === 'reveal' || S.phase === 'end' || S.phase === 'finale') {
       var k = TA.ease((S.phase === 'end' ? S.pt : S.pt) / 0.18);
       ctx.save(); ctx.globalAlpha = k;
       ctx.fillStyle = 'rgba(17,21,34,0.92)'; TA.rrect(ctx, 20, y0, W - 40, 150, 16); ctx.fill();
@@ -396,6 +487,43 @@
     TA.text(ctx, have + ' of ' + KINDS.length + ' twists unlocked', cx, y0 + 116, 11, '#5d6488', 'center', '700');
   }
 
+  function drawBreak(g, ctx) {
+    var b = S.brk; if (!b) return;
+    var k = TA.ease(C(S.pt / 0.25, 0, 1));
+    ctx.save(); ctx.globalAlpha = k;
+    ctx.fillStyle = 'rgba(8,10,18,0.9)'; TA.rrect(ctx, 16, 104, W - 32, 360, 20); ctx.fill();
+    ctx.strokeStyle = b.met ? 'rgba(163,230,53,0.6)' : 'rgba(139,92,246,0.5)'; ctx.lineWidth = 2; ctx.stroke();
+    var title = S.beat && b.ch === LAST_CH ? 'THE FINAL GLOW IS YOURS' : (b.ch > LAST_CH ? 'ENCORE ' + (b.ch - LAST_CH) : 'CHAPTER ' + b.ch) + ' CLEAR';
+    TA.text(ctx, title, W / 2, 140, b.ch === LAST_CH && S.beat ? 20 : 24, '#ffffff', 'center', '900');
+    TA.text(ctx, b.met ? 'Goal met: ' + b.fast + ' fast finds  +' + b.bonus + '  +2s' : 'Goal missed: ' + b.fast + ' of ' + b.goal + ' fast finds', W / 2, 172, 14, b.met ? GREEN : '#c9d0ee', 'center', '800');
+    var next = chInfo(b.ch + 1);
+    TA.text(ctx, 'Next: ' + (b.ch + 1 > LAST_CH ? next.name : 'Chapter ' + (b.ch + 1) + ' · ' + next.name), W / 2, 214, 15, GOLD, 'center', '800');
+    TA.text(ctx, 'How do you want to play it?', W / 2, 262, 14, '#c9d0ee', 'center', '700');
+    var opts = [[BTN_S, 'STEADY', '+' + STEADY_GAIN + 's now', 'misses cost 2.5s', CYAN], [BTN_B, 'BOLD', 'x2 points', 'misses cost ' + BOLD_COST + 's', PINK]];
+    for (var i = 0; i < 2; i++) {
+      var o = opts[i], bt = o[0], sel = S.kbd && b.sel === i;
+      ctx.fillStyle = sel ? 'rgba(255,255,255,0.10)' : 'rgba(17,21,34,0.95)'; TA.rrect(ctx, bt.x, bt.y, bt.w, bt.h, 16); ctx.fill();
+      ctx.strokeStyle = o[4]; ctx.lineWidth = sel ? 3.5 : 2; ctx.stroke();
+      glow(ctx, bt.x + bt.w / 2, bt.y + 34, 40, o[4], 0.25);
+      TA.text(ctx, o[1], bt.x + bt.w / 2, bt.y + 34, 22, o[4], 'center', '900');
+      TA.text(ctx, o[2], bt.x + bt.w / 2, bt.y + 70, 16, '#ffffff', 'center', '800');
+      TA.text(ctx, o[3], bt.x + bt.w / 2, bt.y + 98, 12.5, '#9aa3c8', 'center', '700');
+    }
+    var left = Math.max(0, Math.ceil(AUTO_PICK - S.pt));
+    TA.text(ctx, 'Steady in ' + left + 's · keys 1 or 2', W / 2, 446, 12, '#7c86b8', 'center', '700');
+    ctx.restore();
+  }
+  function drawFinale(g, ctx) {
+    var k = C(S.pt / 0.3, 0, 1), sc = S.pt < 0.3 ? 0.6 + 0.4 * TA.ease(S.pt / 0.3) : 1 + 0.03 * Math.sin(S.pt * 5);
+    ctx.save(); ctx.globalAlpha = k;
+    ctx.fillStyle = 'rgba(8,10,18,0.55)'; ctx.fillRect(0, BOARD.y, W, BOARD.s);
+    ctx.translate(W / 2, BOARD.y + BOARD.s * 0.42); ctx.scale(sc, sc);
+    ctx.font = '900 38px system-ui, -apple-system, "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.strokeText('YOU SAW IT ALL', 0, 0);
+    ctx.fillStyle = GOLD; ctx.fillText('YOU SAW IT ALL', 0, 0);
+    TA.text(ctx, 'All 5 chapters beaten. Encore rounds next.', 0, 38, 14, '#ffffff', 'center', '700');
+    ctx.restore();
+  }
   function draw(g, ctx) {
     if (!S) return;
     drawBg(g, ctx);
@@ -404,7 +532,9 @@
   }
   function drawTop(g, ctx) {
     if (!S) return;
+    if (S.phase === 'break') { drawBreak(g, ctx); return; }
     drawPanel(g, ctx);
+    if (S.phase === 'finale') drawFinale(g, ctx);
   }
 
   /* ---------- input ---------- */
@@ -414,14 +544,14 @@
     window.__oddglow = function () { return S; };
     window.__oddglowApi = {
       force: function (kind, s, r, glyph, pal) { S.round = r == null ? 60 : r; S.rd = makeRound(TA.current, S.round, { kind: kind, s: s, glyph: glyph, pal: pal }); S.phase = 'play'; S.rt = 0; S.marks.length = 0; S.hintNew = false; return S.rd; },
-      cellCenter: function (i) { return cellCenter(i); }, look: look, drawGlyph: drawGlyph, glow: glow, hsl: hsl, gridFor: gridFor, BOARD: BOARD, KINDS: KINDS, GLYPHS: GLYPHS };
+      cellCenter: function (i) { return cellCenter(i); }, btn: function (bold) { var b = bold ? BTN_B : BTN_S; return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; }, look: look, drawGlyph: drawGlyph, glow: glow, hsl: hsl, gridFor: gridFor, BOARD: BOARD, KINDS: KINDS, GLYPHS: GLYPHS };
   }
 
   TA.run({
     slug: 'odd-glow', width: W, height: H, maxScale: 1.25,
     coachAt: 0.8,
     modes: [
-      { id: 'endless', label: 'Endless', hint: 'Grids grow and the differences get subtler. How far can your eyes go?' },
+      { id: 'endless', label: 'Endless', hint: 'Five chapters and a final round, then encores. How far can your eyes go?' },
       { id: 'daily', label: "Today's run", hint: 'The same rounds for everyone today. Your best for today is kept.' }
     ],
     seedSalt: 47,
@@ -432,11 +562,22 @@
     idle: function (g, dt) { if (S) { S.anim += dt; S.rt += dt; if (S.phase === 'end') S.pt += dt; } },
     down: function (g, p, e) {
       S.kbd = false;
+      if (S.phase === 'break') { if (S.pt > 0.35) { if (inBtn(BTN_S, p.x, p.y)) choose(g, false); else if (inBtn(BTN_B, p.x, p.y)) choose(g, true); } return; }
+      if (S.phase === 'finale') return;
       if (S.phase === 'reveal') { skipReveal(g); return; }
       pick(g, cellAt(p.x, p.y));
     },
     key: function (g, k) {
       var n = S.rd.n;
+      if (S.phase === 'break') {
+        if (S.pt <= 0.35) return;
+        if (k === 'Digit1' || k === 'Numpad1') choose(g, false);
+        else if (k === 'Digit2' || k === 'Numpad2') choose(g, true);
+        else if (k === 'ArrowLeft' || k === 'ArrowRight') { S.kbd = true; S.brk.sel = k === 'ArrowLeft' ? 0 : 1; g.sfx('tick'); }
+        else if (k === 'Space' || k === 'Enter' || k === 'NumpadEnter') { if (!S.kbd) { S.kbd = true; g.sfx('click'); } else choose(g, S.brk.sel === 1); }
+        return;
+      }
+      if (S.phase === 'finale') return;
       if (/^Arrow/.test(k)) {
         if (!S.kbd) { S.kbd = true; g.sfx('click'); return; }
         if (k === 'ArrowLeft') S.cur.x = (S.cur.x + n - 1) % n;

@@ -1118,7 +1118,14 @@
       ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.strokeText(S.banner, W / 2, H * 0.4 - 8);
       ctx.fillStyle = S.phase === 'fail' ? '#ff6b8b' : S.phase === 'clear' ? '#7dffb8' : '#ffffff';
       ctx.fillText(S.banner, W / 2, H * 0.4 - 8);
-      if (S.bannerSub) TA.text(ctx, S.bannerSub, W / 2, H * 0.4 + 22, 13, '#c9d6ff', 'center', '700');
+      if (S.bannerSub) {
+        /* the second line always fits inside the canvas: shrink it to the width first */
+        var subSz = 14;
+        ctx.font = '700 ' + subSz + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+        var subW = ctx.measureText(S.bannerSub).width;
+        if (subW > W - 40) subSz = Math.max(10, Math.floor(subSz * (W - 40) / subW));
+        TA.text(ctx, S.bannerSub, W / 2, H * 0.4 + 22, subSz, '#c9d6ff', 'center', '700');
+      }
       ctx.globalAlpha = 1;
     }
     // spare shots flying to the score
