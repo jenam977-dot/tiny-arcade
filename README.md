@@ -30,7 +30,7 @@ site, with a small Cloudflare Worker + D1 backend for leaderboards and saves.
 | Path | What it is |
 |---|---|
 | `index.html` | Home page: game grid, search, filters |
-| `games/` | One page per game (95 pages) |
+| `games/` | One page per game (105 pages) |
 | `js/` | Game logic and shared arcade behaviour |
 | `extra/` | "More Games" single-page app (10 games) |
 | `backend/worker/` | Leaderboard/save API (Cloudflare Worker + D1) |
