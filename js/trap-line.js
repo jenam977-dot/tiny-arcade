@@ -31,7 +31,28 @@
     darter: { col: COL.violet, r: 11, sp: 34, val: 80 },
     splitter: { col: '#FF8FC8', r: 16, sp: 50, val: 70 },
     mini: { col: COL.pink, r: 6.5, sp: 104, val: 30 },
-    shielded: { col: COL.pink, r: 11, sp: 62, val: 120 }
+    shielded: { col: COL.pink, r: 11, sp: 62, val: 120 },
+    warden: { col: COL.gold, r: 24, sp: 22, val: 600 }
+  };
+  /* Endless is 8 waves, the last one a boss (the Warden); after it, Encore waves.
+     Each pair of waves has its own colours. */
+  var FINAL_W = 8, WARDEN_HITS = 4;
+  var ZN = [
+    { name: 'Glow Garden', a: '#35D9F2', b: '#4D8DFF', bg: '#0f1a30' },
+    { name: 'Violet Maze', a: '#8B5CF6', b: '#4D8DFF', bg: '#171334' },
+    { name: 'Rose Pit', a: '#F472B6', b: '#8B5CF6', bg: '#22122c' },
+    { name: 'Gold Reach', a: '#FFD166', b: '#F472B6', bg: '#231a1c' },
+    { name: "Warden's Ring", a: '#FF4F7B', b: '#FFD166', bg: '#260f1a' }
+  ];
+  function zoneOf(w) { return w <= 2 ? 0 : w <= 4 ? 1 : w <= 6 ? 2 : w === 7 ? 3 : w === 8 ? 4 : (w - 9) % 4; }
+  var CALLS = {
+    gold: { title: 'GOLD CRITTER', text: 'Worth 4x, and shy of your spark', col: COL.gold },
+    hunter: { title: 'HUNTER', text: 'It snaps your open line. Trap it for a bonus', col: COL.pink },
+    darter: { title: 'DARTER', text: 'Aims along the dashed line, then dashes', col: COL.violet },
+    splitter: { title: 'SPLITTER', text: 'Trap it and it breaks into two minis', col: '#FF8FC8' },
+    mini: { title: 'MINIS', text: 'Small and fast, harmless for a moment', col: COL.pink },
+    shielded: { title: 'SHIELD', text: 'Two loops: the first breaks the shield', col: COL.blue },
+    warden: { title: 'THE WARDEN', text: 'Trap it 4 times. Its pulse snaps open lines', col: COL.gold }
   };
 
   /* glow sprites, cached per colour */
@@ -106,6 +127,8 @@
       ptrDraw: false, keyDraw: false, glide: null, touch: null, tgt: null, mouse: null, mouseLive: false,
       critTimer: 0, huntTimer: 0, warnT: 0, lowT: 0, comboFlash: null, lastSec: 99, idc: 0, clock: 0,
       srng: TA.rng(Math.floor(g.rng() * 4294967296)),
+      seen: {}, call: null, callQ: [], fly: [], barPulse: 0, edge: 0, pulses: [], penTrail: [],
+      won: false, winT: 0, warden: null, zone: 0, clearT: 0,
       /* a player's first runs in Endless: wave 1's hunters wake later and
          move slower, so the first loops can be learned in peace */
       easy: g.mode !== 'daily' && TA.store.get('tinyarcade_plays_trap-line', 0) <= 3
@@ -119,7 +142,10 @@
   function isDaily(g) { return g.mode === 'daily'; }
   function speedMul() { return (1 + Math.min(0.85, (S.wave - 1) * 0.065)) * (S.easy && S.wave === 1 ? 0.8 : 1); }
   function critTarget(g) { return (isDaily(g) ? 9 : 8) + Math.min(6, Math.floor(S.wave / 2)); }
-  function quota(w) {
+  function quota(w, g) {
+    if (g && !isDaily(g) && w === FINAL_W) return { hunter: 2, darter: 1, splitter: 0, shielded: 1 };
+    /* Endless waves before the Warden: one more hunter at a time, in readable steps */
+    if (g && !isDaily(g) && w < FINAL_W) return { hunter: Math.min(3, 1 + Math.floor(w / 3)), darter: w >= 7 ? 2 : w >= 3 ? 1 : 0, splitter: w >= 4 ? 1 : 0, shielded: w >= 5 ? 1 : 0 };
     return {
       hunter: Math.min(5, 1 + Math.floor(w / 2)),
       darter: w >= 3 ? Math.min(3, 1 + Math.floor((w - 3) / 4)) : 0,
@@ -132,11 +158,53 @@
   function nextWave(g, first) {
     S.wave++;
     g.stat('wave', S.wave);
-    S.goal = 5 + S.wave * 2; S.got = 0;
-    if (!first && S.wave % 3 === 1 && S.lives < 3) { S.lives++; g.stat('lives', S.lives); g.fx.text(W / 2, H * 0.36 + 34, '+1 LIFE', COL.green, 18); }
-    S.banner = 'WAVE ' + S.wave; S.bannerT = 1.7; S.sub = NEW_TYPE[S.wave] || '';
-    if (!first) { g.sfx('power'); g.fx.flash(COL.violet, 0.12); }
+    S.zone = zoneOf(S.wave);
+    var boss = !isDaily(g) && S.wave === FINAL_W;
+    S.goal = boss ? WARDEN_HITS : (isDaily(g) ? 5 : 4) + S.wave * 2; S.got = 0;
+    if (!first && S.wave % 3 === 1 && S.wave <= FINAL_W && S.lives < 3) { S.lives++; g.stat('lives', S.lives); g.fx.text(W / 2, H * 0.36 + 34, '+1 LIFE', COL.green, 18); }
+    if (isDaily(g)) { S.banner = 'WAVE ' + S.wave; S.sub = NEW_TYPE[S.wave] || ''; }
+    else if (boss) { S.banner = 'FINAL WAVE'; S.sub = 'Trap the Warden four times'; }
+    else if (S.wave > FINAL_W) { S.banner = 'ENCORE ' + (S.wave - FINAL_W); S.sub = 'Every hunter at once. How long can you last?'; }
+    else { S.banner = 'WAVE ' + S.wave + ' / ' + FINAL_W; S.sub = NEW_TYPE[S.wave] || (S.wave % 2 ? ZN[S.zone].name : ''); }
+    S.bannerT = S.bannerMax = boss ? 2.4 : 1.7;
+    if (!first) { g.sfx('power'); g.fx.flash(ZN[S.zone].a, 0.12); }
     S.huntTimer = first ? (S.easy ? 3 : 0.8) : 0.2;
+    if (boss) spawnHunter(g, 'warden');
+  }
+  /* the Warden falls: the ending, then Encore waves */
+  function arenaCleared(g, h) {
+    S.won = true; S.winT = 0; S.warden = null;
+    var bonus = 300 + 150 * S.lives;
+    g.addScore(bonus);
+    if (S.lives < 3) { S.lives++; g.stat('lives', S.lives); }
+    letGo(g, true);
+    S.banner = 'ARENA CLEARED!'; S.sub = '+' + bonus + ' bonus · Encore waves next'; S.bannerT = S.bannerMax = 3.2;
+    g.fx.flash(COL.gold, 0.35); g.fx.shake(12, 0.5); g.fx.hitstop(0.12); g.buzz([40, 30, 80]);
+    for (var k = 0; k < 5; k++) g.fx.burst(h.x + (k - 2) * 30, h.y, [COL.gold, COL.pink, COL.cyan, COL.violet, COL.green][k], 30, 360, 3.6, 1.1);
+    g.fx.ring(h.x, h.y, COL.gold, 220, 0.8);
+    g.sfx('win');
+    [0, 2, 4, 7, 9, 12].forEach(function (n, i) { TA.tone({ f: TA.note(n, 523), d: 0.2, type: 'triangle', v: 0.11, at: 0.15 + i * 0.1 }); });
+    // the arena breathes out: every hunter pops
+    for (var i = S.hunters.length - 1; i >= 0; i--) { var o = S.hunters[i]; g.fx.burst(o.x, o.y, HUNT[o.type].col, 14, 220); }
+    S.hunters.length = 0; S.spawns.length = 0; S.pulses.length = 0;
+    S.clearT = 3.4;
+  }
+  /* where a callout points: its object, or the nearest live thing of that kind */
+  function callPos(c) {
+    var o = c.obj, i, best = null, bd = 1e9, list;
+    if (S.critters.indexOf(o) >= 0 || S.hunters.indexOf(o) >= 0 || S.spawns.indexOf(o) >= 0) return o;
+    list = c.kind === 'gold' ? S.critters : S.hunters;
+    for (i = 0; i < list.length; i++) {
+      var q = list[i];
+      if (c.kind === 'gold' ? q.kind !== 'gold' : q.type !== c.kind) continue;
+      var d = TA.dist(q.x, q.y, c.x, c.y); if (d < bd) { bd = d; best = q; }
+    }
+    if (best) c.obj = best;
+    return best;
+  }
+  function queueCall(kind, obj) {
+    if (S.seen[kind]) return;
+    S.seen[kind] = 1; S.callQ.push({ kind: kind, obj: obj, x: obj.x, y: obj.y });
   }
 
   /* ---------- spawning (fair: never on or next to the player) ---------- */
@@ -162,18 +230,21 @@
     var p = pickSpot(g, SAFE_CRIT, 24, 22);
     var c = { id: ++S.idc, kind: kind, x: p.x, y: p.y, h: r() * 6.283, wob: 0, t: r() * 10, born: instant ? 1 : 0, squish: 0 };
     S.critters.push(c);
+    if (kind === 'gold') queueCall('gold', c);
   }
   function spawnHunter(g, type) {
     var p = pickSpot(g, SAFE_PEN, SAFE_LINE, 26);
     var pd = TA.dist(p.x, p.y, S.pen.x, S.pen.y);
-    S.spawns.push({ type: type, x: p.x, y: p.y, t: 0, dur: 1.0 });
+    var sp = { type: type, x: p.x, y: p.y, t: 0, dur: type === 'warden' ? 1.8 : 1.0 };
+    S.spawns.push(sp);
+    queueCall(type, sp);
     spawnLog.push({ type: type, wave: S.wave, penDist: pd, lineDist: lineDist(p.x, p.y), stage: 'pick' });
   }
   function makeHunter(g, type, x, y) {
     var d = HUNT[type], r = g.rng;
     var h = { id: ++S.idc, type: type, x: x, y: y, r: d.r, h: Math.atan2(S.pen.y - y, S.pen.x - x) + (r() - 0.5) * 1.6,
-      sp: d.sp * speedMul(), ang: r() * 6.28, wob: 0, safe: 0, st: 'move', stT: 1.6 + r() * 1.5, ax: 0, ay: 0,
-      shield: type === 'shielded' ? 1 : 0, shieldT: 0, stun: 0 };
+      sp: d.sp * (type === 'warden' ? 1 : speedMul()), ang: r() * 6.28, wob: 0, safe: 0, st: 'move', stT: 1.6 + r() * 1.5, ax: 0, ay: 0,
+      shield: type === 'shielded' ? 1 : type === 'warden' ? WARDEN_HITS - 1 : 0, shieldT: 0, stun: 0, pulseT: type === 'warden' ? 4 : 0, charge: 0 };
     return h;
   }
   function huntersOf(type) {
@@ -244,10 +315,22 @@
       got.push({ x: c.x, y: c.y, col: CRIT[c.kind].col, val: CRIT[c.kind].val, kind: c.kind });
       sum += CRIT[c.kind].val; crit += c.kind === 'gold' ? 2 : 1;
     }
-    var spawnMinis = [];
+    var spawnMinis = [], wardenDown = null;
     for (i = S.hunters.length - 1; i >= 0; i--) {
       var h = S.hunters[i];
       if (!inside(poly, h.x, h.y)) continue;
+      if (h.type === 'warden') {
+        S.got++;
+        if (h.shield > 0) {
+          h.shield--; h.stun = 2;
+          got.push({ x: h.x, y: h.y, col: COL.gold, val: 100, shield: true, warden: true }); sum += 100;
+          g.fx.text(h.x, h.y - 40, WARDEN_HITS - S.got + ' MORE!', COL.gold, 18);
+          continue;
+        }
+        S.hunters.splice(i, 1); S.kills++; wardenDown = h;
+        got.push({ x: h.x, y: h.y, col: COL.gold, val: HUNT.warden.val, hunter: true }); sum += HUNT.warden.val;
+        continue;
+      }
       if (h.shield > 0) {
         h.shield = 0; h.shieldT = 5; h.stun = 1.0;
         got.push({ x: h.x, y: h.y, col: COL.blue, val: 25, shield: true });
@@ -282,13 +365,15 @@
       g.fx.burst(o.x, o.y, o.col, o.hunter ? 22 : 12, o.hunter ? 300 : 200, o.hunter ? 3.4 : 2.6);
       g.fx.ring(o.x, o.y, o.col, o.hunter ? 42 : 26, 0.35);
       if (i < 9) TA.tone({ f: TA.note(Math.min(13, i + (n > 3 ? 2 : 0)), 523), d: 0.09, type: o.hunter ? 'sawtooth' : 'square', v: 0.09, at: i * 0.045 });
-      if (o.hunter) g.fx.text(o.x, o.y - 14, o.shield ? 'SHIELD!' : '+' + o.val, o.shield ? COL.blue : COL.pink, 13);
+      if (o.hunter || o.shield) g.fx.text(o.x, o.y - 14, o.warden ? 'CRACK!' : o.shield ? 'SHIELD!' : '+' + o.val, o.warden ? COL.gold : o.shield ? COL.blue : COL.pink, o.warden ? 17 : 13);
+      if (!o.hunter && !o.shield && S.fly.length < 30) S.fly.push({ x: o.x, y: o.y, t: 0, d: 0.45 + i * 0.04, col: o.col });
     }
     var label = n >= 2 ? (n === 2 ? 'DOUBLE' : n === 3 ? 'TRIPLE' : 'x' + mult + ' TRAP!') : '';
     g.fx.text(cen.x, cen.y, '+' + pts, n >= 3 ? COL.gold : COL.white, 18 + Math.min(16, n * 2));
     if (label) S.comboFlash = { text: label, t: 1.0, big: n >= 4 };
     g.fx.ring(cen.x, cen.y, n >= 4 ? COL.gold : COL.cyan, 60 + n * 12, 0.45);
-    if (got.some(function (o) { return o.hunter; })) { g.sfx('boom'); g.fx.shake(6 + Math.min(8, n), 0.25); g.buzz(25); }
+    S.edge = 1;
+    if (got.some(function (o) { return o.hunter || o.warden; })) { g.sfx('boom'); g.fx.shake(6 + Math.min(8, n), 0.25); g.buzz(25); }
     else g.fx.shake(2 + Math.min(6, n), 0.15);
     if (n >= 4) { g.fx.hitstop(0.06); g.fx.flash(COL.gold, 0.12); g.sfx('combo', n); }
     // splitters break into two fast minis that start harmless and fly away from the pen
@@ -298,15 +383,24 @@
         var m = makeHunter(g, 'mini', C(sp.x + Math.cos(a) * 10, PAD + 8, W - PAD - 8), C(sp.y + Math.sin(a) * 10, TOP + 8, H - PAD - 8));
         m.h = a; m.safe = 1.1;
         S.hunters.push(m);
+        if (k === 0) queueCall('mini', m);
       }
       g.fx.text(sp.x, sp.y + 16, 'SPLIT!', '#FF8FC8', 12);
     });
-    // wave progress (endless)
-    if (!isDaily(g)) {
+    if (wardenDown) { arenaCleared(g, wardenDown); return; }
+    // wave progress (endless); the boss wave counts Warden hits instead
+    if (!isDaily(g) && !(S.wave === FINAL_W && !S.won)) {
       S.got += crit;
-      if (S.got >= S.goal) nextWave(g);
+      if (S.got >= S.goal) waveClear(g);
     }
     S.trail.push({ x: S.pen.x, y: S.pen.y, a: 0 });
+  }
+
+  function waveClear(g) {
+    g.fx.ring(W / 2, (TOP + H) / 2, ZN[S.zone].a, 260, 0.6);
+    g.fx.text(W / 2, H * 0.36 - 40, 'WAVE ' + S.wave + ' CLEAR', COL.green, 20);
+    TA.tone({ f: 523, f2: 1046, d: 0.25, type: 'triangle', v: 0.1 });
+    nextWave(g);
   }
 
   /* ---------- losing a life ---------- */
@@ -399,13 +493,23 @@
           if (h.stT <= 0) { h.st = 'move'; h.stT = 2.3 + r() * 1.4 - Math.min(0.8, S.wave * 0.05); }
         }
       } else {
-        h.h += h.wob * dt;
+        h.h += h.wob * dt * (h.type === 'warden' ? 0.4 : 1);
         if (live && h.safe <= 0) {
-          var lp = S.trail.length ? nearestLinePoint(h, 230) : null;
+          var lp = S.trail.length && h.type !== 'warden' ? nearestLinePoint(h, 230) : null;
           if (lp) steer(h, lp, hunt, dt);
-          else steer(h, S.pen, h.type === 'mini' ? 0.9 : 0.35, dt);
+          else steer(h, S.pen, h.type === 'mini' ? 0.9 : h.type === 'warden' ? 0.5 : 0.35, dt);   /* the Warden ignores the line: it stalks your spark */
         }
         if (h.push) { sp *= 1.6; h.push -= dt; if (h.push <= 0) h.push = 0; }
+        if (h.type === 'warden' && live) {
+          /* it glows for a second, then sends out a pulse ring that snaps open lines */
+          if (h.charge > 0) {
+            sp *= 0.2; h.charge -= dt;
+            if (h.charge <= 0) { S.pulses.push({ x: h.x, y: h.y, r: h.r, max: 175 }); TA.tone({ f: 220, f2: 70, d: 0.45, type: 'sawtooth', v: 0.09 }); g.fx.shake(4, 0.2); }
+          } else {
+            h.pulseT -= dt;
+            if (h.pulseT <= 0) { h.charge = 1.0; h.pulseT = 6 + r() * 1.5; TA.tone({ f: 160, f2: 480, d: 0.9, type: 'triangle', v: 0.06 }); }
+          }
+        }
       }
       h.x += Math.cos(h.h) * sp * dt; h.y += Math.sin(h.h) * sp * dt;
       bounce(h, h.r);
@@ -460,13 +564,22 @@
     for (i = S.fills.length - 1; i >= 0; i--) { S.fills[i].t += dt; if (S.fills[i].t >= S.fills[i].max) S.fills.splice(i, 1); }
     for (i = S.dissolve.length - 1; i >= 0; i--) { S.dissolve[i].t -= dt; if (S.dissolve[i].t <= 0) S.dissolve.splice(i, 1); }
 
+    updateFx(g, dt);
     if (S.phase === 'dead') {
       S.deathT += dt;
       updateCritters(g, dt); updateHunters(g, dt, false);
       if (S.deathT > 0.55) {
         g.timeScale = 1;
-        g.over({ title: isDaily(g) ? 'Out of lives' : 'Line snapped', message: isDaily(g) ? 'Lasted ' + Math.floor(S.elapsed) + ' of 90 seconds.' : 'You reached wave ' + S.wave + '.', stats: stats() });
+        g.over({ title: isDaily(g) ? 'Out of lives' : 'Line snapped', message: isDaily(g) ? 'Lasted ' + Math.floor(S.elapsed) + ' of 90 seconds.' : S.won ? 'You beat the Warden and reached Encore ' + Math.max(1, S.wave - FINAL_W) + '.' : 'You reached wave ' + S.wave + ' of ' + FINAL_W + '.', stats: stats() });
       }
+      return;
+    }
+    if (S.clearT > 0) {
+      /* the ending's breath: no hunters, critters keep drifting, then Encore */
+      S.clearT -= dt;
+      movePen(g, dt); if (S.pen.inv > 0) S.pen.inv -= dt;
+      updateCritters(g, dt);
+      if (S.clearT <= 0) nextWave(g);
       return;
     }
 
@@ -499,7 +612,7 @@
     // spawns
     S.huntTimer -= dt;
     if (S.huntTimer <= 0) {
-      var q = quota(S.wave), order = ['hunter', 'darter', 'splitter', 'shielded'];
+      var q = quota(S.wave, g), order = ['hunter', 'darter', 'splitter', 'shielded'];
       for (i = 0; i < order.length; i++) {
         if (huntersOf(order[i]) + (order[i] === 'splitter' ? 0 : 0) < q[order[i]]) { spawnHunter(g, order[i]); break; }
       }
@@ -524,6 +637,40 @@
 
     updateCritters(g, dt);
     updateHunters(g, dt, true);
+    // Warden pulses: an expanding ring that snaps the open line where it passes
+    for (i = S.pulses.length - 1; i >= 0; i--) {
+      var pu = S.pulses[i]; pu.r += 260 * dt;
+      if (pu.r > pu.max) { S.pulses.splice(i, 1); continue; }
+      if (S.trail.length > 1 && S.pen.inv <= 0 && S.phase === 'play') {
+        for (var k = 0; k < S.trail.length; k += 2) {
+          var tp = S.trail[k];
+          if (Math.abs(TA.dist(tp.x, tp.y, pu.x, pu.y) - pu.r) < 7) { hurt(g, { x: tp.x, y: tp.y }); break; }
+        }
+      }
+    }
+  }
+  /* fx bookkeeping: callouts (one at a time, with a short slow-mo for hunters),
+     sparks flying to the wave bar, the pen's comet tail */
+  function updateFx(g, dt) {
+    var i;
+    if (S.edge > 0) S.edge = Math.max(0, S.edge - dt * 2);
+    if (S.barPulse > 0) S.barPulse = Math.max(0, S.barPulse - dt * 3);
+    for (i = S.fly.length - 1; i >= 0; i--) {
+      var f = S.fly[i]; f.t += dt;
+      if (f.t >= f.d) { S.fly.splice(i, 1); S.barPulse = 1; if (i % 3 === 0) TA.tone({ f: 1500 + (i % 5) * 120, d: 0.03, type: 'sine', v: 0.03 }); }
+    }
+    S.penTrail.push({ x: S.pen.x, y: S.pen.y }); if (S.penTrail.length > 9) S.penTrail.shift();
+    if (S.call) {
+      S.call.t += dt;
+      if (S.call.slow && S.phase === 'play') g.timeScale = S.call.t < 0.8 ? 0.55 : 1;
+      if (S.call.t > S.call.life) { S.call = null; if (S.phase === 'play') g.timeScale = 1; }
+    }
+    if (!S.call && S.callQ.length && S.elapsed > 5.4 && S.bannerT <= 0.2 && S.phase === 'play') {
+      var c = S.callQ.shift();
+      if (!callPos(c)) { S.seen[c.kind] = 0; return; }   // it is gone already: wait for the next one
+      c.t = 0; c.life = 2.8; c.slow = c.kind !== 'gold'; S.call = c;
+      TA.tone({ f: 880, f2: 1320, d: 0.12, type: 'triangle', v: 0.09 }); TA.tone({ f: 1320, d: 0.1, type: 'triangle', v: 0.06, at: 0.12 });
+    }
   }
 
   function stats() {
@@ -545,32 +692,59 @@
     ctx.closePath();
   }
 
-  var bgCache = null;
-  function bgLayer() {
-    if (bgCache) return bgCache;
-    var c = document.createElement('canvas'); c.width = W; c.height = H;
+  /* one cached floor per zone: a hex lattice in the zone's colours */
+  var bgCache = {};
+  function hexA(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
+  function bgLayer(z) {
+    if (bgCache[z]) return bgCache[z];
+    var Z = ZN[z], c = document.createElement('canvas'); c.width = W; c.height = H;
     var x = c.getContext('2d');
-    var gr = x.createRadialGradient(W / 2, H * 0.55, 40, W / 2, H * 0.55, H * 0.75);
-    gr.addColorStop(0, '#161B30'); gr.addColorStop(1, COL.bg);
+    var gr = x.createRadialGradient(W / 2, H * 0.55, 40, W / 2, H * 0.55, H * 0.8);
+    gr.addColorStop(0, Z.bg); gr.addColorStop(1, COL.bg);
     x.fillStyle = gr; x.fillRect(0, 0, W, H);
-    // dotted floor
-    for (var yy = TOP + 12; yy < H - PAD; yy += 24) {
-      for (var xx = PAD + 12; xx < W - PAD; xx += 24) {
-        x.fillStyle = ((xx + yy) / 24) % 2 ? 'rgba(139,92,246,0.16)' : 'rgba(77,141,255,0.10)';
-        x.fillRect(xx - 1, yy - 1, 2, 2);
+    var R = 22, hw = R * Math.sqrt(3);
+    x.lineWidth = 1;
+    for (var row = 0, yy = TOP; yy < H + R; row++, yy += R * 1.5) {
+      for (var xx = PAD + (row % 2 ? hw / 2 : 0); xx < W + hw; xx += hw) {
+        x.strokeStyle = (row + Math.round(xx / hw)) % 3 ? hexA(Z.b, 0.07) : hexA(Z.a, 0.11);
+        x.beginPath();
+        for (var k = 0; k < 6; k++) { var a = Math.PI / 6 + k * Math.PI / 3; x.lineTo(xx + Math.cos(a) * R, yy + Math.sin(a) * R); }
+        x.closePath(); x.stroke();
+        x.fillStyle = hexA(Z.a, 0.18); x.fillRect(xx - 1, yy - 1, 2, 2);
       }
     }
-    bgCache = c; return c;
+    bgCache[z] = c; return c;
   }
-
+  var motes = [];
   function drawBg(g, ctx) {
-    ctx.drawImage(bgLayer(), 0, 0);
-    // arena edge
+    var Z = ZN[S.zone], t = S.clock;
+    ctx.drawImage(bgLayer(S.zone), 0, 0);
     ctx.save();
-    ctx.strokeStyle = 'rgba(139,92,246,' + (0.45 + 0.12 * Math.sin(g.t * 2)) + ')';
-    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.rect(PAD - 4, TOP - 4, W - 2 * PAD + 8, H - TOP - PAD + 8); ctx.clip();
+    // slow drifting glows and two layers of motes
+    for (var b = 0; b < 3; b++) {
+      var bx = W / 2 + Math.sin(t * 0.13 + b * 2.1) * 150, by = TOP + 260 + Math.cos(t * 0.11 + b * 1.7) * 200;
+      glow(ctx, bx, by, 170, b === 1 ? Z.b : Z.a, 0.16);
+    }
+    if (!motes.length) for (var m = 0; m < 44; m++) motes.push({ x: Math.random() * W, y: Math.random() * H, z: m % 2 ? 0.5 : 1, ph: Math.random() * 6 });
+    for (m = 0; m < motes.length; m++) {
+      var o = motes[m], my = ((o.y - t * 9 * o.z) % (H - TOP) + (H - TOP)) % (H - TOP) + TOP, mx = o.x + Math.sin(t * 0.6 + o.ph) * 8;
+      ctx.fillStyle = hexA(m % 3 ? Z.a : Z.b, (0.25 + 0.2 * Math.sin(t * 2 + o.ph)) * o.z);
+      ctx.fillRect(mx, my, 1.5 + o.z, 1.5 + o.z);
+    }
+    ctx.restore();
+    // arena edge: pulses on every catch, corner brackets
+    ctx.save();
+    var e = S.edge;
+    ctx.strokeStyle = hexA(Z.a, 0.45 + 0.12 * Math.sin(g.t * 2) + 0.4 * e);
+    ctx.lineWidth = 2 + e * 2;
     TA.rrect(ctx, PAD - 4, TOP - 4, W - 2 * PAD + 8, H - TOP - PAD + 8, 14); ctx.stroke();
-    ctx.strokeStyle = 'rgba(139,92,246,0.12)'; ctx.lineWidth = 8; ctx.stroke();
+    ctx.strokeStyle = hexA(Z.a, 0.12 + 0.2 * e); ctx.lineWidth = 8 + e * 6; ctx.stroke();
+    ctx.strokeStyle = Z.b; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    var L = 20, x0 = PAD - 4, y0 = TOP - 4, x1 = W - PAD + 4, y1 = H - PAD + 4;
+    [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]].forEach(function (cn) {
+      ctx.beginPath(); ctx.moveTo(cn[0], cn[1] + cn[3] * L); ctx.lineTo(cn[0], cn[1]); ctx.lineTo(cn[0] + cn[2] * L, cn[1]); ctx.stroke();
+    });
     ctx.restore();
   }
 
@@ -581,6 +755,15 @@
     glow(ctx, c.x, c.y, r * 3.4, d.col, 0.75 * k);
     ctx.save();
     ctx.translate(c.x, c.y);
+    // little feet paddling, and two antennae with glowing tips
+    ctx.fillStyle = d.col; ctx.globalAlpha = 0.8;
+    for (var f = -1; f <= 1; f += 2) { var fp = Math.sin(c.t * 12 + f) * 2; ctx.beginPath(); ctx.arc(f * r * 0.5 + fp * 0.3, r * 0.92, r * 0.22, 0, 6.2832); ctx.fill(); }
+    ctx.globalAlpha = 1; ctx.strokeStyle = d.col; ctx.lineWidth = 1.4;
+    for (var an = -1; an <= 1; an += 2) {
+      var sw = Math.sin(c.t * 4 + an) * 0.25, ax = an * r * 0.35, tx = an * r * 0.75 + sw * r, ty = -r * 1.45;
+      ctx.beginPath(); ctx.moveTo(ax, -r * 0.7); ctx.quadraticCurveTo(ax + an * r * 0.2, -r * 1.2, tx, ty); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(tx, ty, r * 0.16, 0, 6.2832); ctx.fill();
+    }
     ctx.scale(sq, 2 - sq);
     ctx.fillStyle = d.col;
     ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832); ctx.fill();
@@ -589,7 +772,8 @@
     // eyes look where it is going
     var ex = Math.cos(c.h) * r * 0.25, ey = Math.sin(c.h) * r * 0.25;
     ctx.fillStyle = '#0B0E1A';
-    ctx.beginPath(); ctx.arc(-r * 0.32 + ex, ey + 1, r * 0.17, 0, 6.2832); ctx.arc(r * 0.32 + ex, ey + 1, r * 0.17, 0, 6.2832); ctx.fill();
+    var blink = (c.t % 3.7) < 0.12 ? 0.25 : 1;
+    ctx.beginPath(); ctx.ellipse(-r * 0.32 + ex, ey + 1, r * 0.17, r * 0.17 * blink, 0, 0, 6.2832); ctx.ellipse(r * 0.32 + ex, ey + 1, r * 0.17, r * 0.17 * blink, 0, 0, 6.2832); ctx.fill();
     ctx.restore();
     if (c.kind === 'gold') {
       ctx.strokeStyle = 'rgba(255,209,102,' + (0.4 + 0.3 * Math.sin(t * 5)) + ')'; ctx.lineWidth = 1.5;
@@ -597,7 +781,34 @@
     }
   }
 
+  function drawWarden(ctx, h, t) {
+    var r = h.r, ch = h.charge > 0 ? 1 - h.charge : 0;
+    glow(ctx, h.x, h.y, r * 3.4 + ch * 30, h.charge > 0 ? COL.red : COL.gold, 0.7 + ch * 0.3);
+    ctx.save(); ctx.translate(h.x, h.y);
+    // crown of spikes, slowly turning
+    ctx.fillStyle = '#1a0d10'; ctx.strokeStyle = h.charge > 0 ? COL.red : COL.gold; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+    star(ctx, 0, 0, r * 1.3, 10, h.ang * 0.4, 0.68); ctx.fill(); ctx.stroke();
+    // armour layers still to crack
+    for (var k = 0; k < h.shield; k++) {
+      ctx.strokeStyle = k === 0 ? COL.pink : k === 1 ? COL.violet : COL.blue; ctx.lineWidth = 2.5;
+      poly(ctx, 0, 0, r * 0.95 - k * 5.5, 6, -h.ang * 0.3 + k * 0.5); ctx.stroke();
+    }
+    // the eye follows your spark
+    var ea = Math.atan2(S.pen.y - h.y, S.pen.x - h.x);
+    ctx.fillStyle = '#fff2c6'; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.42, r * 0.3, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = h.charge > 0 ? COL.red : '#2a0d14'; ctx.beginPath(); ctx.arc(Math.cos(ea) * r * 0.16, Math.sin(ea) * r * 0.1, r * 0.17, 0, 6.2832); ctx.fill();
+    ctx.restore();
+    if (h.charge > 0) {
+      ctx.strokeStyle = 'rgba(255,79,123,' + (0.3 + 0.6 * ch) + ')'; ctx.lineWidth = 2; ctx.setLineDash([4, 6]);
+      ctx.beginPath(); ctx.arc(h.x, h.y, r + 10 + ch * 30, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (h.stun > 0) {
+      ctx.fillStyle = COL.gold;
+      for (var s2 = 0; s2 < 4; s2++) { var aa = t * 5 + s2 * 1.57; ctx.beginPath(); ctx.arc(h.x + Math.cos(aa) * (r + 8), h.y - r - 6 + Math.sin(aa) * 4, 2.4, 0, 6.2832); ctx.fill(); }
+    }
+  }
   function drawHunter(ctx, h, t) {
+    if (h.type === 'warden') { drawWarden(ctx, h, t); return; }
     var d = HUNT[h.type], col = d.col, harmless = h.safe > 0;
     ctx.save();
     if (harmless) ctx.globalAlpha = 0.45 + 0.3 * Math.abs(Math.sin(t * 14));
@@ -624,7 +835,10 @@
       var spikes = h.type === 'splitter' ? 9 : h.type === 'mini' ? 5 : 7;
       star(ctx, h.x, h.y, h.r * 1.35, spikes, h.ang, 0.55); ctx.fill(); ctx.stroke();
       ctx.fillStyle = col;
-      ctx.beginPath(); ctx.arc(h.x, h.y, h.r * 0.3, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.arc(h.x, h.y, h.r * 0.42, 0, 6.2832); ctx.fill();
+      // a pupil that watches your spark
+      var pa = Math.atan2(S.pen.y - h.y, S.pen.x - h.x);
+      ctx.fillStyle = '#12091A'; ctx.beginPath(); ctx.arc(h.x + Math.cos(pa) * h.r * 0.15, h.y + Math.sin(pa) * h.r * 0.15, h.r * 0.2, 0, 6.2832); ctx.fill();
       if (h.type === 'splitter') {
         ctx.strokeStyle = '#12091A'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(h.x - h.r * 0.8, h.y - h.r * 0.2); ctx.lineTo(h.x + h.r * 0.8, h.y + h.r * 0.2); ctx.stroke();
@@ -709,6 +923,17 @@
     }
     for (i = 0; i < S.critters.length; i++) drawCritter(ctx, S.critters[i], t);
     for (i = 0; i < S.hunters.length; i++) drawHunter(ctx, S.hunters[i], t);
+    for (i = 0; i < S.pulses.length; i++) {
+      var pu = S.pulses[i], pk = pu.r / pu.max;
+      ctx.strokeStyle = 'rgba(255,79,123,' + (0.85 * (1 - pk)) + ')'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(pu.x, pu.y, pu.r, 0, 6.2832); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,209,102,' + (0.3 * (1 - pk)) + ')'; ctx.lineWidth = 12;
+      ctx.beginPath(); ctx.arc(pu.x, pu.y, Math.max(0, pu.r - 6), 0, 6.2832); ctx.stroke();
+    }
+    // comet tail behind the spark
+    if (S.phase !== 'dead' && g.state() !== 'ready' && !drawing()) {
+      for (i = 1; i < S.penTrail.length; i++) { var pt = S.penTrail[i]; glow(ctx, pt.x, pt.y, 4 + i * 1.6, COL.cyan, 0.08 * i); }
+    }
     drawLine(ctx, g);
     // pen
     if (S.phase !== 'dead' && g.state() !== 'ready') {
@@ -741,17 +966,30 @@
       ctx.fillStyle = left <= 10 ? COL.red : COL.gold; ctx.fillRect(100, 19, (W - 180) * frac, 7);
       TA.text(ctx, "TODAY'S ARENA  ·  WAVE " + S.wave, 100 + (W - 180) / 2, 39, 12, '#9aa3c7', 'center', '700');
     } else {
-      var gf = C(S.got / S.goal, 0, 1);
-      TA.text(ctx, 'WAVE ' + S.wave, W - 18, 22, 15, '#C4B5FD', 'right');
-      ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(100, 19, W - 210, 7);
-      ctx.fillStyle = COL.green; ctx.fillRect(100, 19, (W - 210) * gf, 7);
-      TA.text(ctx, 'TRAP ' + Math.max(0, S.goal - S.got) + ' MORE CRITTERS', 100 + (W - 210) / 2, 39, 12, '#9aa3c7', 'center', '700');
+      var gf = C(S.got / S.goal, 0, 1), Z = ZN[S.zone], boss = S.wave === FINAL_W && !S.won;
+      TA.text(ctx, S.wave > FINAL_W ? 'ENCORE ' + (S.wave - FINAL_W) : boss ? 'FINAL' : 'WAVE ' + S.wave + '/' + FINAL_W, W - 16, 20, 15, S.wave >= FINAL_W ? COL.gold : '#C4B5FD', 'right');
+      TA.text(ctx, Z.name, W - 16, 38, 11, Z.a, 'right', '700');
+      var bw = W - 230, bp = S.barPulse;
+      ctx.fillStyle = 'rgba(255,255,255,0.1)'; TA.rrect(ctx, 96, 17, bw, 9, 4.5); ctx.fill();
+      if (bp > 0) glow(ctx, 96 + bw * gf, 21, 18 + bp * 10, boss ? COL.gold : COL.green, 0.6 * bp);
+      ctx.fillStyle = boss ? COL.gold : COL.green; TA.rrect(ctx, 96, 17, Math.max(9, bw * gf), 9, 4.5); ctx.fill();
+      if (boss) for (var q = 1; q < WARDEN_HITS; q++) { ctx.fillStyle = 'rgba(8,10,18,0.9)'; ctx.fillRect(96 + bw * q / WARDEN_HITS - 1, 17, 2, 9); }
+      var left = Math.max(0, S.goal - S.got);
+      TA.text(ctx, S.clearT > 0 ? 'THE ARENA IS YOURS' : boss ? 'TRAP THE WARDEN · ' + left + ' MORE' : 'TRAP ' + left + ' MORE CRITTER' + (left === 1 ? '' : 'S'), 96 + bw / 2, 40, 13, boss || S.clearT > 0 ? COL.gold : '#aab3d6', 'center', '800');
     }
+    // sparks from each catch fly up into the wave bar
+    for (i = 0; i < S.fly.length; i++) {
+      var f = S.fly[i], u = TA.ease(C(f.t / f.d, 0, 1)), tx = 96 + (W - 230) * C(S.got / Math.max(1, S.goal), 0, 1), ty = 21;
+      var fx = TA.lerp(f.x, tx, u), fy = TA.lerp(f.y, ty, u) - Math.sin(u * Math.PI) * 40;
+      glow(ctx, fx, fy, 10, f.col, 0.9); ctx.fillStyle = '#ffffff'; ctx.fillRect(fx - 1.5, fy - 1.5, 3, 3);
+    }
+    drawCall(g, ctx);
     // banner
     if (S.bannerT > 0 && g.state() === 'play') {
-      var a = C(S.bannerT / 0.4, 0, 1), sc = 1 + Math.max(0, S.bannerT - 1.4) * 1.5;
+      var a = C(S.bannerT / 0.4, 0, 1), sc = 1 + Math.max(0, S.bannerT - ((S.bannerMax || 1.7) - 0.3)) * 1.5;
       ctx.globalAlpha = a;
-      ctx.save(); ctx.font = '800 ' + Math.round(30 * sc) + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+      var bfs = Math.round(30 * sc); ctx.save(); ctx.font = '800 ' + bfs + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+      while (bfs > 16 && ctx.measureText(S.banner).width > W - 50) { bfs--; ctx.font = '800 ' + bfs + 'px system-ui, -apple-system, "Segoe UI", sans-serif'; }
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.6)';
       ctx.strokeText(S.banner, W / 2, H * 0.36); ctx.fillStyle = '#ffffff'; ctx.fillText(S.banner, W / 2, H * 0.36);
       if (S.sub) {
@@ -777,6 +1015,23 @@
     }
   }
 
+  function drawCall(g, ctx) {
+    var c = S.call; if (!c || g.state() !== 'play') return;
+    var d = CALLS[c.kind], o = callPos(c) || c, a = C(Math.min(c.t / 0.18, (c.life - c.t) / 0.35), 0, 1);
+    var x = o.x, y = o.y, rr = (c.kind === 'warden' ? 40 : 24) + 3 * Math.sin(S.clock * 9);
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.strokeStyle = d.col; ctx.lineWidth = 2.5; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]);
+    var bw = 300, bh = 48, bx = C(x - bw / 2, 8, W - bw - 8), by = y > H * 0.5 ? y - rr - 14 - bh : y + rr + 14;
+    by = C(by, TOP + 4, H - PAD - bh - 4);
+    ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y + (by > y ? rr : -rr)); ctx.lineTo(C(x, bx + 18, bx + bw - 18), by > y ? by : by + bh); ctx.stroke();
+    ctx.fillStyle = 'rgba(8,10,18,0.9)'; TA.rrect(ctx, bx, by, bw, bh, 12); ctx.fill();
+    ctx.strokeStyle = d.col; TA.rrect(ctx, bx, by, bw, bh, 12); ctx.stroke();
+    TA.text(ctx, 'NEW  ' + d.title, bx + bw / 2, by + 16, 14, d.col, 'center', '900');
+    TA.text(ctx, d.text, bx + bw / 2, by + 34, 12.5, '#dfe5ff', 'center', '600');
+    ctx.restore();
+  }
+
   /* ---------- start screen: the arena idles behind the card ---------- */
   function idle(g, dt) {
     if (!S) return;
@@ -788,7 +1043,7 @@
   }
 
   if (/[?&]debug\b/.test(location.search)) {
-    window.__trapLine = { S: function () { return S; }, spawns: function () { return spawnLog; }, K: { W: W, H: H, TOP: TOP, PAD: PAD, SPEED: SPEED, LIFE: LIFE, SAFE_PEN: SAFE_PEN, SAFE_LINE: SAFE_LINE, SAFE_CRIT: SAFE_CRIT }, quota: quota, lineDist: function (x, y) { return lineDist(x, y); },
+    window.__trapLine = { S: function () { return S; }, jump: function (w) { S.wave = w - 1; S.hunters.length = 0; S.spawns.length = 0; nextWave(TA.current); }, FINAL_W: FINAL_W, spawns: function () { return spawnLog; }, K: { W: W, H: H, TOP: TOP, PAD: PAD, SPEED: SPEED, LIFE: LIFE, SAFE_PEN: SAFE_PEN, SAFE_LINE: SAFE_LINE, SAFE_CRIT: SAFE_CRIT }, quota: quota, lineDist: function (x, y) { return lineDist(x, y); },
       pickSpot: function (minPen, minLine, margin) { return pickSpot(TA.current, minPen, minLine, margin); } };
   }
 

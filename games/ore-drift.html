@@ -101,11 +101,11 @@
 <div class="overlay-card">
 <p class="gp-ov-kicker">Ready to play</p>
 <h2>Ore Drift</h2>
-<p>Your ship <strong>thrusts toward your finger</strong> and drifts on. Its laser fires by itself at the nearest rock. Rocks split and drop <strong>glowing ore</strong>: fly through it to refill your fuel. Three hull hits end the run.</p>
+<p>Your ship <strong>thrusts toward your finger</strong> and drifts on. Its laser fires by itself, and <strong>up close it turns gold and cuts 3x faster</strong>. Rocks drop <strong>glowing ore</strong>: fly through it for fuel. Clear five sectors, then crack the Motherlode. Three hull hits end the run.</p>
 <div class="chips mode-row" id="modeRow" role="group" aria-label="Game mode"></div>
 <p class="mode-hint" id="modeHint"></p>
 <button class="btn btn-primary btn-lg" id="startBtn" type="button">▶ Start Game</button>
-<p class="keys-hint">Phone: hold and drag anywhere to thrust toward your finger. Mouse: hold the button and point. Keys: arrows or WASD to thrust, 1 to 4 in the shop.</p>
+<p class="keys-hint">Phone: hold and drag, the ship flies to just above your thumb. Fly close to rocks for the gold beam. Mouse: hold the button and point. Keys: arrows or WASD to fly, 1 to 4 in the shop.</p>
 </div>
 </div>
 <div class="overlay hidden gp-ov-pause" id="pauseOverlay">
@@ -139,13 +139,14 @@
 <p>You fly a small mining ship through a field of drifting rocks. Fuel drains all the time, and only ore refills it, so you have to keep mining.</p>
 <ul>
 <li><strong>Fly:</strong> hold and drag anywhere and the ship thrusts toward your finger (it sits just above your thumb). Let go and it keeps drifting. With a mouse, hold the button and point. Keys: arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>.</li>
-<li><strong>Mine:</strong> the laser fires by itself at the nearest rock in range (the faint circle). Big rocks split into smaller ones, and every break drops ore. Green crystals are worth 3.</li>
-<li><strong>Collect:</strong> fly through ore to pick it up. Ore picked up in quick succession builds a chain and a score multiplier up to x6.</li>
-<li><strong>Fuel:</strong> every ore refills a little fuel. Run dry and you lose a hull point.</li>
+<li><strong>Mine:</strong> the laser fires by itself at the nearest rock in range (the faint circle). From far away it barely scratches. Bring the rock's edge inside the dashed gold ring and the beam runs hot, cutting about 3 times faster, but you are close enough to get hit. Big rocks split into smaller ones, and every break drops ore. Green crystals are worth 3.</li>
+<li><strong>Collect:</strong> fly through ore to pick it up; it only drifts to you from very close until you buy the magnet. Ore picked up in quick succession builds a chain and a score multiplier up to x6.</li>
+<li><strong>Fuel:</strong> fuel drains from the first second (a full tank lasts under half a minute), and every ore refills a little. Run dry and you lose a hull point. The ship waits for your first touch, so nothing drains before you start.</li>
 <li><strong>Sectors:</strong> fill the ore bar to clear a sector, then spend ore on one of three upgrades: magnet, deflector, twin laser, fuel tank and more. Or save the ore for later.</li>
-<li><strong>Hazards:</strong> pink homing mines arrive from sector 2, sweeping solar flares from sector 3 (stay in the blue safe lane), and hunter drones that shoot from sector 4. Your laser only cuts rock, so lure mines and drones into a rock or a flare to blow them up for bonus points.</li>
+<li><strong>One new thing per sector:</strong> 1 Ore Belt (rocks and fuel), 2 Minefield (pink homing mines), 3 Flare Zone (sweeping solar flares, stay in the blue safe lane), 4 Drone Nest (hunter drones that shoot), 5 Iron Belt (armoured rocks only the gold beam can cut, full of green crystals). Each one gets a label the first time you see it. Your laser only cuts rock, so lure mines and drones into a rock or a flare to blow them up for bonus points.</li>
+<li><strong>The Motherlode:</strong> sector 6 has a giant rock. Only a gold beam cuts it, and it throws off splinters as it cracks. Break it to beat the drift for a big bonus (1500 plus 300 per hull point left). In Endless the drift goes on after that.</li>
 <li><strong>Fair warning:</strong> nothing appears on top of you. Every rock, mine and drone enters from an edge after a flashing arrow, and every flare is shown 2 seconds ahead.</li>
-<li><strong>Today's run</strong> gives everyone the same seeded rock field and upgrade offers for the day.</li>
+<li><strong>Today's run</strong> gives everyone the same seeded rock field and upgrade offers for the day, and ends when you crack the Motherlode.</li>
 <li>Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause. Your best score is saved on this device only.</li>
 </ul>
 </div>
@@ -215,7 +216,7 @@ P.paintBest();})();</script>
 </footer>
 <script src="../js/arcade.js?v=20261226-12"></script>
 <script src="../js/kit.js?v=20261226-11"></script>
-<script src="../js/ore-drift.js?v=20261226-fx"></script>
+<script src="../js/ore-drift.js?v=20261226-13"></script>
 <script src="../js/games-data.js?v=20261226-12" defer></script>
 <script src="../js/motion.js?v=20261225-5" defer></script>
 <script src="../js/achievements.js?v=20261225-6" defer></script>

@@ -17,10 +17,24 @@
   var TOP = 46;                         // HUD strip height (the field still runs under it)
   var VMAX = 250, ACC = 560;            // ship top speed and thrust
   var SHIP_R = 10;
-  var ROCK_R = [0, 11, 19, 30];         // radius by size
-  var ROCK_HP = [0, 0.32, 0.62, 1.05];  // laser seconds by size
-  var ROCK_PTS = [0, 5, 10, 15];
-  var ORE_FUEL = 4;
+  var ROCK_R = [0, 11, 19, 30, 64];     // radius by size (4: the Motherlode)
+  var ROCK_HP = [0, 0.32, 0.62, 1.05, 14];  // laser seconds by size
+  var ROCK_PTS = [0, 5, 10, 15, 0];
+  var HOT = 62;                         // beam edge distance where the laser runs hot
+  var HOT_MULT = 2.6, FAR_MULT = 0.2;   // close mining is fast, far mining is slow
+  var LODE_SECTOR = 6;                  // the Motherlode: the drift's milestone
+  /* each sector brings one new thing, introduced on its own */
+  var SECTORS = [
+    null,
+    { name: 'Ore Belt', sub: 'Fly close: a gold beam mines 3x faster' },
+    { name: 'Minefield', sub: 'New: homing mines. Lure them into rock' },
+    { name: 'Flare Zone', sub: 'New: solar flares. Hide in the blue lane' },
+    { name: 'Drone Nest', sub: 'New: hunter drones. Dodge the shots' },
+    { name: 'Iron Belt', sub: 'New: iron rocks. Only a gold beam cuts them' },
+    { name: 'The Motherlode', sub: 'Crack the giant rock up close' }
+  ];
+  function sectorName(n) { return n < SECTORS.length ? SECTORS[n].name : 'Deep Drift'; }
+  var ORE_FUEL = 5;
   var COMBO_T = 1.3;
   var FLARE_WARN = 2.0;
   var ROCK_VMAX = 220;                  // rocks never outrun the ship (VMAX 250)
@@ -46,34 +60,35 @@
     { id: 'shield', name: 'Deflector', desc: 'Block the first hit in every sector', max: 1, cost: 22 },
     { id: 'twin', name: 'Twin Laser', desc: 'One more beam mines another target', max: 2, cost: 24 },
     { id: 'tank', name: 'Fuel Tank', desc: '+30 max fuel, and it drains slower', max: 3, cost: 14 },
-    { id: 'power', name: 'Hot Beam', desc: 'The laser mines 35% faster', max: 3, cost: 16 },
-    { id: 'range', name: 'Long Focus', desc: 'The laser reaches 25% farther', max: 2, cost: 12 },
+    { id: 'power', name: 'Beam Power', desc: 'The laser mines 35% faster', max: 3, cost: 16 },
+    { id: 'range', name: 'Long Focus', desc: 'The beam reaches and runs hot farther', max: 2, cost: 12 },
     { id: 'patch', name: 'Hull Patch', desc: 'Repair one hull point', max: 99, cost: 20 }
   ];
 
   var S; // run state
 
   function lvl(id) { return S.up[id] || 0; }
-  function magnetR() { return [48, 84, 118, 150][lvl('magnet')]; }
+  function magnetR() { return [30, 72, 106, 140][lvl('magnet')]; }
   function laserRange() { return 150 * (1 + 0.25 * lvl('range')); }
+  function hotR() { return HOT * (1 + 0.15 * lvl('range')); }
   function laserDps() { return 1 + 0.35 * lvl('power'); }
   function beams() { return 1 + lvl('twin'); }
   function maxFuel() { return 100 + 30 * lvl('tank'); }
-  function drain() { return (2.5 + 0.18 * Math.min(20, S.sector)) * Math.pow(0.86, lvl('tank')); }
-  function mult() { return Math.min(6, 1 + Math.floor(S.combo / 8)); }
-  function quotaFor(n) { return 24 + 9 * (n - 1); }
+  function drain() { var n = S.sector; return (3.5 + 0.22 * Math.min(20, n - 1) + (n > LODE_SECTOR ? 0.5 * (n - LODE_SECTOR) : 0)) * Math.pow(0.86, lvl('tank')); }
+  function mult() { return Math.min(5, 1 + Math.floor(S.combo / 10)); }
+  function quotaFor(n) { return n === LODE_SECTOR ? 0 : n < LODE_SECTOR ? 10 + 10 * n : Math.min(90, 50 + 6 * (n - LODE_SECTOR - 1)); }
   function costOf(u) { return Math.round(u.cost * (1 + (u.id === 'patch' ? 0.75 : 0.5) * lvl(u.id))); }
 
   /* difficulty per sector */
-  function rockSpeed(n) { return 34 + 9 * Math.min(24, n); }
-  function rockTarget(n) { return Math.min(18, 3 + n); }
-  function mineEvery(n) { return n < 2 ? 0 : Math.max(2.6, 11 - n * 0.9); }
-  function mineMax(n) { return n < 2 ? 0 : Math.min(8, Math.floor(n / 2)); }
-  function mineSpeed(n) { return Math.min(185, 70 + 8 * n); }
-  function flareEvery(n) { return n < 3 ? 0 : Math.max(5, 17 - n); }
+  function rockSpeed(n) { return 40 + 9 * Math.min(24, n); }
+  function rockTarget(n) { return n === LODE_SECTOR ? 5 : Math.min(18, 3 + n); }
+  function mineEvery(n) { return n < 2 ? 0 : Math.max(2.4, 7.5 - n * 0.6); }
+  function mineMax(n) { return n < 2 ? 0 : Math.min(8, Math.floor((n + 1) / 2)); }
+  function mineSpeed(n) { return Math.min(190, 80 + 9 * n); }
+  function flareEvery(n) { return n < 3 ? 0 : Math.max(5, 13 - n); }
   function flareGap(n) { return Math.max(96, 150 - 6 * n); }
-  function droneEvery(n) { return n < 4 ? 0 : Math.max(4, 14 - n); }
-  function droneMax(n) { return n < 4 ? 0 : Math.min(5, Math.floor((n - 2) / 2)); }
+  function droneEvery(n) { return n < 4 ? 0 : Math.max(4, 10 - n); }
+  function droneMax(n) { return n < 4 ? 0 : Math.min(5, Math.floor(n / 2)); }
   function droneSpeed(n) { return Math.min(175, 100 + 7 * n); }
 
   /* ---------- ship physics (shared with the tests) ---------- */
@@ -122,7 +137,8 @@
       phase: 'play', phaseT: 0, secT: 0, banner: '', bannerT: 0, sub: '',
       rockT: 0.4, mineT: 0, flareT: 0, droneT: 0,
       steer: null, laserSnd: 0, oreSnd: 0, lowSnd: 0, idc: 0, choices: [], hover: -1,
-      stars: (S && S.stars) || makeStars(), deathT: 0, flares: 0, wreck: null
+      stars: (S && S.stars) || makeStars(), deathT: 0, flares: 0, wreck: null,
+      seen: {}, callouts: [], lode: null, won: false, finishT: 0, hotT: 0, hotTime: 0, beamTime: 0, bannerCol: '#ffffff'
     };
     beginSector(g);
     // a starting cluster so there is something to mine at once
@@ -138,9 +154,14 @@
     S.shield = lvl('shield');
     S.fuel = maxFuel();
     S.phase = 'play'; S.phaseT = 0;
-    S.banner = 'SECTOR ' + S.sector; S.bannerT = 1.8;
     var n = S.sector;
-    S.sub = n === 2 ? 'Homing mines: lure them into rocks' : n === 3 ? 'Solar flares: stay in the blue lane' : n === 4 ? 'Hunter drones: dodge the shots' : n === 1 ? 'Mine rocks, fly through the ore' : '';
+    S.banner = 'SECTOR ' + n + ': ' + sectorName(n).toUpperCase(); S.bannerT = 2.4; S.bannerCol = n === LODE_SECTOR ? COL.gold : '#ffffff';
+    S.sub = n < SECTORS.length ? SECTORS[n].sub : 'Every hazard at once. Keep mining';
+    if (n === LODE_SECTOR) {
+      var lr = makeRock(g, 4, W / 2, -ROCK_R[4] - 10);
+      lr.vx = 0; lr.vy = 46; lr.iron = true; lr.lode = true; lr.shed = 3; lr.spin = 0.18;
+      S.rocks.push(lr); S.lode = lr;
+    }
     S.mineT = mineEvery(n) ? 3.5 : 0;
     S.flareT = flareEvery(n) ? 6 : 0;
     S.droneT = droneEvery(n) ? 5 : 0;
@@ -153,11 +174,11 @@
   }
 
   function makeRock(g, size, x, y) {
-    var r = ROCK_R[size], pts = [], n = 7 + size * 2;
+    var r = ROCK_R[size], pts = [], n = 7 + Math.min(3, size) * 2 + (size === 4 ? 8 : 0);
     for (var i = 0; i < n; i++) pts.push(0.72 + Math.random() * 0.34);
     var veins = [];
     for (var v = 0; v < size + 1; v++) { var a = Math.random() * 6.283, d = Math.random() * 0.55; veins.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, s: 0.8 + Math.random() }); }
-    return { id: ++S.idc, size: size, r: r, x: x, y: y, vx: 0, vy: 0, hp: ROCK_HP[size], maxHp: ROCK_HP[size], rot: Math.random() * 6.283, spin: (g.rng() - 0.5) * 1.4, pts: pts, veins: veins, grace: 0, hitT: 0, inField: false };
+    return { id: ++S.idc, size: size, r: r, x: x, y: y, vx: 0, vy: 0, hp: ROCK_HP[size], maxHp: ROCK_HP[size], rot: Math.random() * 6.283, spin: (g.rng() - 0.5) * 1.4, pts: pts, veins: veins, grace: 0, hitT: 0, inField: false, iron: false, deflT: 0 };
   }
 
   /* edge entry: entry point on the border, spawn point just outside it, and the inward heading */
@@ -186,7 +207,8 @@
     var sx = e.x + e.nx * (rad + 8), sy = e.y + e.ny * (rad + 8);
     var dx = tx - sx, dy = ty - sy, dl = Math.hypot(dx, dy);
     var sp = Math.min(ROCK_VMAX, rockSpeed(n) * (0.75 + r() * 0.5) * (size === 1 ? 1.35 : size === 2 ? 1.12 : 1));
-    S.warns.push({ kind: 'rock', size: size, x: e.x, y: e.y, nx: e.nx, ny: e.ny, sx: sx, sy: sy, vx: dx / dl * sp, vy: dy / dl * sp, t: 0, dur: 1.0 });
+    var iron = n >= 5 && n !== LODE_SECTOR && size >= 2 && r() < 0.3;
+    S.warns.push({ kind: 'rock', size: size, iron: iron, x: e.x, y: e.y, nx: e.nx, ny: e.ny, sx: sx, sy: sy, vx: dx / dl * sp * (iron ? 0.8 : 1), vy: dy / dl * sp * (iron ? 0.8 : 1), t: 0, dur: 1.0 });
   }
   function queueMine(g) {
     var e = edgeEntry(g);
@@ -236,7 +258,7 @@
     if (S.shield > 0) {
       S.shield--; p.inv = 1.0;
       g.fx.ring(p.x, p.y, COL.cyan, 60, 0.4); g.sfx('spring'); g.fx.shake(4, 0.15);
-      g.fx.text(p.x, p.y - 26, 'DEFLECTED', COL.cyan, 15);
+      g.fx.text(C(p.x, 50, W - 50), Math.max(TOP + 26, p.y - 26), 'DEFLECTED', COL.cyan, 15);
       p.vx += Math.cos(a) * 180; p.vy += Math.sin(a) * 180;
       return true;
     }
@@ -247,7 +269,7 @@
     g.fx.flash('#ff2e6b', 0.35); g.fx.shake(10, 0.35); g.fx.hitstop(0.08);
     g.sfx('hurt'); g.buzz([30, 30, 60]);
     g.fx.burst(p.x, p.y, COL.pink, 22, 260);
-    g.fx.text(p.x, p.y - 26, why === 'fuel' ? 'OUT OF FUEL' : 'HULL HIT', COL.pink, 16);
+    g.fx.text(C(p.x, 60, W - 60), Math.max(TOP + 26, p.y - 26), why === 'fuel' ? 'OUT OF FUEL' : 'HULL HIT', COL.pink, 16);
     if (S.hull <= 0) {
       S.phase = 'dead'; S.phaseT = 0; g.timeScale = 0.35;
       g.fx.burst(p.x, p.y, COL.cyan, 60, 360, 4); g.fx.burst(p.x, p.y, COL.gold, 30, 260, 3);
@@ -258,19 +280,21 @@
     return true;
   }
 
-  function dropOre(g, x, y, n, away) {
+  function dropOre(g, x, y, n, away, richN) {
     if (S.ores.length > 110) S.ores.splice(0, S.ores.length - 110);
-    for (var i = 0; i < n; i++) {
+    for (var i = 0; i < n + (richN || 0); i++) {
       var a = g.rng() * 6.283, s = 40 + g.rng() * 80;
-      var rich = g.rng() < 0.1;
-      S.ores.push({ x: x, y: y, vx: Math.cos(a) * s + (away ? away.x : 0), vy: Math.sin(a) * s + (away ? away.y : 0), life: 9, val: rich ? 3 : 1, rich: rich, rot: Math.random() * 6 });
+      var rich = i >= n || g.rng() < 0.1;
+      S.ores.push({ x: x, y: y, vx: Math.cos(a) * s + (away ? away.x : 0), vy: Math.sin(a) * s + (away ? away.y : 0), life: 6, val: rich ? 3 : 1, rich: rich, rot: Math.random() * 6 });
     }
   }
 
   function breakRock(g, rk) {
+    if (rk.lode) { crackLode(g, rk); return; }
     var i = S.rocks.indexOf(rk);
     if (i > -1) S.rocks.splice(i, 1);
     S.rocksMined++;
+    if (rk.iron) { g.addScore(25 * rk.size); g.fx.text(rk.x, rk.y - rk.r - 6, 'IRON +' + 25 * rk.size, '#cfe0ff', 14); }
     g.addScore(ROCK_PTS[rk.size]);
     g.fx.burst(rk.x, rk.y, COL.rock, 8 + rk.size * 5, 150 + rk.size * 40, 2.6);
     g.fx.burst(rk.x, rk.y, COL.gold, 4 + rk.size * 2, 120, 2);
@@ -279,7 +303,7 @@
     g.sfx('pop', 4 - rk.size);
     tone({ noise: true, f: 900, f2: 200, d: 0.12 + rk.size * 0.05, v: 0.12 + rk.size * 0.04 });
     var p = S.p, aw = Math.atan2(rk.y - p.y, rk.x - p.x);
-    dropOre(g, rk.x, rk.y, rk.size === 3 ? 1 : 2, null);
+    dropOre(g, rk.x, rk.y, 1, null, rk.iron ? 2 : 0);
     if (rk.size > 1) {
       // halves fly sideways and away from the ship, never toward it
       for (var k = 0; k < 2; k++) {
@@ -292,6 +316,42 @@
         S.rocks.push(h);
       }
     }
+  }
+
+  /* the Motherlode sheds splinters as it is cut, and cracks open at the end */
+  function lodeShed(g, rk) {
+    var f = rk.hp / rk.maxHp;
+    while (rk.shed > 0 && f < rk.shed / 4) {
+      rk.shed--;
+      g.fx.shake(6, 0.25); g.sfx('boom'); g.fx.ring(rk.x, rk.y, COL.gold, rk.r * 1.6, 0.4);
+      dropOre(g, rk.x, rk.y, 4, null, 1);
+      for (var k = 0; k < 3; k++) {
+        var a = (k / 3) * 6.283 + g.rng() * 1.2, h = makeRock(g, 1 + (k === 0 ? 1 : 0), rk.x + Math.cos(a) * rk.r, rk.y + Math.sin(a) * rk.r);
+        h.vx = Math.cos(a) * 70; h.vy = Math.sin(a) * 70; h.grace = 0.6; h.inField = true;
+        S.rocks.push(h);
+      }
+      g.fx.text(rk.x, rk.y - rk.r - 10, Math.round(f * 100) + '% LEFT', COL.gold, 16);
+    }
+  }
+  function crackLode(g, rk) {
+    var i = S.rocks.indexOf(rk);
+    if (i > -1) S.rocks.splice(i, 1);
+    S.lode = null; S.rocksMined++;
+    var bonus = 1500 + 300 * S.hull;
+    g.addScore(bonus);
+    for (var k = 0; k < 4; k++) g.fx.ring(rk.x, rk.y, [COL.gold, COL.cyan, COL.pink, COL.green][k], 90 + k * 50, 0.5 + k * 0.15);
+    g.fx.burst(rk.x, rk.y, COL.gold, 50, 380, 3.4, 0.9); g.fx.burst(rk.x, rk.y, COL.rock, 30, 300, 3);
+    g.fx.flash('#fff0c0', 0.35); g.fx.shake(12, 0.5); g.fx.hitstop(0.12); g.buzz([40, 40, 80]);
+    g.sfx('win');
+    for (var n = 0; n < 6; n++) tone({ f: TA.note([0, 2, 4, 7, 9, 12][n], 330), d: 0.3, type: 'triangle', v: 0.12, at: n * 0.08 });
+    dropOre(g, rk.x, rk.y, 16, null, 4);
+    S.won = true; S.lodeBonus = bonus;
+    S.mines.forEach(function (m) { g.fx.burst(m.x, m.y, COL.mine, 10, 160); }); S.mines.length = 0;
+    S.drones.forEach(function (d) { g.fx.burst(d.x, d.y, COL.drone, 12, 160); }); S.drones.length = 0;
+    S.bullets.length = 0; S.flare = null; S.warns.length = 0;
+    S.phase = 'clear'; S.phaseT = -1.4;
+    S.banner = 'MOTHERLODE CRACKED'; S.sub = 'You beat the drift! +' + bonus; S.bannerT = 3.0; S.bannerCol = COL.gold;
+    if (g.mode === 'daily') S.finishT = 3.2;
   }
 
   function killThing(g, list, e, color, pts, ore) {
@@ -327,6 +387,51 @@
     if (S.combo > 0 && S.combo % 8 === 0) { g.fx.text(W / 2, 120, 'x' + m + ' COMBO', COL.gold, 24); g.sfx('combo', m * 2); }
     if (S.oreSnd <= 0) { g.sfx('coin', Math.min(12, Math.floor(S.combo / 2))); S.oreSnd = 0.06; }
     g.stat('ore', S.wallet);
+  }
+
+  /* ---------- first-sight callouts ---------- */
+  var CALL = {
+    ore: ['FLY THROUGH ORE: FUEL + POINTS', COL.gold], hot: ['GOLD BEAM: 3X FASTER UP CLOSE', COL.gold],
+    mine: ['MINE: LURE IT INTO A ROCK', COL.pink], flare: ['FLARE: GET IN THE BLUE LANE', COL.flare],
+    drone: ['DRONE: DODGE ITS SHOTS', COL.blue], iron: ['IRON: ONLY A GOLD BEAM CUTS IT', '#cfe0ff'],
+    lode: ['MOTHERLODE: GET CLOSE AND CUT', COL.gold]
+  };
+  function seeOnce(kind, ref) {
+    if (S.seen[kind]) return;
+    S.seen[kind] = true;
+    S.callouts.push({ kind: kind, ref: ref, t: 0, dur: 2.8 });
+    if (S.callouts.length === 1) tone({ f: 880, f2: 1320, d: 0.09, type: 'sine', v: 0.06 });
+  }
+  function inField(e, m) { return e.x > m && e.x < W - m && e.y > TOP + m && e.y < H - m; }
+  function scanCallouts() {
+    var i;
+    for (i = 0; i < S.ores.length; i++) if (inField(S.ores[i], 30)) { seeOnce('ore', S.ores[i]); break; }
+    for (i = 0; i < S.mines.length; i++) if (inField(S.mines[i], 30)) seeOnce('mine', S.mines[i]);
+    for (i = 0; i < S.drones.length; i++) if (inField(S.drones[i], 30)) seeOnce('drone', S.drones[i]);
+    if (S.flare) seeOnce('flare', S.flare);
+    if (S.lode && S.lode.y > 90) seeOnce('lode', S.lode);
+    for (i = 0; i < S.rocks.length; i++) if (S.rocks[i].iron && !S.rocks[i].lode && inField(S.rocks[i], 40)) { seeOnce('iron', S.rocks[i]); break; }
+  }
+  function calloutXY(c) {
+    var r = c.ref;
+    if (c.kind === 'flare') return r.dir === 'h' ? { x: r.gapC, y: (TOP + H) / 2 + 90 } : { x: W / 2, y: C(r.gapC + 70, TOP + 70, H - 60) };
+    if (c.kind === 'hot') return { x: S.p.x, y: S.p.y - 16 };
+    return { x: r.x, y: r.y - (r.r || 8) - 4 };
+  }
+  function drawCallout(ctx, c) {
+    var q = calloutXY(c), a = C(Math.min(c.t / 0.2, (c.dur - c.t) / 0.4), 0, 1), txt = CALL[c.kind][0], col = CALL[c.kind][1];
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.font = '800 13px system-ui, -apple-system, "Segoe UI", sans-serif';
+    var w = ctx.measureText(txt).width + 22, h = 24;
+    var px = C(q.x, w / 2 + 6, W - w / 2 - 6), py = C(q.y - 22, TOP + 58, H - 40);
+    ctx.fillStyle = 'rgba(8,10,18,0.88)'; TA.rrect(ctx, px - w / 2, py - h / 2, w, h, 12); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke();
+    if (q.y - 22 >= TOP + 58) {
+      var tipX = C(q.x, px - w / 2 + 12, px + w / 2 - 12);
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(tipX - 6, py + h / 2); ctx.lineTo(tipX + 6, py + h / 2); ctx.lineTo(tipX, py + h / 2 + 7); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, px, py + 1);
+    ctx.restore();
   }
 
   /* ---------- shop ---------- */
@@ -392,6 +497,9 @@
     var p = S.p, i, n = S.sector;
     S.phaseT += dt;
     if (S.bannerT > 0) S.bannerT -= dt;
+    if (S.hotT > 0) S.hotT -= dt;
+    // a callout waits until the sector banner has gone, so the two never sit on each other
+    if (S.callouts.length && S.bannerT <= 0.2) { S.callouts[0].t += dt; if (S.callouts[0].t > S.callouts[0].dur || S.phase === 'shop') S.callouts.shift(); }
     if (S.deny > 0) S.deny -= dt;
     updateStars(dt);
 
@@ -400,7 +508,7 @@
       if (S.phaseT > 0.75) {
         g.timeScale = 1;
         g.over({
-          message: 'Hull breached in sector ' + S.sector + '.',
+          message: 'Hull breached in sector ' + S.sector + ', ' + sectorName(S.sector) + (S.won ? ', after you beat the drift.' : S.sector === LODE_SECTOR && S.lode ? ', with the Motherlode at ' + Math.round(S.lode.hp / S.lode.maxHp * 100) + '%.' : '.') + (S.sector < LODE_SECTOR ? ' The Motherlode waits in sector ' + LODE_SECTOR + '.' : ''),
           stats: [['Sector', S.sector], ['Ore mined', S.totalOre], ['Best combo', S.bestCombo]],
           delay: 250
         });
@@ -427,10 +535,10 @@
     if (p.trail.length > 14) p.trail.shift();
 
     if (S.phase === 'play') {
-      S.secT += dt;
+      S.secT += dt; S.runT = (S.runT || 0) + dt;
       /* fuel */
       S.fuel -= drain() * dt;
-      if (S.fuel <= 0) { S.fuel = 0; if (hurt(g, null, 'fuel')) S.fuel = maxFuel() * 0.4; else S.fuel = 1; }
+      if (S.fuel <= 0) { S.fuel = 0; if (hurt(g, null, 'fuel')) S.fuel = maxFuel() * 0.25; else S.fuel = 1; }
       if (S.fuel < maxFuel() * 0.22) { S.lowSnd -= dt; if (S.lowSnd <= 0) { S.lowSnd = 0.6; tone({ f: 880, f2: 660, d: 0.08, type: 'square', v: 0.06 }); } }
       if (S.comboT > 0) { S.comboT -= dt; if (S.comboT <= 0) S.combo = 0; }
 
@@ -461,7 +569,7 @@
         if (w.t >= w.dur && TA.dist(w.sx, w.sy, p.x, p.y) < (w.kind === 'rock' ? ROCK_R[w.size] : 14) + SHIP_R + 60) { w.t = w.dur - 0.25; continue; }
         if (w.t >= w.dur) {
           S.warns.splice(i, 1);
-          if (w.kind === 'rock') { var rk = makeRock(g, w.size, w.sx, w.sy); rk.vx = w.vx; rk.vy = w.vy; S.rocks.push(rk); }
+          if (w.kind === 'rock') { var rk = makeRock(g, w.size, w.sx, w.sy); rk.vx = w.vx; rk.vy = w.vy; rk.iron = !!w.iron; if (rk.iron) { rk.hp = rk.maxHp = rk.maxHp * 1.3; } S.rocks.push(rk); }
           if (w.kind === 'mine') S.mines.push({ id: ++S.idc, x: w.sx, y: w.sy, vx: w.vx, vy: w.vy, life: 9, t: 0, r: 9 });
           if (w.kind === 'drone') S.drones.push({ id: ++S.idc, x: w.sx, y: w.sy, vx: w.vx, vy: w.vy, life: 13, fire: 2.2, t: 0, r: 12, orbit: g.rng() * 6.283, odir: g.rng() < 0.5 ? 1 : -1, hitT: 0 });
           if (w.kind !== 'rock') g.sfx('blip');
@@ -470,9 +578,10 @@
 
       /* lasers */
       laser(g, dt);
+      scanCallouts();
 
       /* sector quota */
-      if (S.got >= S.quota) {
+      if (S.sector !== LODE_SECTOR && S.got >= S.quota) {
         S.phase = 'clear'; S.phaseT = 0;
         var bonus = 150 * n + (S.hitsThisSector ? 0 : 100 + 40 * n);
         g.addScore(bonus);
@@ -486,6 +595,14 @@
         if (S.flare) { S.flare = null; }
       }
     } else if (S.phase === 'clear') {
+      if (S.finishT > 0) {
+        S.finishT -= dt;
+        if (S.finishT <= 0) {
+          g.over({ title: 'You beat the drift!', message: 'You cracked the Motherlode in ' + fmtT(S.runT) + ' with ' + S.hull + ' hull left.', stats: [['Sectors', S.sector], ['Ore mined', S.totalOre], ['Best combo', S.bestCombo]], delay: 250 });
+          S.phase = 'done';
+        }
+        updateDrift(g, dt); return;
+      }
       if (S.phaseT > 1.6) { S.ores.length = 0; openShop(g); return; }
     }
 
@@ -493,6 +610,8 @@
     if (S.phase === 'play') { updateHazards(g, dt); collide(g); }
     if (S.oreSnd > 0) S.oreSnd -= dt;
   }
+
+  function fmtT(t) { t = Math.round(t || 0); return Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60); }
 
   function laser(g, dt) {
     var p = S.p, R = laserRange(), used = {}, nb = beams();
@@ -512,17 +631,25 @@
       }
       if (!best) break;
       used[best.id] = true;
-      S.beams.push({ e: best });
-      best.hp -= laserDps() * dt; best.hitT = 0.06;
+      /* the skill lever: up close the beam runs hot (gold, 2.6x); far away it barely scratches */
+      var hr = hotR(), hot = bd < hr, m = hot ? HOT_MULT : TA.lerp(1, FAR_MULT, C((bd - hr) / (R - hr), 0, 1));
+      if (best.iron && !hot) m = 0;
+      S.beams.push({ e: best, hot: hot, dead: m === 0 });
+      S.beamTime += dt; if (hot) { S.hotTime += dt; S.hotT = 0.15; }
+      best.hp -= laserDps() * m * dt; best.hitT = m ? 0.06 : 0; if (!m) best.deflT = 0.1;
       var a = Math.atan2(p.y - best.y, p.x - best.x), hx = best.x + Math.cos(a) * best.r * 0.8, hy = best.y + Math.sin(a) * best.r * 0.8;
-      if (Math.random() < 0.5) g.fx.spray(hx, hy, Math.random() < 0.5 ? COL.gold : '#ffffff', 1, a, 1.4, 150);
+      if (Math.random() < (hot ? 0.9 : 0.4)) g.fx.spray(hx, hy, hot ? (Math.random() < 0.6 ? COL.gold : '#ffffff') : (m ? '#9fe8ff' : '#8a93bf'), hot ? 2 : 1, a, 1.4, hot ? 220 : 120);
+      if (hot) seeOnce('hot', p);
+      if (best.iron && !best.lode) seeOnce('iron', best);
+      if (best.lode) lodeShed(g, best);
       if (best.hp <= 0) {
         breakRock(g, best);
       }
     }
     if (S.beams.length) {
       S.laserSnd -= dt;
-      if (S.laserSnd <= 0) { S.laserSnd = 0.11; tone({ noise: true, f: 2600 + Math.random() * 600, f2: 1400, d: 0.06, v: 0.05, hp: true }); }
+      var anyHot = S.beams.some(function (b) { return b.hot; });
+      if (S.laserSnd <= 0) { S.laserSnd = anyHot ? 0.07 : 0.13; tone({ noise: true, f: anyHot ? 1800 + Math.random() * 400 : 2800 + Math.random() * 600, f2: anyHot ? 700 : 1500, d: 0.06, v: anyHot ? 0.07 : 0.035, hp: true }); }
     }
   }
 
@@ -538,9 +665,18 @@
     var i, p = S.p;
     for (i = S.rocks.length - 1; i >= 0; i--) {
       var rk = S.rocks[i];
+      if (rk.lode) { // the Motherlode floats in from the top, then wanders slowly in the middle
+        rk.lt = (rk.lt || 0) + dt;
+        if (rk.y < 230) { rk.vy = 46; rk.vx = 0; }
+        else { rk.vx = Math.sin(rk.lt * 0.35) * 22; rk.vy = Math.sin(rk.lt * 0.23 + 1) * 14; }
+        rk.x = C(rk.x + rk.vx * dt, rk.r + 4, W - rk.r - 4); rk.y += rk.vy * dt; rk.rot += rk.spin * dt;
+        if (rk.y > 230) rk.y = C(rk.y, 200, H - rk.r - 40);
+        if (rk.hitT > 0) rk.hitT -= dt; if (rk.deflT > 0) rk.deflT -= dt;
+        continue;
+      }
       rk.x += rk.vx * dt; rk.y += rk.vy * dt; rk.rot += rk.spin * dt;
       if (rk.grace > 0) rk.grace -= dt;
-      if (rk.hitT > 0) rk.hitT -= dt;
+      if (rk.hitT > 0) rk.hitT -= dt; if (rk.deflT > 0) rk.deflT -= dt;
       var inside = rk.x > rk.r && rk.x < W - rk.r && rk.y > rk.r && rk.y < H - rk.r;
       if (inside) rk.inField = true;
       var m = rk.r + 40;
@@ -701,21 +837,39 @@
       if (i) ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
     }
     ctx.closePath();
-    ctx.fillStyle = '#1a1e36'; ctx.fill();
-    ctx.lineWidth = rk.size === 3 ? 2.5 : 2;
-    ctx.strokeStyle = hit ? '#ffe7a8' : COL.rock; ctx.stroke();
-    // inner facet
-    ctx.strokeStyle = 'rgba(139,92,246,0.35)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(-rk.r * 0.4, -rk.r * 0.2); ctx.lineTo(rk.r * 0.1, rk.r * 0.3); ctx.lineTo(rk.r * 0.45, -rk.r * 0.1); ctx.stroke();
+    if (rk.lode) {
+      var lg = ctx.createRadialGradient(-rk.r * 0.3, -rk.r * 0.3, 4, 0, 0, rk.r);
+      lg.addColorStop(0, '#3a2f5c'); lg.addColorStop(1, '#14112a');
+      ctx.fillStyle = lg; ctx.fill();
+      ctx.lineWidth = 3.5; ctx.strokeStyle = hit ? '#fff1c4' : COL.gold; ctx.stroke();
+    } else if (rk.iron) {
+      ctx.fillStyle = '#1d2a44'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = hit ? '#ffffff' : '#a9bfe6'; ctx.stroke();
+      // riveted plates
+      ctx.strokeStyle = 'rgba(169,191,230,0.55)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-rk.r * 0.7, -rk.r * 0.1); ctx.lineTo(rk.r * 0.7, rk.r * 0.15); ctx.moveTo(-rk.r * 0.1, -rk.r * 0.7); ctx.lineTo(rk.r * 0.05, rk.r * 0.7); ctx.stroke();
+      ctx.fillStyle = '#cfe0ff';
+      for (var rv = 0; rv < 4; rv++) { var ra = rv * 1.571 + 0.6; ctx.beginPath(); ctx.arc(Math.cos(ra) * rk.r * 0.5, Math.sin(ra) * rk.r * 0.5, 1.6, 0, 6.283); ctx.fill(); }
+    } else {
+      ctx.fillStyle = '#1a1e36'; ctx.fill();
+      ctx.lineWidth = rk.size === 3 ? 2.5 : 2;
+      ctx.strokeStyle = hit ? '#ffe7a8' : COL.rock; ctx.stroke();
+      // inner facet
+      ctx.strokeStyle = 'rgba(139,92,246,0.35)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-rk.r * 0.4, -rk.r * 0.2); ctx.lineTo(rk.r * 0.1, rk.r * 0.3); ctx.lineTo(rk.r * 0.45, -rk.r * 0.1); ctx.stroke();
+    }
     // ore veins
     for (var v = 0; v < rk.veins.length; v++) {
       var ve = rk.veins[v];
-      ctx.fillStyle = COL.gold;
+      ctx.fillStyle = rk.iron ? COL.green : COL.gold;
       ctx.globalAlpha = 0.85;
-      ctx.beginPath(); ctx.arc(ve.x * rk.r, ve.y * rk.r, 1.6 * ve.s, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(ve.x * rk.r, ve.y * rk.r, (rk.lode ? 3 : 1.6) * ve.s, 0, 6.283); ctx.fill();
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+    if (rk.lode) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, rk.x, rk.y, rk.r * 1.5, COL.gold, 0.22 + 0.08 * Math.sin((rk.lt || 0) * 3)); ctx.restore();
+    }
     // damage crack ring while being mined
     if (rk.hp < rk.maxHp) {
       var f = 1 - C(rk.hp / rk.maxHp, 0, 1);
@@ -805,13 +959,13 @@
       ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(a1.x, a1.y); ctx.stroke();
     }
     ctx.restore();
-    var blink = p.inv > 0 && S.phase === 'play' && g.state() === 'play' && Math.floor(t * 16) % 2 === 0;
+    var blink = p.inv > 0 && S.phase === 'play' && g.state() === 'play' && g.begun !== false && Math.floor(t * 16) % 2 === 0;
     if (blink) return;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     glow(ctx, p.x, p.y, 30, COL.cyan, 0.7);
     ctx.restore();
     ctx.save();
-    ctx.translate(p.x, p.y); ctx.rotate(p.ang);
+    ctx.translate(p.x, p.y); ctx.rotate(p.ang); ctx.scale(1.25, 1.25);
     // flame
     if (p.thr > 0.05) {
       var fl = 8 + p.thr * 12 + Math.random() * 4;
@@ -836,15 +990,24 @@
     var p = S.p;
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
     for (var i = 0; i < S.beams.length; i++) {
-      var e = S.beams[i].e;
+      var bm = S.beams[i], e = bm.e;
       var a = Math.atan2(e.y - p.y, e.x - p.x), sx = p.x + Math.cos(a) * 10, sy = p.y + Math.sin(a) * 10;
       var ex = e.x - Math.cos(a) * (e.r || 8) * 0.8, ey = e.y - Math.sin(a) * (e.r || 8) * 0.8;
       var jit = Math.sin(g.t * 70 + i) * 1.2;
-      ctx.strokeStyle = 'rgba(53,217,242,0.35)'; ctx.lineWidth = 7 + jit;
-      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
-      ctx.strokeStyle = 'rgba(220,252,255,0.95)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
-      glow(ctx, ex, ey, 14 + jit * 2, COL.gold, 0.9);
+      if (bm.hot) {
+        ctx.strokeStyle = 'rgba(255,209,102,0.45)'; ctx.lineWidth = 12 + jit * 2;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,248,220,1)'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+        glow(ctx, ex, ey, 22 + jit * 3, COL.gold, 1);
+      } else {
+        ctx.strokeStyle = bm.dead ? 'rgba(138,147,191,0.3)' : 'rgba(53,217,242,0.28)'; ctx.lineWidth = 5 + jit;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.strokeStyle = bm.dead ? 'rgba(180,190,220,0.6)' : 'rgba(220,252,255,0.8)'; ctx.lineWidth = 1.4;
+        ctx.setLineDash(bm.dead ? [3, 5] : []);
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
+        glow(ctx, ex, ey, 10 + jit * 2, bm.dead ? '#8a93bf' : COL.cyan, 0.7);
+      }
     }
     ctx.restore();
   }
@@ -856,8 +1019,11 @@
     if (S.flare) drawFlare(ctx, S.flare, t);
     // laser range hint (very faint)
     if (S.phase === 'play') {
-      ctx.strokeStyle = 'rgba(53,217,242,0.07)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(53,217,242,0.08)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(S.p.x, S.p.y, laserRange(), 0, 6.283); ctx.stroke();
+      // the hot ring: rocks whose edge is inside it are cut fast
+      ctx.strokeStyle = 'rgba(255,209,102,' + (S.hotT > 0 ? 0.32 : 0.16) + ')'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 6]);
+      ctx.beginPath(); ctx.arc(S.p.x, S.p.y, hotR() + 4, g.t * 0.6, g.t * 0.6 + 6.283); ctx.stroke(); ctx.setLineDash([]);
     }
     // ore
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -922,7 +1088,8 @@
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, wk.x, wk.y, 10, COL.cyan, 0.5); ctx.restore();
         ctx.beginPath(); ctx.moveTo(wk.x - Math.cos(wk.a) * wk.l, wk.y - Math.sin(wk.a) * wk.l); ctx.lineTo(wk.x + Math.cos(wk.a) * wk.l, wk.y + Math.sin(wk.a) * wk.l); ctx.stroke();
       }
-      TA.text(ctx, 'HULL BREACHED', W / 2, H * 0.2, 22, COL.pink);
+      ctx.fillStyle = 'rgba(8,10,18,0.7)'; ctx.fillRect(0, H * 0.42 - 26, W, 52);
+      TA.text(ctx, 'HULL BREACHED', W / 2, H * 0.42, 26, COL.pink);
     }
     // touch target marker
     if (S.steer && S.steer.tx != null && S.phase === 'play') {
@@ -962,46 +1129,50 @@
     ctx.fillStyle = 'rgba(8,10,18,0.72)'; ctx.fillRect(0, 0, W, TOP);
     ctx.strokeStyle = 'rgba(139,92,246,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, TOP + 0.5); ctx.lineTo(W, TOP + 0.5); ctx.stroke();
     // hull pips
-    TA.text(ctx, 'HULL', 12, 13, 9, '#8a93bf', 'left', '700');
+    TA.text(ctx, 'HULL', 10, 12, 11, '#9aa3cc', 'left', '800');
     for (var i = 0; i < S.maxHull; i++) {
-      var on = i < S.hull, x = 18 + i * 17, y = 30;
+      var on = i < S.hull, x = 17 + i * 18, y = 31;
       ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 2);
       ctx.globalAlpha = on && S.hull === 1 ? 0.55 + 0.45 * Math.abs(Math.sin(t * 6)) : 1;
-      ctx.fillStyle = on ? COL.cyan : 'rgba(255,255,255,0.12)';
-      ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-6, -6); ctx.lineTo(-3, 0); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = on ? COL.cyan : 'rgba(255,255,255,0.14)';
+      ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-7, -7); ctx.lineTo(-3, 0); ctx.lineTo(-7, 7); ctx.closePath(); ctx.fill();
       ctx.restore();
     }
     ctx.globalAlpha = 1;
     // fuel
-    var fx0 = 76, fw = 140, fr = C(S.fuel / maxFuel(), 0, 1), low = fr < 0.22;
-    TA.text(ctx, 'FUEL', fx0, 13, 9, low ? COL.pink : '#8a93bf', 'left', '700');
-    ctx.fillStyle = 'rgba(255,255,255,0.1)'; TA.rrect(ctx, fx0, 22, fw, 12, 6); ctx.fill();
+    var fx0 = 72, fw = 146, fr = C(S.fuel / maxFuel(), 0, 1), low = fr < 0.22 && S.phase === 'play';
+    if (low) { ctx.globalAlpha = 0.65 + 0.35 * Math.sin(t * 8); TA.text(ctx, 'FUEL LOW: GRAB ORE', fx0, 12, 11, COL.pink, 'left', '800'); ctx.globalAlpha = 1; }
+    else TA.text(ctx, 'FUEL', fx0, 12, 11, '#9aa3cc', 'left', '800');
+    ctx.fillStyle = 'rgba(255,255,255,0.1)'; TA.rrect(ctx, fx0, 23, fw, 14, 7); ctx.fill();
     ctx.fillStyle = low ? (Math.floor(t * 6) % 2 ? COL.pink : '#ff9acb') : fr < 0.45 ? COL.gold : COL.cyan;
-    if (fr > 0.01) { TA.rrect(ctx, fx0, 22, Math.max(12, fw * fr), 12, 6); ctx.fill(); }
-    // sector quota
-    var qx = 236, qw = W - qx - 12, qr = C(S.got / S.quota, 0, 1);
-    TA.text(ctx, 'SECTOR ' + S.sector, qx, 13, 9, '#8a93bf', 'left', '700');
-    TA.text(ctx, Math.min(S.got, S.quota) + ' / ' + S.quota + ' ore', W - 12, 13, 9, COL.gold, 'right', '700');
-    ctx.fillStyle = 'rgba(255,255,255,0.1)'; TA.rrect(ctx, qx, 22, qw, 12, 6); ctx.fill();
-    ctx.fillStyle = COL.gold; if (qr > 0.01) { TA.rrect(ctx, qx, 22, Math.max(12, qw * qr), 12, 6); ctx.fill(); }
+    if (fr > 0.01) { TA.rrect(ctx, fx0, 23, Math.max(14, fw * fr), 14, 7); ctx.fill(); }
+    // sector goal
+    var qx = 232, qw = W - qx - 10;
+    TA.text(ctx, 'SECTOR ' + S.sector, qx, 12, 11, '#9aa3cc', 'left', '800');
+    var qr, ql, qc = COL.gold;
+    if (S.sector === LODE_SECTOR) { qr = S.won ? 1 : S.lode ? C(1 - S.lode.hp / S.lode.maxHp, 0, 1) : 0; ql = S.won ? 'lode cracked' : 'lode ' + Math.round(qr * 100) + '%'; qc = '#ffe7a8'; }
+    else { qr = C(S.got / Math.max(1, S.quota), 0, 1); ql = Math.min(S.got, S.quota) + '/' + S.quota + ' ore'; }
+    TA.text(ctx, ql, W - 10, 12, 11, qc, 'right', '800');
+    ctx.fillStyle = 'rgba(255,255,255,0.1)'; TA.rrect(ctx, qx, 23, qw, 14, 7); ctx.fill();
+    ctx.fillStyle = qc; if (qr > 0.01) { TA.rrect(ctx, qx, 23, Math.max(14, qw * qr), 14, 7); ctx.fill(); }
     // combo
     if (S.combo > 2 && S.phase === 'play') {
       var m = mult();
-      TA.text(ctx, S.combo + ' ore chain' + (m > 1 ? '  x' + m : ''), W - 12, TOP + 16, 13, m > 1 ? COL.gold : '#c9d6ff', 'right');
-      ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(W - 112, TOP + 28, 100, 3);
-      ctx.fillStyle = COL.gold; ctx.fillRect(W - 112, TOP + 28, 100 * C(S.comboT / COMBO_T, 0, 1), 3);
+      TA.text(ctx, S.combo + ' ore chain' + (m > 1 ? '  x' + m : ''), W - 12, TOP + 18, 14, m > 1 ? COL.gold : '#c9d6ff', 'right');
+      ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(W - 112, TOP + 30, 100, 3);
+      ctx.fillStyle = COL.gold; ctx.fillRect(W - 112, TOP + 30, 100 * C(S.comboT / COMBO_T, 0, 1), 3);
     }
-    if (S.phase === 'play' && S.fuel < maxFuel() * 0.22) {
-      ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 8);
-      TA.text(ctx, 'LOW FUEL: MINE ORE', W / 2, TOP + 16, 13, COL.pink);
-      ctx.globalAlpha = 1;
-    }
-    // banner
+    if (S.callouts.length && S.phase === 'play' && S.bannerT <= 0.2) drawCallout(ctx, S.callouts[0]);
+    // banner: mid-field, on its own dark band, never on the HUD
     if (S.bannerT > 0 && S.phase !== 'shop') {
-      var a = C(S.bannerT / 0.4, 0, 1), sc = 1 + Math.max(0, S.bannerT - 1.4) * 0.6;
+      var a = C(S.bannerT / 0.4, 0, 1), sc = 1 + Math.max(0, S.bannerT - (S.bannerT > 2.6 ? 2.8 : 2.2)) * 0.6;
+      var by = H * 0.40;
+      ctx.globalAlpha = a * 0.75; ctx.fillStyle = 'rgba(8,10,18,0.8)'; ctx.fillRect(0, by - 30, W, S.sub ? 76 : 56);
       ctx.globalAlpha = a;
-      TA.text(ctx, S.banner, W / 2, H * 0.34, Math.round(30 * sc), S.banner.indexOf('FLAWLESS') === 0 ? COL.gold : '#ffffff');
-      if (S.sub) TA.text(ctx, S.sub, W / 2, H * 0.34 + 30, 14, S.banner.indexOf('SECTOR ') === 0 ? '#b9c2e6' : COL.gold, 'center', '700');
+      ctx.font = '800 26px system-ui, -apple-system, "Segoe UI", sans-serif';
+      var bw = ctx.measureText(S.banner).width, fs = Math.min(26, Math.floor(26 * (W - 30) / Math.max(1, bw)));
+      TA.text(ctx, S.banner, W / 2, by, Math.round(fs * sc), S.banner.indexOf('FLAWLESS') === 0 ? COL.gold : S.bannerCol);
+      if (S.sub) TA.text(ctx, S.sub, W / 2, by + 30, 14, S.banner.indexOf('SECTOR ') === 0 ? '#c9d2f0' : COL.gold, 'center', '700');
       ctx.globalAlpha = 1;
     }
     if (S.phase === 'shop') drawShop(g, ctx);
@@ -1071,16 +1242,20 @@
     window.__oreDrift = {
       S: function () { return S; }, shipStep: shipStep, planFlare: planFlare, wantToward: wantToward, flareHits: flareHits,
       K: { W: W, H: H, VMAX: VMAX, ACC: ACC, SHIP_R: SHIP_R, FLARE_WARN: FLARE_WARN, TOP: TOP, ROCK_VMAX: ROCK_VMAX },
-      diff: { rockSpeed: rockSpeed, rockTarget: rockTarget, mineSpeed: mineSpeed, droneSpeed: droneSpeed, flareGap: flareGap, quotaFor: quotaFor },
+      diff: { rockSpeed: rockSpeed, rockTarget: rockTarget, mineSpeed: mineSpeed, droneSpeed: droneSpeed, flareGap: flareGap, quotaFor: quotaFor, drain: drain },
+      hotR: hotR, magnetR: magnetR, LODE_SECTOR: LODE_SECTOR,
       laserRange: laserRange, costOf: costOf, buy: function (i) { buy(TA.current, i); }
     };
   }
   TA.run({
     slug: 'ore-drift', width: W, height: H, maxScale: 1.25,
     coachAt: 0.1,
+    /* the ship waits for the first touch, so fuel never drains before the player acts */
+    waitForInput: true, coachIn: 'pill', waitAt: 0.72,
+    get waitText() { return window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 'Touch and drag to fly' : 'Hold the mouse or press an arrow key to fly'; },
     modes: [
-      { id: 'endless', label: 'Endless', hint: 'Sectors get harder forever. Mines from sector 2, flares from 3, drones from 4.' },
-      { id: 'daily', label: "Today's run", hint: 'The same seeded rock field and upgrade offers for everyone today. Your best for today is kept.' }
+      { id: 'endless', label: 'Endless', hint: 'Five sectors, each with one new danger, then the Motherlode in sector 6. The drift goes on after it.' },
+      { id: 'daily', label: "Today's run", hint: 'The same rock field and upgrade offers for everyone today. Crack the Motherlode to finish. Your best for today is kept.' }
     ],
     seedSalt: 43,
     setup: function (g) { newRun(g); },

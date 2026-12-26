@@ -101,7 +101,7 @@
 <div class="overlay-card">
 <p class="gp-ov-kicker">Ready to play</p>
 <h2>Sonar Dive</h2>
-<p>Your sub sinks through a cave in total darkness. <strong>Tap</strong> to send a sonar ping: a ring of light shows the walls, mines and pearls for about two seconds, then the dark returns. Pings recharge slowly, so <strong>remember the way</strong>. Three hull hits end the dive.</p>
+<p>Your sub sinks through a cave in total darkness. <strong>Tap</strong> to send a sonar ping: a ring of light shows the walls, mines and pearls for about two seconds, then the dark returns. Pings recharge slowly, so <strong>remember the way</strong>. Three hull hits end the dive. Reach the <strong>sea floor</strong> at 1200 m to beat the cave.</p>
 <div class="chips mode-row" id="modeRow" role="group" aria-label="Game mode"></div>
 <p class="mode-hint" id="modeHint"></p>
 <button class="btn btn-primary btn-lg" id="startBtn" type="button">▶ Start Game</button>
@@ -144,7 +144,9 @@
 <li><strong>Mines:</strong> shallow mines blink a faint red light now and then. Below 400 m they are silent, so only your sonar shows them.</li>
 <li><strong>Pearls:</strong> 10 points each, gold ones 40. Grab one while your sonar is dark, from memory, for a <strong>Blind</strong> double score.</li>
 <li><strong>Glowing fish</strong> light up the rock around them. Swim into one for a free extra-wide ping.</li>
-<li><strong>Score:</strong> one point per metre, plus pearls. The cave narrows and the current quickens the deeper you go.</li>
+<li><strong>Stages:</strong> the dive has 5 stages, from the Sunless Shelf to the Hadal Deep. The top bar shows your stage and how far it is to the next one, and every stage you reach adds 50 points and repairs one hull point. At 1200 m the cave opens onto the <strong>sea floor</strong>: land there to beat the cave, with a bonus of 500 plus 150 for each hull point left.</li>
+<li><strong>New things:</strong> the first mine, gold pearl, glowing fish, hull patch and fork in a dive each get a NEW label and a quick glimpse of light.</li>
+<li><strong>Score:</strong> one point per metre, plus pearls and bonuses. The cave narrows and the current quickens the deeper you go.</li>
 <li><strong>Fair caves:</strong> each stretch of cave is tested before you reach it. A sub moving at half your top side speed must be able to get through it in a gap at least 46 px wide (your sub is 26 px long), and no side branch may be a dead end. Stretches that fail are rebuilt.</li>
 <li><strong>Today's run</strong> gives everyone the same cave, mines and pearls for the day.</li>
 <li>Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause. Your best score is saved on this device only.</li>
@@ -216,7 +218,7 @@ P.paintBest();})();</script>
 </footer>
 <script src="../js/arcade.js?v=20261226-12"></script>
 <script src="../js/kit.js?v=20261226-11"></script>
-<script src="../js/sonar-dive.js?v=20261226-fx"></script>
+<script src="../js/sonar-dive.js?v=20261226-13"></script>
 <script src="../js/games-data.js?v=20261226-12" defer></script>
 <script src="../js/motion.js?v=20261225-5" defer></script>
 <script src="../js/achievements.js?v=20261225-6" defer></script>

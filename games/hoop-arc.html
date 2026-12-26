@@ -101,11 +101,11 @@
 <div class="overlay-card">
 <p class="gp-ov-kicker">Ready to play</p>
 <h2>Hoop Arc</h2>
-<p>Drag up from the ball and let go to throw. <strong>Every make adds time</strong> to the shot clock. Swish it clean to build a combo, and keep scoring as the hoop starts to move.</p>
+<p>Drag up from the ball and let go to throw. Clear <strong>seven stages</strong> on a rooftop court at night to win the title. Every make adds time to the shot clock, and the <strong>gold deep ball</strong> far back scores double.</p>
 <div class="chips mode-row" id="modeRow" role="group" aria-label="Game mode"></div>
 <p class="mode-hint" id="modeHint"></p>
 <button class="btn btn-primary btn-lg" id="startBtn" type="button">▶ Start Game</button>
-<p class="keys-hint">Phone or mouse: drag up and let go. Keys: ← → to aim, hold Space for power, let go to throw.</p>
+<p class="keys-hint">Phone or mouse: drag up from a ball and let go; tap the gold ball to shoot deep. Keys: ← → to aim, hold Space for power, let go to throw, X for the deep ball.</p>
 </div>
 </div>
 <div class="overlay hidden gp-ov-pause" id="pauseOverlay">
@@ -136,14 +136,16 @@
 <details class="panel gp-how" open>
 <summary>How to play</summary>
 <div class="panel-body">
-<p>You have a shot clock and a hoop. Every basket buys you more time, and every basket makes the next hoop a little harder. Each hoop is test thrown before you see it, so there is always a way in.</p>
+<p>A rooftop league at night: seven stages, each with a basket goal and one new thing. Clear them all to become rooftop champion, then play overtime for a record. Each hoop is test thrown before you see it, so there is always a way in.</p>
 <ul>
-<li><strong>Throw:</strong> press anywhere, drag up the way you want the ball to go, and let go. A longer drag is a harder throw. The dotted guide shows only the start of the arc, so the rest is your judgement.</li>
-<li><strong>Keyboard:</strong> <kbd>←</kbd> <kbd>→</kbd> to aim (<kbd>↑</kbd> <kbd>↓</kbd> for fine aim), hold <kbd>Space</kbd> and power rises and falls, let go to throw.</li>
-<li><strong>Shot clock:</strong> it starts on your first throw. A make adds time, a swish adds more. When it hits zero a ball still in the air can win it at the buzzer.</li>
+<li><strong>Throw:</strong> press on or near the ball, drag up the way you want it to go, and let go. A longer drag is a harder throw. The dotted guide shows the start of the arc; it is long in the warm-up and gets shorter stage by stage. After a miss you are told if it was short or long.</li>
+<li><strong>Keyboard:</strong> <kbd>←</kbd> <kbd>→</kbd> to aim (<kbd>↑</kbd> <kbd>↓</kbd> for fine aim), hold <kbd>Space</kbd> and power rises and falls, let go to throw. <kbd>X</kbd> switches between the near ball and the deep ball.</li>
+<li><strong>Stages:</strong> the goal is shown under the clock (for example "Stage 3/7 Moving hoop" with a dot per basket). The stages bring in, one at a time, the deep ball, a sliding hoop, a bobbing hoop, night wind, defender drones and the title game with a smaller rim. Clearing a stage adds 5 seconds and a bonus.</li>
+<li><strong>Shot clock:</strong> in the warm-up it waits for your first basket. After that a make adds time and a swish or deep shot adds more. When it hits zero a ball still in the air can win it at the buzzer.</li>
+<li><strong>Deep ball:</strong> from stage 2 a gold ball sits far back. Tap it (or press <kbd>X</kbd>) to shoot from there: a make scores double and adds extra time, but it is a longer, harder shot.</li>
 <li><strong>Swish:</strong> a basket that touches neither rim nor board raises your multiplier, up to x5. Two swishes in a row set the ball on fire. Any other basket resets it.</li>
 <li><strong>Bank shots</strong> off the backboard count and earn a bonus. The rim bounces for real, so a soft shot can still roll in.</li>
-<li><strong>It gets harder:</strong> the hoop starts to slide, then bobs, then wind blows (the arrow at the top shows it), the rim shrinks and pink defenders move across your path.</li>
+<li><strong>Overtime:</strong> after the title every hoop mixes two or more moving parts, the rim keeps shrinking and makes add less time. The city's windows light up as your league goes on.</li>
 <li><strong>Today's run</strong> gives everyone the same hoops in the same order for the day.</li>
 <li>Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause. Your best score is saved on this device only.</li>
 </ul>
@@ -214,7 +216,7 @@ P.paintBest();})();</script>
 </footer>
 <script src="../js/arcade.js?v=20261226-12"></script>
 <script src="../js/kit.js?v=20261226-11"></script>
-<script src="../js/hoop-arc.js?v=20261226-fx"></script>
+<script src="../js/hoop-arc.js?v=20261226-13"></script>
 <script src="../js/games-data.js?v=20261226-12" defer></script>
 <script src="../js/motion.js?v=20261225-5" defer></script>
 <script src="../js/achievements.js?v=20261225-6" defer></script>

@@ -101,7 +101,7 @@
 <div class="overlay-card">
 <p class="gp-ov-kicker">Ready to play</p>
 <h2>Ring Sort</h2>
-<p>Tap a peg to lift its top ring, then tap another peg to drop it. A ring can only land on an <strong>empty peg</strong> or on a ring of <strong>the same colour</strong>, and each peg holds only so many. Sort every peg to a single colour.</p>
+<p>Tap a peg to lift its top ring, then tap another peg to drop it. A ring can only land on an <strong>empty peg</strong> or on a ring of <strong>the same colour</strong>, and each peg holds only so many. Sort every peg to a single colour. New rules arrive as you go, up to the final level 20.</p>
 <div class="chips mode-row" id="modeRow" role="group" aria-label="Game mode"></div>
 <p class="mode-hint" id="modeHint"></p>
 <button class="btn btn-primary btn-lg" id="startBtn" type="button">▶ Start Game</button>
@@ -144,7 +144,8 @@
 <li><strong>Locked pegs:</strong> a padlock shows a key colour. The peg and its rings stay frozen until you fill another peg with that colour; then the lock springs open for good.</li>
 <li><strong>Moves and stars:</strong> finish within par for 3 stars, a little over par for 2, and before the move limit for 1. The bar at the top shows all three zones.</li>
 <li><strong>Undo, hint, reset:</strong> 3 undos per level give the move back. A hint shows a good next move but costs 25 points and caps that level at 2 stars. Reset starts the level over, but the move count keeps going.</li>
-<li><strong>Endless:</strong> levels grow from 3 colours to 8, with taller pegs, more pairs and more locks. Running out of moves costs one of 3 hearts and you try the level again. A 3-star level gives a heart back.</li>
+<li><strong>New rules:</strong> after level 15 a new rule arrives one level at a time, with a glowing NEW label on its peg: a <strong>tinted peg</strong> takes only its own colour, a <strong>bolted ring</strong> never leaves the bottom of its peg, a level with only one spare peg, and pegs six rings tall.</li>
+<li><strong>Endless:</strong> 20 levels grow from 3 colours to 8, with taller pegs, more pairs and more locks. Level 20 is the final level, with every rule at once: sort it for a bonus and full hearts. After it, Encore levels give less and less room past par. Running out of moves costs one of 3 hearts and you try the level again. A 3-star level gives a heart back (not in Encore).</li>
 <li><strong>Today's run</strong> gives everyone the same 5 levels for the day. Running out of moves there just scores that level 0.</li>
 <li>Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause. Your best score is saved on this device only.</li>
 </ul>
@@ -215,7 +216,7 @@ P.paintBest();})();</script>
 </footer>
 <script src="../js/arcade.js?v=20261226-12"></script>
 <script src="../js/kit.js?v=20261226-11"></script>
-<script src="../js/ring-sort.js?v=20261226-fx"></script>
+<script src="../js/ring-sort.js?v=20261226-13"></script>
 <script src="../js/games-data.js?v=20261226-12" defer></script>
 <script src="../js/motion.js?v=20261225-5" defer></script>
 <script src="../js/achievements.js?v=20261225-6" defer></script>

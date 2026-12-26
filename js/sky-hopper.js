@@ -41,6 +41,28 @@
   ];
   var BOUNCE_TUNE = [0, 2, 4, 2, 5, 4, 7, 5, 4, 2, 4, 5];
 
+  /* ---------- the climb: six named stages, then the stars ----------
+     Each stage brings one new thing, introduced on its own. Dusk is the warm-up:
+     wide ledges, short hops, and a fall is caught for free. */
+  var STAGES = [
+    { h: 0, name: 'Dusk', intro: 'Wide ledges, falls are caught free' },
+    { h: 400, name: 'Night', intro: 'New: sliding ledges' },
+    { h: 1000, name: 'Aurora', intro: 'New: ledges that crumble' },
+    { h: 1700, name: 'Outer Space', intro: 'New: solar wind and cloud puffs' },
+    { h: 2500, name: 'Nebula', intro: 'New: storm sparks, dodge them' },
+    { h: 3400, name: 'Starlight', intro: 'Last stage, the stars are close' }
+  ];
+  var STARS_H = 4400;                         // the ending: the lantern joins the stars
+  var DS = [0, 0.16, 0.34, 0.52, 0.7, 0.86, 1]; // difficulty at the start of each stage
+  var FLAMES = 3, EMBERS_PER_FLAME = 30;
+  function stageAt(h) { var s = 0; for (var i = 1; i < STAGES.length; i++) if (h >= STAGES[i].h) s = i; return s; }
+  function stageEnd(s) { return s + 1 < STAGES.length ? STAGES[s + 1].h : STARS_H; }
+  function diffAt(h) {
+    if (h >= STARS_H) return 1;
+    var s = stageAt(h), f = (h - STAGES[s].h) / (stageEnd(s) - STAGES[s].h);
+    return DS[s] + (DS[s + 1] - DS[s]) * 0.4 * f;
+  }
+
   /* ---------- small helpers ---------- */
   function wrapX(x) { return ((x % W) + W) % W; }
   function wrapDx(d) { return ((d % W) + W * 1.5) % W - W / 2; }
@@ -175,13 +197,13 @@
     ground.path = true;
     S.plats.push(ground);
     S.lastPath = ground; S.genTop = START_Y;
-    S.windTop = START_Y + 3900; S.nextGlide = START_Y + 2600; S.lastSparkY = 0;
+    S.windTop = START_Y + STAGES[3].h * UNIT; S.nextGlide = START_Y + 2600; S.lastSparkY = 0;
     S.springLeft = 0; S.stepN = 0; S.genFails = 0; S.genTries = 0;
   }
   function ensureWind(upto) {
     var r = S.rng;
     while (S.windTop < upto) {
-      var h = heightOf(S.windTop), d = C(h / 3000, 0, 1);
+      var h = heightOf(S.windTop), d = C((diffAt(h) - DS[3]) / (1 - DS[3]), 0, 1);
       var hg = r.range(150, 230);
       S.winds.push({ y0: S.windTop, y1: S.windTop + hg, f: (r() < 0.5 ? -1 : 1) * r.range(55, 60 + 40 * d) });
       S.windTop += hg + r.range(800, 1700 - 500 * d);
@@ -192,7 +214,8 @@
     return false;
   }
   function pickType(r, h, d) {
-    var wN = 1, wM = h > 150 ? 0.18 + 0.42 * d : 0, wC = h > 300 ? 0.12 + 0.3 * d : 0, wL = h > 650 ? 0.1 + 0.25 * d : 0;
+    var s = stageAt(h);
+    var wN = 1, wM = s >= 1 ? 0.18 + 0.42 * d : 0, wC = s >= 2 ? 0.12 + 0.3 * d : 0, wL = s >= 3 ? 0.1 + 0.25 * d : 0;
     var x = r() * (wN + wM + wC + wL);
     if ((x -= wN) < 0) return 'normal';
     if ((x -= wM) < 0) return 'move';
@@ -200,29 +223,31 @@
     return 'cloud';
   }
   function genStep() {
-    var r = S.rng, prev = S.lastPath, h = heightOf(prev.y), d = C(h / 3000, 0, 1);
+    var r = S.rng, prev = S.lastPath, h = heightOf(prev.y), d = diffAt(h);
+    var stg = stageAt(h), duskF = C(h / STAGES[1].h, 0, 1), dusk = stg === 0;
     ensureWind(prev.y + 1000);
     var spring = !!prev.spring;
     var lo, hi;
     if (spring) { lo = 275; hi = 345 + 25 * d; }
+    else if (dusk) { lo = 46 + 6 * duskF; hi = 64 + 18 * duskF; }   // Dusk: short, gentle hops
     else { lo = 50 + 45 * d; hi = 84 + 44 * d; if (h > 1500) lo += 6; }
-    if (S.stepN < 4) { lo = 55; hi = 76; }
+    if (S.stepN < 4) { lo = 50; hi = 66; }
     var gap = r.range(lo, hi);
     var type = S.stepN < 3 ? 'normal' : pickType(r, h, d);
     var willSpring = false;
     if (S.springLeft > 0) { willSpring = true; S.springLeft--; }
-    else if (h > 110 && S.stepN > 5 && r() < 0.055 + 0.05 * d) {
+    else if (h > 150 && S.stepN > 5 && r() < (dusk ? 0.07 : 0.055 + 0.05 * d)) {
       willSpring = true;
       S.springLeft = (h > 800 && r() < 0.4) ? r.int(1, 2) : 0;
     }
     if (willSpring && (type === 'crumble' || type === 'cloud')) type = 'normal';
     if (type === 'move' && nearWind(prev.y + gap)) type = 'normal'; // no sliding platforms around wind bands
-    var w = Math.round(78 - 22 * d + r.range(-5, 5));
+    var w = Math.round((dusk ? 104 - 22 * duskF : 78 - 22 * d) + r.range(-5, 5));
     if (type === 'cloud') w += 6;
     var cand = makePlat(type, 0, prev.y + gap, w);
     cand.path = true;
     if (type === 'move') { cand.amp = r.range(28, 55 + 55 * d); cand.om = Math.min(r.range(0.9, 1.35 + 1.0 * d), (95 + 55 * d) / cand.amp); cand.ph = r() * 6.283; if (prev.type === 'move') { cand.om = prev.om; cand.amp = Math.min(cand.amp, (95 + 55 * d) / cand.om); } }
-    var maxdx = 70 + 120 * d;
+    var maxdx = dusk ? 55 + 25 * duskF : 70 + 120 * d;
     var x = prev.cx + r.range(-maxdx, maxdx);
     placeX(cand, x);
     if (willSpring) cand.spring = { off: r.range(-(w / 2 - 15), w / 2 - 15), w: 26, t: 0 };
@@ -251,7 +276,7 @@
     if (!spring && gap > 62 && S.stepN > 2 && r() < 0.6 - 0.35 * d) {
       var dy = gap * r.range(0.35, 0.65);
       var dtp = 'normal', rr = r();
-      if (h > 300 && rr < 0.4) dtp = 'crumble'; else if (h > 650 && rr < 0.7) dtp = 'cloud';
+      if (stg >= 2 && rr < 0.4) dtp = 'crumble'; else if (stg >= 3 && rr < 0.7) dtp = 'cloud';
       var dec = makePlat(dtp, 0, prev.y + dy, Math.round(w * 0.9));
       var tryX = r() * W, good = false;
       for (var k = 0; k < 6 && !good; k++) {
@@ -295,7 +320,7 @@
     }
 
     // drifting storm sparks
-    if (h > 1200 && !spring && gap >= 90 && cand.y - S.lastSparkY > 480 - 160 * d && r() < 0.22 + 0.28 * d) {
+    if (stg >= 4 && !spring && gap >= 90 && cand.y - S.lastSparkY > 480 - 160 * d && r() < 0.22 + 0.28 * d) {
       var spY = prev.y + gap * 0.5 + r.range(-6, 6);
       S.sparks.push({ x: r() * W, y: spY, yy: spY, vx: (r() < 0.5 ? -1 : 1) * r.range(26, 36 + 34 * d), ph: r() * 6.283, dead: false });
       S.lastSparkY = spY;
@@ -316,7 +341,9 @@
       springChain: 0, glideT: 0, stunT: 0, zapT: 0, def: 0, defV: 0, tilt: 0, blinkT: 2, smileT: 0,
       banner: null, stageShown: 0, noteI: 0, bounces: 0, trail: [], trailT: 0,
       bestAlt0: 0, passedBest: false, lastScore: -1, lastH: -1, danger: 0, windSnd: 0, windWas: 0,
-      shoot: [], bgl: [], stars: [], clouds: [], zaps: 0, clock: 0, overSent: false
+      shoot: [], bgl: [], stars: [], clouds: [], zaps: 0, clock: 0, overSent: false,
+      flames: FLAMES, catches: 0, freeCatches: 0, rescue: null, graceT: 0, lastPl: null, flameGainT: 0,
+      stage: 0, won: false, wonT: 0, finishT: 0, bonus: 0, seen: {}, callouts: [], nextFlameAt: EMBERS_PER_FLAME
     };
     newWorld(g.rng);
     S.bestAlt0 = TA.store.get(bestAltKey(g), 0) || 0;
@@ -331,7 +358,9 @@
   // after Starlight the later skies come round again, so long climbs keep changing colour
   function skyIdx(i) { return i < SKIES.length ? i : 2 + ((i - SKIES.length) % (SKIES.length - 2)); }
   function currentSky(h) {
-    var sf = h / 1000, i = Math.floor(sf), f = sf - i;
+    var i, f;
+    if (h < STARS_H) { i = stageAt(h); f = (h - STAGES[i].h) / (stageEnd(i) - STAGES[i].h); }
+    else { var e = (h - STARS_H) / 1000; i = STAGES.length - 1 + Math.floor(e); f = e - Math.floor(e); }
     var k = smooth((f - 0.86) / 0.14);
     var a = SKIES[skyIdx(i)], b = SKIES[skyIdx(i + 1)];
     return { a: a, b: b, k: k, name: (k > 0.5 ? b : a).name };
@@ -357,8 +386,10 @@
   /* ---------- play ---------- */
   function land(g, pl) {
     var p = S.p, x = p.x, y = sy(pl.y);
+    if (pl.path) S.lastPl = pl;
+    S.onPl = pl;
     var onSpring = pl.spring && Math.abs(wrapDx(p.x - (pl.x + pl.spring.off))) < pl.spring.w / 2 + PH.FOOT;
-    if (S.chain >= 3) g.fx.text(x, y - 64, 'Chain of ' + S.chain + '!', '#ffe27a', 17);
+    if (S.chain >= 3) g.fx.text(C(x, 70, W - 70), y - 64, 'Chain of ' + S.chain + '!', '#ffe27a', 17);
     S.chain = 0;
     pl.hitT = 1;
     if (onSpring) {
@@ -371,7 +402,7 @@
       g.fx.shake(3 + Math.min(5, S.springChain), 0.15);
       g.buzz(12);
       S.def = -0.5; S.defV = 0;
-      if (S.springChain >= 2) g.fx.text(x, y + 24, 'Spring x' + S.springChain, '#ff8cc6', 16 + Math.min(8, S.springChain * 2));
+      if (S.springChain >= 2) g.fx.text(C(x, 60, W - 60), y + 24, 'Spring x' + S.springChain, '#ff8cc6', 16 + Math.min(8, S.springChain * 2));
     } else {
       p.vy = PH.V;
       S.springChain = 0;
@@ -403,9 +434,88 @@
     S.emberPts += pts;
     var x = e.x, y = sy(e.y);
     g.fx.burst(x, y, COL.ember, 8, 140, 2.4, 0.4);
-    g.fx.text(x, y - 14, '+' + pts, S.chain >= 5 ? '#ffe27a' : '#fff3d6', 13 + Math.min(9, S.chain));
+    g.fx.text(C(x, 24, W - 24), y - 14, '+' + pts, S.chain >= 5 ? '#ffe27a' : '#fff3d6', 13 + Math.min(9, S.chain));
     g.sfx('coin', Math.min(13, S.chain - 1));
     if (S.chain === 5 || S.chain === 10 || S.chain === 15 || S.chain === 20) { g.sfx('combo', S.chain / 2); g.fx.ring(x, y, '#ffe27a', 40, 0.3); }
+    // every 30 embers light a spare flame again (risky ember lines pay back in safety)
+    if (S.emberCount >= S.nextFlameAt) {
+      S.nextFlameAt += EMBERS_PER_FLAME;
+      if (S.flames < FLAMES && !S.won) {
+        S.flames++; S.flameGainT = 1;
+        g.fx.text(C(x, 50, W - 50), y - 34, '+1 flame', '#ffd27a', 18); g.sfx('power');
+      }
+    }
+  }
+
+  /* ---------- the catch: fireflies carry a falling lantern back to a ledge ---------- */
+  function catchTarget() {
+    var best = null, i, pl, lo = S.camY + 90, hi = S.camY + H * 0.55;
+    for (i = 0; i < S.plats.length; i++) {
+      pl = S.plats[i];
+      if (!pl.path || pl.dead || pl.type === 'ground' || pl.y < lo) continue;
+      if (pl.y > hi && best) continue;
+      if (!best || (pl.y < best.y)) best = pl;
+    }
+    return best;
+  }
+  function fall(g) {
+    var free = S.stage === 0 && !S.won;
+    if (!free && S.flames <= 0) { die(g); return; }
+    var pl = catchTarget();
+    if (!pl) { die(g); return; }
+    if (free) S.freeCatches++; else S.flames--;
+    S.catches++;
+    var p = S.p;
+    S.rescue = { t: 0, dur: 1.05, x0: p.x, y0: S.camY - 10, pl: pl, free: free };
+    S.chain = 0; S.springChain = 0; S.glideT = 0;
+    p.vx = 0; p.vy = 0; p.wv = 0;
+    g.fx.flash('#ffe9a8', 0.18); g.fx.shake(4, 0.2); g.buzz([20, 40, 20]);
+    TA.tone({ f: 392, f2: 784, d: 0.35, type: 'triangle', v: 0.14 });
+    TA.tone({ f: 587, f2: 1175, d: 0.3, type: 'sine', v: 0.08, at: 0.12 });
+    var msg = free ? 'Caught! Free in Dusk' : S.flames > 0 ? 'Caught! ' + S.flames + ' flame' + (S.flames > 1 ? 's' : '') + ' left' : 'Caught! Last flame used';
+    S.banner = { title: 'CAUGHT', sub: msg, t: 0, dur: 1.5, col: free ? '#a3e635' : '#ffd27a', small: true };
+  }
+  function rescueStep(g) {
+    var r = S.rescue, p = S.p, pl = r.pl;
+    r.t += PH.DT;
+    var k = C(r.t / r.dur, 0, 1), e = k * k * (3 - 2 * k);
+    var tx = pl.x + (pl.spring ? pl.spring.off : 0);
+    var dx = wrapDx(tx - r.x0);
+    p.x = wrapX(r.x0 + dx * e);
+    p.y = r.y0 + (pl.y + 16 - r.y0) * e + Math.sin(k * Math.PI) * 30;
+    p.vx = 0; p.vy = 0;
+    if (r.t >= r.dur) {
+      // set down right on the ledge, so the next bounce always starts from it
+      S.rescue = null; S.graceT = 1.8;
+      if (pl.dead) { pl.dead = false; pl.regrow = 0; pl.fade = 0; pl.popT = 1; }
+      p.x = wrapX(tx); p.y = pl.y;
+      land(g, pl);
+    }
+  }
+  function updateStage(g) {
+    var h = S.height, p = S.p;
+    if (!S.won && h >= STARS_H) { reachStars(g); return; }
+    var s = S.won ? STAGES.length + Math.floor((h - STARS_H) / 1000) : stageAt(h);
+    if (s <= S.stage) return;
+    S.stage = s;
+    var title, sub, col;
+    if (S.won) { var sk0 = SKIES[skyIdx(s - 1)]; title = 'BEYOND ' + (STARS_H + (s - STAGES.length) * 1000); sub = sk0.name + ' again, keep climbing'; col = sk0.accent; }
+    else { var sk = SKIES[s]; title = 'STAGE ' + (s + 1) + ': ' + STAGES[s].name.toUpperCase(); sub = STAGES[s].intro; col = sk.accent; }
+    S.banner = { title: title, sub: sub, t: 0, dur: 2.6, col: col };
+    g.sfx('win'); g.fx.flash(col, 0.18); g.fx.ring(p.x, sy(p.y) - 14, col, 160, 0.6);
+  }
+  function reachStars(g) {
+    S.won = true; S.wonT = S.time; S.stage = STAGES.length;
+    S.bonus = 1000 + 250 * S.flames;
+    S.flamesAtStars = S.flames; S.flames = 0;   // spare flames are cashed in: beyond the stars one fall ends it
+    S.banner = { title: 'YOU REACHED THE STARS', sub: '+' + S.bonus + ' bonus' + (g.mode === 'daily' ? '' : '. Beyond here one fall ends it'), t: 0, dur: 3.6, col: '#ffe27a' };
+    var x = S.p.x, y = sy(S.p.y);
+    for (var i = 0; i < 4; i++) g.fx.ring(x, y - 14, ['#ffe27a', '#35d9f2', '#f472b6', '#a3e635'][i], 120 + i * 50, 0.6 + i * 0.15);
+    g.fx.burst(x, y, '#ffe27a', 40, 360, 3.2, 0.9); g.fx.burst(x, y, '#ffffff', 24, 260, 2.4, 0.7);
+    g.fx.flash('#fff3c0', 0.35); g.fx.shake(6, 0.3); g.buzz([30, 40, 30, 40, 60]);
+    g.sfx('win');
+    for (var n = 0; n < 6; n++) TA.tone({ f: TA.note([0, 2, 4, 7, 9, 12][n], 392), d: 0.3, type: 'triangle', v: 0.12, at: n * 0.09 });
+    if (g.mode === 'daily') S.finishT = 2.6;
   }
 
   function zap(g, s) {
@@ -418,7 +528,7 @@
     g.fx.ring(x, y, '#ffffff', 60, 0.3);
     g.fx.flash('#bfe3ff', 0.35); g.fx.shake(9, 0.3); g.fx.hitstop(0.06);
     g.sfx('hurt'); TA.tone({ noise: true, f: 4000, f2: 800, d: 0.25, v: 0.2, hp: true }); g.buzz([20, 30, 40]);
-    g.fx.text(p.x, sy(p.y) - 44, 'Zapped!', '#bfe3ff', 18);
+    g.fx.text(C(p.x, 44, W - 44), sy(p.y) - 44, 'Zapped!', '#bfe3ff', 18);
   }
 
   function die(g) {
@@ -439,6 +549,8 @@
     if (S.glideT > 0) S.glideT -= PH.DT;
     if (S.stunT > 0) S.stunT -= PH.DT;
     if (S.zapT > 0) S.zapT -= PH.DT;
+    if (S.graceT > 0) S.graceT -= PH.DT;
+    if (S.rescue) { rescueStep(g); return; }
     var py = p.y;
     stepBody(p, S.stunT > 0 ? 0 : S.steer, S.glideT > 0);
     if (p.vy <= 0) {
@@ -470,11 +582,11 @@
       if (s.dead) continue;
       s.x = wrapX(s.x + s.vx * PH.DT);
       s.yy = s.y + Math.sin(S.time * 2.1 + s.ph) * 9;
-      if (S.zapT <= 0 && Math.hypot(wrapDx(p.x - s.x), cy - s.yy) < 19) zap(g, s);
+      if (S.zapT <= 0 && S.graceT <= 0 && Math.hypot(wrapDx(p.x - s.x), cy - s.yy) < 19) zap(g, s);
     }
     S.camY = camStep(S.camY, p);
     if (p.y > S.maxAlt) S.maxAlt = p.y;
-    if (p.y < S.camY - PH.DEATH) die(g);
+    if (p.y < S.camY - PH.DEATH) fall(g);
   }
 
   function shiftFx(g, dc) {
@@ -502,6 +614,71 @@
     return 0;
   }
 
+  /* ---------- first-sight callouts: each new thing gets a label the first time it shows ---------- */
+  var CALL = {
+    ember: ['EMBERS: CHAIN THEM', '#ffd27a'], spring: ['SPRING: BIG JUMP', '#ff8cc6'], move: ['THIS LEDGE SLIDES', '#c6a8ff'],
+    crumble: ['CRUMBLES AFTER ONE BOUNCE', '#ffb347'], cloud: ['PUFFS AWAY AFTER ONE BOUNCE', '#e6f4ff'],
+    wind: ['WIND PUSHES YOU SIDEWAYS', '#9fd0ff'], spark: ['SPARK: DODGE IT', '#ffe14d'], glide: ['FEATHER: FLOAT SLOWLY', '#9fe8ff']
+  };
+  function seeOnce(kind, ref) {
+    if (S.seen[kind]) return;
+    S.seen[kind] = true;
+    S.callouts.push({ kind: kind, ref: ref, t: 0, dur: 2.8 });
+    if (S.callouts.length === 1) TA.tone({ f: 880, f2: 1320, d: 0.09, type: 'sine', v: 0.06 });
+  }
+  function onView(alt) { var y = sy(alt); return y > 80 && y < H * 0.62; }
+  function scanCallouts() {
+    var i;
+    for (i = 0; i < S.plats.length; i++) {
+      var pl = S.plats[i];
+      if (pl.dead || !onView(pl.y)) continue;
+      if (pl.spring) seeOnce('spring', pl);
+      if (pl.type === 'move' || pl.type === 'crumble' || pl.type === 'cloud') seeOnce(pl.type, pl);
+    }
+    for (i = 0; i < S.embers.length; i++) if (!S.embers[i].got && onView(S.embers[i].y) && S.height > 15) { seeOnce('ember', S.embers[i]); break; }
+    for (i = 0; i < S.winds.length; i++) if (onView((S.winds[i].y0 + S.winds[i].y1) / 2)) seeOnce('wind', S.winds[i]);
+    for (i = 0; i < S.sparks.length; i++) if (!S.sparks[i].dead && onView(S.sparks[i].y)) seeOnce('spark', S.sparks[i]);
+    for (i = 0; i < S.glides.length; i++) if (!S.glides[i].got && onView(S.glides[i].y)) seeOnce('glide', S.glides[i]);
+  }
+  function calloutXY(c) {
+    var r = c.ref;
+    if (c.kind === 'wind') return { x: W / 2, y: sy((r.y0 + r.y1) / 2) };
+    if (c.kind === 'spark') return { x: r.x, y: sy(r.yy) - 14 };
+    if (c.kind === 'spring') return { x: r.x + r.spring.off, y: sy(r.y) - 16 };
+    if (c.kind === 'ember' || c.kind === 'glide') return { x: r.x, y: sy(r.y) - 14 };
+    return { x: r.x, y: sy(r.y) };
+  }
+  function drawCallout(ctx, c) {
+    var q = calloutXY(c), a = C(Math.min(c.t / 0.2, (c.dur - c.t) / 0.4), 0, 1), txt = CALL[c.kind][0], col = CALL[c.kind][1];
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.font = '800 13px system-ui, -apple-system, Segoe UI, sans-serif';
+    var w = ctx.measureText(txt).width + 22, h = 24;
+    var px = C(q.x, w / 2 + 6, W - w / 2 - 6), py = C(q.y - 34, 74, H - 60);
+    ctx.fillStyle = 'rgba(8,10,18,0.86)'; TA.rrect(ctx, px - w / 2, py - h / 2, w, h, 12); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke();
+    var tipX = C(q.x, px - w / 2 + 12, px + w / 2 - 12);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(tipX - 6, py + h / 2); ctx.lineTo(tipX + 6, py + h / 2); ctx.lineTo(tipX, py + h / 2 + 7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, px, py + 1);
+    ctx.restore();
+  }
+
+  function fmtT(t) { t = Math.round(t); return Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60); }
+  function overInfo(h, prevBest) {
+    var msg;
+    if (S.won && g0mode() === 'daily') msg = 'You reached the stars in ' + fmtT(S.wonT) + ' with ' + S.flamesAtStars + ' flame' + (S.flamesAtStars === 1 ? '' : 's') + ' to spare.';
+    else if (S.won) msg = 'You reached the stars, then climbed on to ' + h + '.';
+    else {
+      var st = stageAt(h), left = stageEnd(st) - h;
+      msg = 'Your lantern climbed to ' + h + ' in stage ' + (st + 1) + ', ' + STAGES[st].name + '.';
+      if (h > prevBest && prevBest > 0) msg += ' A new best height!';
+      else if (left <= 120) msg += ' Only ' + left + ' short of ' + (st + 1 < STAGES.length ? STAGES[st + 1].name : 'the stars') + '.';
+      else if (prevBest > 0 && prevBest - h < 150 && prevBest > h) msg += ' Only ' + (prevBest - h) + ' short of your best height.';
+    }
+    var stage = S.won ? 'Stars' : (stageAt(h) + 1) + ' of 6';
+    return { title: S.won ? 'You reached the stars!' : 'Game Over', message: msg, stats: [['Height', h], ['Stage', stage], ['Embers', S.emberCount], ['Catches', S.catches]], delay: 250 };
+  }
+  function g0mode() { return TA.current ? TA.current.mode : 'endless'; }
+
   function update(g, dt) {
     var p = S.p, i;
     animate(g, dt);
@@ -511,12 +688,22 @@
         S.overSent = true;
         var h = S.height, prevBest = heightOf(S.bestAlt0);
         if (S.maxAlt > S.bestAlt0) TA.store.set(bestAltKey(g), Math.round(S.maxAlt));
-        var msg = 'Your lantern climbed to ' + h + ' in the ' + currentSky(h).name + ' sky.';
-        if (h > prevBest && prevBest > 0) msg += ' That is a new best height!';
-        else if (prevBest > 0 && prevBest - h < 150 && prevBest > h) msg += ' Only ' + (prevBest - h) + ' short of your best height.';
-        g.over({ message: msg, stats: [['Height', h], ['Embers', S.emberCount], ['Best combo', S.bestChain]], delay: 250 });
+        g.over(overInfo(h, prevBest));
       }
       return;
+    }
+    if (S.finishT > 0) {   // Today's climb ends at the stars
+      S.finishT -= dt;
+      if (S.finishT <= 0 && !S.overSent) {
+        S.overSent = true;
+        if (S.maxAlt > S.bestAlt0) TA.store.set(bestAltKey(g), Math.round(S.maxAlt));
+        g.over(overInfo(S.height, heightOf(S.bestAlt0)));
+        return;
+      }
+    }
+    if (!S.introDone) {
+      S.introDone = true;
+      S.banner = { title: 'STAGE 1: DUSK', sub: 'Climb to 400. Falls are caught free here', t: 0, dur: 2.6, col: SKIES[0].accent };
     }
     S.steer = readSteer(g);
     var cam0 = S.camY;
@@ -539,15 +726,17 @@
     var h = heightOf(S.maxAlt);
     S.height = h;
     if (h !== S.lastH) { S.lastH = h; g.stat('height', h); }
-    var sc = h + S.emberPts;
-    if (sc !== S.lastScore) { S.lastScore = sc; g.setScore(sc); }
-    var stage = Math.floor(h / 1000);
-    if (stage > S.stageShown) {
-      S.stageShown = stage;
-      var sk = SKIES[skyIdx(stage)];
-      S.banner = { title: stage < SKIES.length ? sk.banner : 'HEIGHT ' + stage * 1000, sub: stage < SKIES.length ? 'Height ' + stage * 1000 : sk.name + ' again, keep climbing', t: 0, dur: 2.2, col: sk.accent };
-      g.sfx('win'); g.fx.flash(sk.accent, 0.18); g.fx.ring(p.x, sy(p.y) - 14, sk.accent, 160, 0.6);
+    updateStage(g);
+    scanCallouts();
+    if (S.callouts.length) {
+      var c0 = S.callouts[0], q0 = calloutXY(c0);
+      c0.t += dt;
+      if ((c0.ref.got || c0.ref.dead || q0.y > H - 40 || q0.y < 30) && c0.t < c0.dur - 0.4) c0.t = c0.dur - 0.4;
+      if (c0.t > c0.dur) S.callouts.shift();
     }
+    if (S.flameGainT > 0) S.flameGainT -= dt * 1.5;
+    var sc = h + S.emberPts + S.bonus;
+    if (sc !== S.lastScore) { S.lastScore = sc; g.setScore(sc); }
     if (!S.passedBest && S.bestAlt0 > START_Y + 200 && S.maxAlt > S.bestAlt0) {
       S.passedBest = true;
       S.banner = { title: 'NEW BEST HEIGHT', sub: 'Every bit from here is a record', t: 0, dur: 1.8, col: '#ffe27a' };
@@ -1010,6 +1199,11 @@
         ctx.restore();
       }
     }
+    // the stars: the finish line of the climb
+    if (!S.won) {
+      var gy = sy(START_Y + STARS_H * UNIT);
+      if (gy > -60 && gy < H + 20) drawStarGate(ctx, gy, t);
+    }
     for (i = 0; i < S.plats.length; i++) drawPlat(ctx, S.plats[i], t);
     for (i = 0; i < S.debris.length; i++) {
       var d = S.debris[i], dy = sy(d.y);
@@ -1034,10 +1228,45 @@
         glow(ctx, tx, ty, 6 + 10 * k, COL.flame, 0.22 * k);
       }
       ctx.restore();
+      if (S.graceT > 0 && Math.floor(t * 12) % 2 === 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, p.x, ly - 14, 40, '#a3e635', 0.5); ctx.restore(); }
       drawLantern(ctx, p.x, ly, t);
       if (p.x < 22) drawLantern(ctx, p.x + W, ly, t);
       if (p.x > W - 22) drawLantern(ctx, p.x - W, ly, t);
+      if (S.rescue) drawFireflies(ctx, p.x, ly - 14, t, S.rescue.free);
     }
+    if (S.callouts.length && S.phase !== 'dead') drawCallout(ctx, S.callouts[0]);
+  }
+
+  function drawFireflies(ctx, x, y, t, free) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < 9; i++) {
+      var a = t * (2.4 + (i % 3) * 0.6) + i * 0.7, r = 20 + (i % 4) * 6 + Math.sin(t * 5 + i) * 3;
+      var fx = x + Math.cos(a) * r, fy = y + 22 + Math.sin(a) * r * 0.55;
+      glow(ctx, fx, fy, 9, free ? '#a3e635' : '#ffd27a', 0.8);
+      ctx.fillStyle = '#fffbe0'; ctx.fillRect(fx - 1.2, fy - 1.2, 2.4, 2.4);
+    }
+    ctx.restore();
+  }
+
+  function drawStarGate(ctx, y, t) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    var gr = ctx.createLinearGradient(0, y - 40, 0, y + 30);
+    gr.addColorStop(0, 'rgba(255,226,122,0)'); gr.addColorStop(0.6, 'rgba(255,226,122,0.22)'); gr.addColorStop(1, 'rgba(255,226,122,0)');
+    ctx.fillStyle = gr; ctx.fillRect(0, y - 40, W, 70);
+    for (var i = 0; i < 18; i++) {
+      var x = (i * 23 + t * 14) % W, tw = 0.5 + 0.5 * Math.sin(t * 4 + i * 1.7);
+      glow(ctx, x, y - 6 + Math.sin(i * 2.1) * 6, 7, '#ffe27a', 0.5 + 0.4 * tw);
+    }
+    var pulse = 1 + Math.sin(t * 3) * 0.08;
+    glow(ctx, W / 2, y - 30, 60 * pulse, '#ffe27a', 0.7);
+    ctx.restore();
+    ctx.save(); ctx.translate(W / 2, y - 30); ctx.rotate(t * 0.4); ctx.scale(pulse, pulse);
+    ctx.fillStyle = '#fff3c0'; ctx.beginPath();
+    for (var k = 0; k < 10; k++) { var rr = k % 2 ? 7 : 17, an = k / 10 * 6.283 - Math.PI / 2; if (k) ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); else ctx.moveTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.strokeStyle = 'rgba(255,226,122,0.7)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 6]);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+    TA.text(ctx, 'THE STARS', W / 2, y + 16, 14, '#ffe27a', 'center', '800');
   }
 
   function drawTop(g, ctx) {
@@ -1051,31 +1280,53 @@
       ctx.fillStyle = gr; ctx.fillRect(0, H - 120, W, 120);
     }
     if (st === 'ready') return;
+    var hb = ctx.createLinearGradient(0, 0, 0, 70);
+    hb.addColorStop(0, 'rgba(6,7,16,0.62)'); hb.addColorStop(0.7, 'rgba(6,7,16,0.3)'); hb.addColorStop(1, 'rgba(6,7,16,0)');
+    ctx.fillStyle = hb; ctx.fillRect(0, 0, W, 70);
     // ember counter
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, 18, 20, 12, '#ff9a3d', 0.8); ctx.restore();
     ctx.fillStyle = '#ffe9a8';
     ctx.beginPath(); ctx.moveTo(18, 14); ctx.quadraticCurveTo(22.5, 20, 18, 24.5); ctx.quadraticCurveTo(13.5, 20, 18, 14); ctx.fill();
-    TA.text(ctx, String(S.emberCount), 30, 20, 14, '#ffe9a8', 'left', '800');
-    // next sky progress
-    var h = S.height, nextStage = Math.floor(h / 1000) + 1;
-    var nm = nextStage < SKIES.length ? SKIES[nextStage].name : 'Height ' + nextStage * 1000;
-    var prog = (h % 1000) / 1000;
-    TA.text(ctx, nextStage < SKIES.length ? nm + ' at ' + nextStage * 1000 : nm, W - 12, 16, 11, 'rgba(220,230,255,0.75)', 'right', '700');
-    ctx.fillStyle = 'rgba(255,255,255,0.12)'; TA.rrect(ctx, W - 92, 26, 80, 4, 2); ctx.fill();
-    ctx.fillStyle = SKIES[skyIdx(nextStage)].accent; TA.rrect(ctx, W - 92, 26, Math.max(4, 80 * prog), 4, 2); ctx.fill();
+    TA.text(ctx, String(S.emberCount), 30, 20, 15, '#ffe9a8', 'left', '800');
+    // spare flames: each one is a catch after Dusk
+    var dusk = S.stage === 0 && !S.won;
+    for (var f = 0; f < FLAMES; f++) {
+      var on = f < S.flames, fx = 18 + f * 20, fy = 46;
+      var popf = on && f === S.flames - 1 && S.flameGainT > 0 ? 1 + S.flameGainT * 0.6 : 1;
+      ctx.save(); ctx.translate(fx, fy); ctx.scale(popf, popf);
+      if (on) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, 0, 11, dusk ? '#a3e635' : '#ff9a3d', 0.7); ctx.globalCompositeOperation = 'source-over'; }
+      ctx.fillStyle = on ? (dusk ? '#d9ff9a' : '#ffd27a') : 'rgba(255,255,255,0.16)';
+      ctx.beginPath(); ctx.moveTo(0, -8); ctx.quadraticCurveTo(7, 0, 0, 7); ctx.quadraticCurveTo(-7, 0, 0, -8); ctx.fill();
+      ctx.restore();
+    }
+    if (dusk) TA.text(ctx, 'free catches', 76, 46, 11, '#c5f27a', 'left', '700');
+    // stage and goal
+    var h = S.height, accent, l1, l2, prog;
+    if (S.won && g.mode === 'daily') { accent = '#ffe27a'; l1 = 'THE STARS: CLIMB DONE'; l2 = 'in ' + fmtT(S.wonT); prog = 1; }
+    else if (S.won) { accent = '#ffe27a'; l1 = 'BEYOND THE STARS'; l2 = 'no catches now'; prog = ((h - STARS_H) % 1000) / 1000; }
+    else {
+      var stg = stageAt(h), end = stageEnd(stg);
+      accent = SKIES[stg].accent; l1 = 'STAGE ' + (stg + 1) + ' OF 6: ' + STAGES[stg].name.toUpperCase();
+      l2 = (stg + 1 < STAGES.length ? STAGES[stg + 1].name : 'The stars') + ' at ' + end;
+      prog = (h - STAGES[stg].h) / (end - STAGES[stg].h);
+    }
+    TA.text(ctx, l1, W - 12, 16, 12, accent, 'right', '800');
+    ctx.fillStyle = 'rgba(255,255,255,0.14)'; TA.rrect(ctx, W - 132, 27, 120, 6, 3); ctx.fill();
+    ctx.fillStyle = accent; TA.rrect(ctx, W - 132, 27, Math.max(6, 120 * C(prog, 0, 1)), 6, 3); ctx.fill();
+    TA.text(ctx, l2, W - 12, 46, 11, 'rgba(225,232,255,0.8)', 'right', '700');
     // ember chain
     if (S.chain >= 2) {
       var pop = 1 + Math.max(0, S.chainPop) * 0.35;
-      ctx.save(); ctx.translate(W / 2, 22); ctx.scale(pop, pop);
+      ctx.save(); ctx.translate(W / 2, 74); ctx.scale(pop, pop);
       TA.text(ctx, 'Ember chain x' + S.chain, 0, 0, 15, S.chain >= 5 ? '#ffe27a' : '#fff3d6');
       ctx.restore();
     }
     // glide timer
     if (S.glideT > 0) {
       var gw = 120 * C(S.glideT / 5, 0, 1);
-      ctx.fillStyle = 'rgba(159,232,255,0.15)'; TA.rrect(ctx, W / 2 - 60, 42, 120, 5, 2.5); ctx.fill();
-      ctx.fillStyle = COL.glide; TA.rrect(ctx, W / 2 - 60, 42, gw, 5, 2.5); ctx.fill();
-      TA.text(ctx, 'GLIDE', W / 2, 56, 10, COL.glide, 'center', '800');
+      ctx.fillStyle = 'rgba(159,232,255,0.15)'; TA.rrect(ctx, W / 2 - 60, 92, 120, 5, 2.5); ctx.fill();
+      ctx.fillStyle = COL.glide; TA.rrect(ctx, W / 2 - 60, 92, gw, 5, 2.5); ctx.fill();
+      TA.text(ctx, 'GLIDE', W / 2, 106, 11, COL.glide, 'center', '800');
     }
     // banner
     if (S.banner) {
@@ -1083,7 +1334,10 @@
       var sc = b.t < 0.18 ? 0.7 + 0.3 * TA.ease(b.t / 0.18) + 0.08 : 1;
       ctx.save(); ctx.globalAlpha = a;
       ctx.translate(W / 2, H * 0.27); ctx.scale(sc, sc);
-      ctx.font = '800 34px system-ui, -apple-system, Segoe UI, sans-serif';
+      var fs = b.small ? 30 : 34;
+      ctx.font = '800 ' + fs + 'px system-ui, -apple-system, Segoe UI, sans-serif';
+      var tw = ctx.measureText(b.title).width;
+      if (tw > W - 30) { fs = Math.floor(fs * (W - 30) / tw); ctx.font = '800 ' + fs + 'px system-ui, -apple-system, Segoe UI, sans-serif'; }
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,10,0.5)'; ctx.strokeText(b.title, 0, 0);
       ctx.fillStyle = b.col; ctx.fillText(b.title, 0, 0);
@@ -1118,6 +1372,7 @@
     window.__skyApi = {
       PH: PH, W: W, H: H, START_Y: START_Y, UNIT: UNIT, reach: reach, simOne: simOne, xAt: xAt, wrapDx: wrapDx, windAt: windAt, heightOf: heightOf, inp: inp,
       stepBody: stepBody, camStep: camStep, aimSteer: aimSteer, REGROW: REGROW,
+      STAGES: STAGES, STARS_H: STARS_H, stageAt: stageAt, diffAt: diffAt, catchTarget: catchTarget,
       /* generate a world headless (does not touch the running game) */
       genWorld: function (seed, uptoHeight) {
         var saved = S;
@@ -1143,8 +1398,8 @@
     waitForInput: true,
     get waitText() { return window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 'Touch to start the climb' : 'Click or press an arrow key to start the climb'; },
     modes: [
-      { id: 'endless', label: 'Endless', hint: 'Climb forever. The sky changes every 1000.' },
-      { id: 'daily', label: "Today's climb", hint: 'The same sky for everyone today. Your best for today is kept.' }
+      { id: 'endless', label: 'Endless', hint: 'Six stages from dusk to the stars at 4400, then the sky goes on.' },
+      { id: 'daily', label: "Today's climb", hint: 'The same sky for everyone today. Reach the stars to finish. Your best for today is kept.' }
     ],
     seedSalt: 53,
     setup: function (g) { newRun(g); clearInput(); },
