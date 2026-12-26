@@ -324,6 +324,13 @@
     if (!S.enc && S.hearts < 5) { S.hearts++; S.clearInfo.heart = true; }
     if (!S.enc && S.board === 1 && !S.usedPeek) {
       S.classicMoves = S.moves;
+      /* the shared leaderboard for this game ranks fewest moves here */
+      if (!S.daily && window.TinyArcadeLeaderboard) {
+        try {
+          var lb = window.TinyArcadeLeaderboard;
+          lb.submit('memory', S.moves).then(function () { if (lb.refresh) lb.refresh(); });
+        } catch (e) {}
+      }
       if (!(S.movesBest > 0) || S.moves < S.movesBest) {
         S.clearInfo.record = S.moves; S.movesBest = S.moves;
         try { localStorage.setItem(MOVES_KEY, String(S.moves)); } catch (e) {}

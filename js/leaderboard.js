@@ -62,7 +62,7 @@
   }
 
   window.TinyArcadeLeaderboard = {
-    submit: submit, top: top, save: save, load: load,
+    submit: submit, top: top, save: save, load: load, refresh: function () { renderTop(); },
     playerId: playerId, playerName: playerName, setPlayerName: setPlayerName
   };
 
@@ -85,6 +85,9 @@
   window.addEventListener('ta:gameover', function (e) {
     var d = e.detail || {};
     if (!d.slug || d.mode === 'daily' || !(d.score > 0)) return;
+    /* Memory Match's board ranks fewest moves on the classic 16-card board
+       (lower is better on the server), so js/memory.js posts that itself. */
+    if (d.slug === 'memory') return;
     var card = d.card && d.card.querySelector ? d.card.querySelector('.overlay-card') : null;
     var line = null;
     if (card) {
@@ -115,6 +118,7 @@
      or the game is listed here. */
   var EMPTY_LINES = {
     'tangram-fit': 'No scores yet. Finish a Journey run to take the first spot.',
+    'memory': 'No scores yet. Clear the Classic 16 board (board 2) without a Peek to post your fewest moves.',
     'market-stall': 'No scores yet. Finish a Season run to take the first spot.',
     'lantern-float': 'No scores yet. Finish a Full night run to take the first spot.'
   };
@@ -171,7 +175,7 @@
       listEl.innerHTML = d.leaderboard.map(function (r) {
         var name = String(r.player_name).replace(/[<>&"']/g, '');
         var you = me !== 'Player' && name === me ? ' class="is-you"' : '';
-        return '<li' + you + '><span>' + name + (you ? ' (you)' : '') + '</span><strong>' + Math.floor(Number(r.score) || 0) + '</strong></li>';
+        return '<li' + you + '><span>' + name + (you ? ' (you)' : '') + '</span><strong>' + Math.floor(Number(r.score) || 0) + (game === 'memory' ? ' moves' : '') + '</strong></li>';
       }).join('');
     });
   }
