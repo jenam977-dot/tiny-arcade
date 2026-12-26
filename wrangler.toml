@@ -1,6 +1,8 @@
 # Workers Builds runs its preview deploy command from the repo root, where
 # there was no Wrangler config, so PR previews failed (PR #9, 25 Dec 2026).
 # This mirrors backend/worker/wrangler.toml; keep the two in sync.
+# Note: previews still failed with this file present (PR #15/#16,
+# 26 Dec 2026) — see issue #17; dashboard settings still to check.
 name = "tiny-arcade-api"
 main = "backend/worker/src/index.js"
 compatibility_date = "2026-12-01"

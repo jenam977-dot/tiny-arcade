@@ -34,7 +34,7 @@ site, with a small Cloudflare Worker + D1 backend for leaderboards and saves.
 | `js/` | Game logic and shared arcade behaviour |
 | `extra/` | "More Games" single-page app (10 games) |
 | `backend/worker/` | Leaderboard/save API (Cloudflare Worker + D1) |
-| `wrangler.toml` | Root Worker config so preview builds run from repo root |
+| `wrangler.toml` | Root Worker config mirroring `backend/worker/` (preview issue: #17) |
 | `tools/` | Page/share-image/check scripts used by the maintainer |
 | `about.html`, `privacy.html`, `terms.html`, `contact.html` | Site pages |
 
@@ -76,9 +76,12 @@ site improvements land through pull requests, and releases are recorded in
 
 GitHub Pages from `main` (root folder) with custom domain
 `arcade.manasonroads.cv` (`CNAME` file). The leaderboard Worker deploys from
-`backend/worker/`; the root `wrangler.toml` mirrors that config so
-Cloudflare Workers Builds previews, which run from the repo root, find the
-same Worker and D1 binding — keep the two files in sync.
+`backend/worker/`; the root `wrangler.toml` mirrors that config for
+Cloudflare Workers Builds previews, which run from the repo root — keep the
+two files in sync. Note: previews still fail even with the root config
+(PR #15 and #16, 26 Dec 2026); the Cloudflare dashboard root directory /
+preview deploy command still needs checking. Tracked in issue #17. The live
+site and `/api/health` are unaffected.
 
 ## License
 
