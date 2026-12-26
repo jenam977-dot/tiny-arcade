@@ -5,6 +5,25 @@ change merged to `main` and went live at https://arcade.manasonroads.cv/.
 
 ## 2026-12-26
 
+- Quality pass after an audit of every older game (PR #25):
+  - Home page leads with 16 top picks; "Surprise me" favours them; the
+    explorer's first sort is "Top picks first", with a new "Newest first".
+  - Kit games suggest two games to play next on the game-over card, and a
+    first run says "First score saved" instead of "New best!".
+  - Rebuilt in depth: Memory Match (now on the kit, six boards to the Vault),
+    Sky Vault (meets, pole choice, a rival), Rope Swing (seven canyon stages).
+  - Reworked: Ribbon Beat (a five-song set), Stone Slide (matches and a final),
+    Kite Drift (legs to the City Gate, fills a phone), Dash Link (ten goal
+    levels), Port Trader (a phone-sized screen with a guided first trade),
+    Odd Glow (chapters), Net Guard (stages to a cup final), Market Stall
+    (a winnable four-week season), Lantern Float (night to dawn).
+  - Fairer first minutes in Ice Slide, Gear Link, Spin Match, Count Flash,
+    Core Guard, Slope Ski, Planet Hop, Tube Run, Grid Dodge, Lamp Grid,
+    Bloom Tap, Line Loose, Orbit Dock, Sky Hopper and Rail Rush.
+  - Fixes: Pipe Spin's early bonus is paid only when the flow succeeds;
+    Ricochet text overflow; Crate Glow move count; Hex Claim hint placement.
+  - The ten extra games wait behind a "Tap to start" card, name how a round
+    ended, and ramp up properly.
 - Set 10, the last of the 100 new games: Hill Lob, Card Ridge, Letter Bloom,
   Pair Pile, Glowstack, Snowball Yard, Shard Shape, Crossing Glow, Dune Flip,
   Twin Scenes. **115 games in all** (PR #23).

@@ -320,9 +320,10 @@
     if (S.phase !== 'count' && S.phase !== 'intro') return;
     if (early) {
       var rem = Math.max(1, Math.ceil(S.countT));
+      /* the early bonus is only a promise: it is paid when the flow
+         reaches every drain, and lost if it spills */
       S.early = true; S.earlyBonus = rem * 25;
-      g.addScore(S.earlyBonus); S.levelPts += S.earlyBonus;
-      ftext(g, W / 2, BTN.y - 18, 'EARLY +' + S.earlyBonus, STAR, 20);
+      ftext(g, W / 2, BTN.y - 46, 'EARLY +' + S.earlyBonus + ' if it flows', STAR, 18);
       g.fx.burst(W / 2, BTN.y + BTN.h / 2, STAR, 16, 220);
     }
     S.phase = 'flow'; S.phaseT = 0;
@@ -413,6 +414,11 @@
   function finishLevel(g) {
     if (S.drainsFilled < S.drains) {
       for (var i = 0; i < S.tiles.length; i++) if (S.tiles[i].kind === 'drain' && !S.tiles[i].fill) { failAt(g, i, -1, 'dry'); return; }
+    }
+    if (S.early && S.earlyBonus > 0) {
+      g.addScore(S.earlyBonus); S.levelPts += S.earlyBonus;
+      ftext(g, W / 2, BTN.y - 46, 'EARLY +' + S.earlyBonus, STAR, 20);
+      g.fx.burst(W / 2, BTN.y + BTN.h / 2, STAR, 16, 220);
     }
     var perfect = S.early && S.starsGot === S.starsHere;
     if (perfect) { S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak); } else S.streak = 0;

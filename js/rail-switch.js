@@ -964,8 +964,17 @@
     });
   }
 
+  var waitClock = 0;
   function draw(g, ctx) {
     if (!S || !LAY) return;
+    /* while the run waits for the first touch, the track still builds in,
+       but no train leaves the tunnel (the intro stops short of its end) */
+    if (g.state() === 'play' && g.begun === false && S.phase === 'intro' && !S.demo) {
+      var nowW = performance.now(), wdt = waitClock ? Math.min(0.05, (nowW - waitClock) / 1000) : 0;
+      waitClock = nowW;
+      S.phaseT = Math.min(1.0, S.phaseT + wdt);
+      updateCosmetics(wdt);
+    } else waitClock = 0;
     if (!BG) BG = buildBg();
     ctx.drawImage(BG, 0, 0, W, H);
     drawTracks(g, ctx);
@@ -1083,6 +1092,11 @@
   TA.run({
     slug: 'rail-switch', width: W, height: H, maxScale: 1.25,
     coachAt: 0.15,
+    /* the trains wait for the player's first touch, click or key; the controls
+       tip rides in the same pill and leaves with it */
+    coachIn: 'pill',
+    waitForInput: true,
+    get waitText() { return window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 'Touch to start the trains' : 'Click or press Space to start the trains'; },
     modes: [
       { id: 'endless', label: 'Endless', hint: 'New track every level, faster trains, no end. How far can you go?' },
       { id: 'daily', label: "Today's run", hint: 'Same tracks and trains for everyone today. Your best for today is kept.' }

@@ -585,7 +585,10 @@
     TA.text(ctx, 'Most points when the board fills wins. Gold hexes are worth 2 or 3', W / 2, 624, 10.5, '#6c76a3', 'center', '600');
     // coaching on the first turn
     if (S.b === 0 && S.phase === 'you' && S.turns < 2) {
-      var sy = B.y[B.start[YOU]] + B.s * 1.25;
+      /* the hint sits in the gap below the board (or above it), never on the hexes */
+      var bTop = 1e9, bBot = -1e9;
+      for (var hi = 0; hi < B.N; hi++) { bTop = Math.min(bTop, B.y[hi] - B.s); bBot = Math.max(bBot, B.y[hi] + B.s); }
+      var sy = bBot + 30 <= 572 ? Math.min(560, bBot + 8) - 1 : Math.max(70, (72 + bTop) / 2 - 12);
       ctx.fillStyle = 'rgba(6,9,24,0.88)'; TA.rrect(ctx, W / 2 - 128, sy - 1, 256, 24, 12); ctx.fill();
       ctx.strokeStyle = 'rgba(53,217,242,0.5)'; ctx.lineWidth = 1; ctx.stroke();
       TA.text(ctx, 'Tap a glowing hex next to your land', W / 2, sy + 11, 12.5, CYAN, 'center', '800');

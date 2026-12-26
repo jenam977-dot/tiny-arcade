@@ -22,6 +22,8 @@
   var SPROUT = 0.35, R = 34, HIT_R = 60, BEE_R = 48;
   var VMAX = 30, VSTEP = 6, MAXMULT = 4, LIVES = 3, DAILY_LEN = 90, NIGHT_LEN = 25;
   var POLLEN_T = 5;
+  /* Endless night 1 (the first NIGHT_LEN seconds) is a gentle night: wilts and weeds cost no leaf */
+  function gentle() { return S && !S.daily && !S.demo && S.night === 1; }
 
   /* glow sprites, cached per colour */
   var glowCache = {};
@@ -139,7 +141,7 @@
       g.stat('night', S.daily ? '—' : 1);
       g.stat('vine', 'x1');
       S.banner = S.daily ? "Today's garden" : 'Night 1';
-      S.bannerSub = 'Tap each flower at full bloom';
+      S.bannerSub = S.daily ? 'Tap each flower at full bloom' : 'Tap each flower at full bloom · a gentle night';
       S.bannerT = 2.2;
     }
   }
@@ -300,6 +302,12 @@
 
   function loseLife(g, x, y) {
     if (S.daily || S.demo) return;
+    if (gentle()) {
+      g.fx.text(x, y - 62, 'Night 1: no leaf lost', '#ffe8a8', 13);
+      g.fx.ring(22 + (S.lives - 1) * 26, 26, LIME, 20, 0.35);
+      TA.tone({ f: 440, f2: 520, d: 0.14, type: 'sine', v: 0.08 });
+      return;
+    }
     S.lives--;
     S.leafFall.push({ x: 22 + S.lives * 26, y: 26, vy: 0, vx: 30, rot: 0, t: 0 });
     g.fx.shake(5, 0.25); g.buzz([20, 30, 40]);
@@ -423,7 +431,7 @@
       var n = 1 + Math.floor(now / NIGHT_LEN);
       if (n !== S.night) {
         S.night = n; g.stat('night', n);
-        S.banner = 'Night ' + n; S.bannerSub = 'The garden grows faster'; S.bannerT = 2.2;
+        S.banner = 'Night ' + n; S.bannerSub = n === 2 ? 'Now a wilt or a weed costs a leaf' : 'The garden grows faster'; S.bannerT = 2.2;
         [0, 4, 7].forEach(function (s, j) { chime(s, 0.07, j * 0.12); });
       }
     }
@@ -718,6 +726,10 @@
       TA.text(ctx, Math.ceil(left) + 's', 176, 24, 13, '#e6ecff', 'left');
     } else {
       for (i = 0; i < LIVES; i++) leafIcon(ctx, 22 + i * 26, 26, i < S.lives);
+      if (gentle()) {
+        var gl = C(NIGHT_LEN - S.now, 0, NIGHT_LEN);
+        TA.text(ctx, 'GENTLE NIGHT · ' + Math.ceil(gl) + 's', 12, 52, 10, LIME, 'left', '800');
+      }
       for (i = 0; i < S.leafFall.length; i++) { var lf = S.leafFall[i]; leafIcon(ctx, lf.x, lf.y, true, lf.rot); }
     }
     var m = mult();
@@ -749,7 +761,7 @@
     slug: 'bloom-tap', width: W, height: H, maxScale: 1.25,
     coachAt: 0.37,
     modes: [
-      { id: 'endless', label: 'Endless', hint: 'The garden grows faster every night. Three wilted flowers end the run.' },
+      { id: 'endless', label: 'Endless', hint: 'The garden grows faster every night. Night 1 is gentle; after that three lost leaves end the run.' },
       { id: 'daily', label: "Today's run", hint: 'One 90 second garden, the same for everyone today. No lives, just your best score.' }
     ],
     seedSalt: 53,

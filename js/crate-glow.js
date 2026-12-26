@@ -381,7 +381,7 @@
     S = {
       n: 0, L: null, pl: null, cr: [], occ: null, moves: 0, undo: [], queue: [], walk: null,
       phase: 'play', phaseT: 0, power: POWER_MAX, grace: 0, clock: 0, busy: false, checkWin: false,
-      cleared: 0, stars: 0, perfect: 0, streak: 0, undos: 0, restarts: 0, totalMoves: 0,
+      cleared: 0, stars: 0, perfect: 0, streak: 0, undos: 0, restarts: 0, totalMoves: 0, allMoves: 0,
       dMoves: 0, dPar: 0, seeds: [], next: null, job: null, clr: null, banner: '', sub: '', bannerT: 0,
       armT: 0, held: null, sw: null, stuck: [], lowT: 0, seenIce: false, seenCol: false, pushedOnce: false,
       outT: 0, daily: isDaily(g), bestMoves: TA.store.get(dailyMovesKey(), 0)
@@ -522,7 +522,7 @@
     } else sndStep();
     S.pl.p = n;
     tweenTo(S.pl, n, group && group.walk ? 0.075 : STEP, 'step');
-    S.moves++;
+    S.moves++; S.allMoves++;
     if (group) group.push(step); else S.undo.push([step]);
     if (S.bannerT > 0.3) S.bannerT = 0.3;
     S.armT = 0;
@@ -649,7 +649,8 @@
       g.over({
         title: 'Lights out',
         message: 'The power ran out on level ' + S.n + '. Finish closer to par to earn more power.',
-        stats: [['Levels', S.cleared], ['Stars', S.stars], ['Perfect', S.perfect], ['Moves', S.totalMoves]],
+        /* every step taken this run, the unfinished level and undone steps included */
+        stats: [['Levels', S.cleared], ['Stars', S.stars], ['Perfect', S.perfect], ['Moves', S.allMoves]],
         delay: 300
       });
     }

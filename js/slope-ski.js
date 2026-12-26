@@ -31,6 +31,9 @@
   var CS = 0.16;            // speed scrubbed per radian of carve
   var SR = 6;               // skier collision radius
   var XMIN = 10, XMAX = W - 10;
+  /* Endless warm-up: the first WARM_GATES gates cost no life (missed or crashed), and the
+     straight-down line from the start stays clear of trees and rocks for the first CLEAR_GATES */
+  var WARM_GATES = 10, CLEAR_GATES = 10, EASY_GATES = 12;  /* ...and the first EASY_GATES are a gentler, slower, roomier slope */
   var SPIN = 11;            // air spin rate at full steer, rad/s (~630 deg/s)
   var TIGHT = 18;           // a pass this close to a pole is a tight line
   var DAILY_GATES = 40, LIMIT = 150, MISS_PEN = 3;
@@ -117,10 +120,11 @@
   function genGate(course) {
     var rng = course.rng, i = course.gates.length;
     var prev = i ? course.gates[i - 1] : { y: 0, cx: W / 2, w: 0, real: false };
-    var d = diffOf(course, i), P = params(d);
+    var d = diffOf(course, i), P = params(d), easy = course.mode === 'endless' && i < EASY_GATES;
+    if (easy) { var vE = P.vT * (0.74 + 0.026 * i), GE = 330 * vE / 290; P = { d: d, vT: vE, G: GE, K: GE / (vE * vE) }; }
     var jump = i >= 3 && course.sinceRamp >= 4 + Math.floor(rng() * 4);
     // gates spread out as the slope gets faster: about 0.9 s apart at first, 0.65 s at the top
-    var D = (i ? P.vT * (0.85 - 0.22 * d) + rng() * 50 : 460) + (jump ? 120 : 0);
+    var D = (i ? P.vT * (0.85 - 0.22 * d) * (easy ? 1.3 : 1) + rng() * 50 : 460) + (jump ? 120 : 0);
     var w = Math.round(118 - 54 * d + rng() * 8);
     if (rng() < 0.82) course.side = -course.side;
     var off = 26 + 40 * d + rng() * (70 + 150 * d);
@@ -170,6 +174,7 @@
       var tree = rng() < 0.62, r = tree ? 12 + rng() * 4 : 10 + rng() * 3;
       var x = 16 + rng() * (W - 32), y = lo + rng() * (hi - lo);
       if (!clearOf(paths, x, y, r + SR + 8)) continue;
+      if (course.mode === 'endless' && gate.idx < CLEAR_GATES && Math.abs(x - W / 2) < r + SR + 22) continue;
       var ok = true;
       for (i = 0; i < mine.length && ok; i++) {
         var o = mine[i]; if (TA.dist(o.x, o.y, x, y) < o.r + r + 12) ok = false;
@@ -432,7 +437,9 @@
     snow(k.x, k.y, 26, 0, TAU, 230);
     snow(o.x, o.y, 12, 0, TAU, 150, o.tree ? COL.green : COL.violet);
     g.sfx('hurt'); g.fx.shake(9, 0.3); g.fx.flash(COL.red, 0.22); g.fx.hitstop(0.08); g.buzz([30, 30, 50]);
-    if (S.course.mode === 'endless') {
+    if (S.course.mode === 'endless' && S.next < WARM_GATES) {
+      banner(o.tree ? 'TREE!' : 'ROCK!', 'warm-up: no life lost', COL.gold, 1.1);
+    } else if (S.course.mode === 'endless') {
       S.lives--;
       banner(o.tree ? 'TREE!' : 'ROCK!', S.lives > 0 ? S.lives + (S.lives === 1 ? ' miss left' : ' misses left') : 'out of the race', COL.red, 1.2);
       if (S.lives <= 0) out(g);
@@ -476,12 +483,15 @@
       if (daily) {
         S.penalty += MISS_PEN;
         banner('MISSED GATE', '+' + MISS_PEN + ' s', COL.red, 1.1);
+      } else if (gt.idx < WARM_GATES) {
+        banner('MISSED GATE', 'warm-up: no life lost', COL.gold, 1.1);
       } else {
         S.lives--;
         banner('MISSED GATE', S.lives > 0 ? S.lives + (S.lives === 1 ? ' miss left' : ' misses left') : 'out of the race', COL.red, 1.2);
         if (S.lives <= 0) out(g);
       }
     }
+    if (!daily && !S.demo && S.next === WARM_GATES && S.phase !== 'out') { banner('WARM-UP DONE', 'a miss costs a life from here', COL.cyan, 1.4); g.sfx('power'); }
   }
 
   function out(g) {
@@ -838,7 +848,8 @@
         TA.rrect(ctx, -4.5, -8, 3.4, 16, 1.7); ctx.fill(); TA.rrect(ctx, 1.1, -8, 3.4, 16, 1.7); ctx.fill();
         ctx.restore(); ctx.globalAlpha = 1;
       }
-      TA.text(ctx, Math.round(k.y / 20) + ' m', 150, 25, 12, COL.white, 'left', '800');
+      if (S.next < WARM_GATES && !S.demo) TA.text(ctx, 'WARM-UP ' + (WARM_GATES - S.next), 150, 25, 12, COL.gold, 'left', '800');
+      else TA.text(ctx, Math.round(k.y / 20) + ' m', 150, 25, 12, COL.white, 'left', '800');
     }
     TA.text(ctx, kmh(k.v) + ' km/h', W - 20, 25, 13, k.v > 450 ? COL.gold : COL.cyan, 'right', '800');
     // combo
@@ -899,7 +910,7 @@
     slug: 'slope-ski', width: W, height: H, maxScale: 1.25, waitForInput: true,
     coachAt: 0.11,
     modes: [
-      { id: 'endless', label: 'Endless', hint: 'The mountain keeps getting steeper. Three misses (missed gates or crashes) end the run.' },
+      { id: 'endless', label: 'Endless', hint: 'The mountain keeps getting steeper. After a 10-gate warm-up, three misses (missed gates or crashes) end the run.' },
       { id: 'daily', label: "Today's run", hint: 'One 40-gate course to the finish, the same for everyone today. Fastest time wins.' }
     ],
     seedSalt: 53,

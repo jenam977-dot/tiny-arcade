@@ -22,8 +22,8 @@
 <meta name="twitter:description" content="Spin Match: a fast mental rotation game. Pick which glowing block shape is the target only turned, and dodge mirror images and one-block-off decoys as shapes grow from 4 to 7 blocks, tilt and spin. Free in your browser.">
 <meta name="twitter:image" content="https://arcade.manasonroads.cv/img/share/spin-match.png">
 <script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<link rel="stylesheet" href="../styles.css?v=20261212-6">
-<link rel="stylesheet" href="../css/game.css?v=20261226-1">
+<link rel="stylesheet" href="../styles.css?v=20261226-11">
+<link rel="stylesheet" href="../css/game.css?v=20261226-11">
 <!-- gp:ld -->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://arcade.manasonroads.cv/"},{"@type":"ListItem","position":2,"name":"Explore games","item":"https://arcade.manasonroads.cv/#explore"},{"@type":"ListItem","position":3,"name":"Spin Match","item":"https://arcade.manasonroads.cv/games/spin-match.html"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Spin Match","url":"https://arcade.manasonroads.cv/games/spin-match.html","description":"Spin Match: a fast mental rotation game. Pick which glowing block shape is the target only turned, and dodge mirror images and one-block-off decoys as shapes grow from 4 to 7 blocks, tilt and spin. Free in your browser.","genre":["Brain","Puzzle"],"gamePlatform":"Web browser","applicationCategory":"Game","isAccessibleForFree":true,"image":"https://arcade.manasonroads.cv/img/share/spin-match.png"}</script>
@@ -101,7 +101,7 @@
 <div class="overlay-card">
 <p class="gp-ov-kicker">Ready to play</p>
 <h2>Spin Match</h2>
-<p>A <strong>target shape</strong> sits at the top. Exactly one option below is the same shape, <strong>only turned</strong>. The others are its mirror image or have one block moved. Pick the match before the bar runs out. Three misses ends the run.</p>
+<p>A <strong>target shape</strong> sits at the top. Exactly one option below is the same shape, <strong>only turned</strong>. The others are its mirror image or have one block moved. Pick the match before the bar runs out. The first 6 rounds are a warm-up; after that, three misses ends the run.</p>
 <div class="chips mode-row" id="modeRow" role="group" aria-label="Game mode"></div>
 <p class="mode-hint" id="modeHint"></p>
 <button class="btn btn-primary btn-lg" id="startBtn" type="button">▶ Start Game</button>
@@ -140,7 +140,7 @@
 <ul>
 <li><strong>Tap</strong> the option that is the target turned. You may not flip it: a mirror image is a different shape.</li>
 <li><strong>Decoys:</strong> the mirror image, the shape with one block moved, and later the mirror image with one block moved too. Every round has exactly one true match.</li>
-<li><strong>Timer:</strong> the bar at the top shrinks. Run out, or pick a decoy, and you lose one of 3 hearts.</li>
+<li><strong>Timer:</strong> the bar at the top shrinks. Run out, or pick a decoy, and you lose one of 3 hearts (not during the 6 warm-up rounds). Five matches in a row win a lost heart back.</li>
 <li><strong>Multiplier:</strong> every 3 matches in a row raise it by one, up to x5. A miss resets it. Quick picks, with more than 60% of the bar left, score extra.</li>
 <li><strong>Growing shapes:</strong> from 4 blocks up to 7. Later the options tilt off the grid, the target tilts too, and at last the options slowly spin.</li>
 <li><strong>Learn as you play:</strong> after each pick, a gold ghost of the target flies to the match and turns into it, and every decoy is labelled.</li>
@@ -213,10 +213,10 @@ P.paintBest();})();</script>
 </div>
 <span class="footer-signature" aria-hidden="true">TINY ARCADE</span>
 </footer>
-<script src="../js/arcade.js?v=20261225-2"></script>
-<script src="../js/kit.js?v=20261226-1"></script>
-<script src="../js/spin-match.js?v=20261226-fx"></script>
-<script src="../js/games-data.js?v=20261225-6" defer></script>
+<script src="../js/arcade.js?v=20261226-12"></script>
+<script src="../js/kit.js?v=20261226-11"></script>
+<script src="../js/spin-match.js?v=20261226-12"></script>
+<script src="../js/games-data.js?v=20261226-12" defer></script>
 <script src="../js/motion.js?v=20261225-5" defer></script>
 <script src="../js/achievements.js?v=20261225-6" defer></script>
 </body>

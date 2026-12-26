@@ -22,8 +22,8 @@
 <meta name="twitter:description" content="Ribbon Beat: a rhythm game where a glowing ribbon scrolls down the screen in time with a synthesized song. Keep your finger, mouse or arrow keys on the ribbon as it curves and tap when pulse beads reach the line. Staying on the ribbon fills a glow meter that multiplies your score; leaving it dims the music. Songs build from gentle curves to sharp zigzags and double beads. Endless mode and a daily 90-second song. Free in your browser.">
 <meta name="twitter:image" content="https://arcade.manasonroads.cv/img/share/ribbon-beat.png">
 <script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<link rel="stylesheet" href="../styles.css?v=20261212-6">
-<link rel="stylesheet" href="../css/game.css?v=20261226-1">
+<link rel="stylesheet" href="../styles.css?v=20261226-11">
+<link rel="stylesheet" href="../css/game.css?v=20261226-11">
 <!-- gp:ld -->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://arcade.manasonroads.cv/"},{"@type":"ListItem","position":2,"name":"Explore games","item":"https://arcade.manasonroads.cv/#explore"},{"@type":"ListItem","position":3,"name":"Ribbon Beat","item":"https://arcade.manasonroads.cv/games/ribbon-beat.html"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Ribbon Beat","url":"https://arcade.manasonroads.cv/games/ribbon-beat.html","description":"Ribbon Beat: a rhythm game where a glowing ribbon scrolls down the screen in time with a synthesized song. Keep your finger, mouse or arrow keys on the ribbon as it curves and tap when pulse beads reach the line. Staying on the ribbon fills a glow meter that multiplies your score; leaving it dims the music. Songs build from gentle curves to sharp zigzags and double beads. Endless mode and a daily 90-second song. Free in your browser.","genre":["Rhythm","Casual"],"gamePlatform":"Web browser","applicationCategory":"Game","isAccessibleForFree":true,"image":"https://arcade.manasonroads.cv/img/share/ribbon-beat.png"}</script>
@@ -101,11 +101,11 @@
 <div class="overlay-card">
 <p class="gp-ov-kicker">Ready to play</p>
 <h2>Ribbon Beat</h2>
-<p>A glowing <strong>ribbon</strong> scrolls down in time with the music. Keep your orb inside the ribbon where it crosses the line, and <strong>tap</strong> each time a pulse bead reaches the line. Staying on fills the <strong>glow meter</strong> (up to x4 score); drifting off drains it and the music fades. When the glow runs out, the run ends.</p>
+<p>A glowing <strong>ribbon</strong> scrolls down in time with the music. Keep your orb inside it where it crosses the line, and <strong>tap</strong> each time a bead reaches the line. Play a <strong>set of five songs</strong>: an easy warm-up first, the <strong>Finale</strong> last, then Encore songs until the <strong>glow</strong> runs out.</p>
 <div class="chips mode-row" id="modeRow" role="group" aria-label="Game mode"></div>
 <p class="mode-hint" id="modeHint"></p>
 <button class="btn btn-primary btn-lg" id="startBtn" type="button">▶ Start Game</button>
-<p class="keys-hint">Phone: drag anywhere to steer, tap to hit beads (or tap with a second finger). Mouse: move to steer, click to hit. Keys: left/right or A/D to steer, Space to hit.</p>
+<p class="keys-hint">Phone: slide one thumb to steer, tap as a bead hits the line (lifting your thumb is free). Mouse: move to steer, click to hit. Keys: left/right or A/D to steer, Space to hit.</p>
 </div>
 </div>
 <div class="overlay hidden gp-ov-pause" id="pauseOverlay">
@@ -138,12 +138,14 @@
 <div class="panel-body">
 <p>Ribbon Beat is a rhythm game you steer. Every song is written for your run on the spot: the ribbon is the melody line, the beads are its notes, and the drums follow the section you are in.</p>
 <ul>
-<li><strong>Steer:</strong> your orb sits on the glowing hit line. Drag anywhere on the screen, move the mouse, or hold <kbd>&larr;</kbd> <kbd>&rarr;</kbd> (or <kbd>A</kbd> <kbd>D</kbd>) to keep it between the ribbon's edges.</li>
+<li><strong>Steer:</strong> your orb sits on the glowing hit line. Slide your thumb anywhere on the screen, move the mouse, or hold <kbd>&larr;</kbd> <kbd>&rarr;</kbd> (or <kbd>A</kbd> <kbd>D</kbd>) to keep it between the ribbon's edges.</li>
 <li><strong>Tap:</strong> when a gold bead reaches the line, tap the screen, click, or press <kbd>Space</kbd>. Within 0.05 s of the beat is <strong>Perfect</strong> (100), within 0.11 s is <strong>Good</strong> (50). Pink linked beads come in quick pairs: tap tap.</li>
-<li><strong>Glow:</strong> staying on the ribbon and hitting beads fills the glow meter. Its marks set your score multiplier: x2, x3 and x4. Leaving the ribbon drains it fast and dims the music, a missed bead takes a chunk, and a tap with no bead at the line takes a little and breaks your combo, so mashing never pays. Hits made off the ribbon score half.</li>
-<li><strong>Sections:</strong> songs are built from four-bar sections that grow from gentle curves to sway, weave, zigzags (tap on every corner), double beads, sharp zigzags and wide drifts. A banner names each new section.</li>
-<li><strong>Endless:</strong> song after song, each one longer, faster and with a narrower ribbon, with a bonus for every song you clear. From song 5 the glow also fades a little on its own, a bit more each song, so only steady hits keep it lit. The run ends when the glow runs out.</li>
-<li><strong>Today's run:</strong> one 90-second song, the same for everyone today. Ride it to the end for a big bonus.</li>
+<li><strong>One thumb is enough:</strong> the finger that steers can also tap. Lift it and tap down on the beat; putting it down where no bead is near costs nothing. A second finger can tap too.</li>
+<li><strong>Glow:</strong> staying on the ribbon and hitting beads fills the glow meter. Its marks set your score multiplier: x2, x3 and x4. Leaving the ribbon drains it and dims the music, and a missed bead takes a chunk. Song 1 is a warm-up: the glow starts full and drains slowly. Each song after it is a little stricter.</li>
+<li><strong>Star beads:</strong> from song 2, spinning stars sit just outside the ribbon. Swing out and tap as one reaches the line for 300 times your multiplier, but the glow drains while you are off the ribbon. They are never near a bead, and skipping them costs nothing.</li>
+<li><strong>New sections:</strong> songs are built from four-bar sections that grow from gentle curves to sway, weave, zigzags (tap on every corner), double beads, sharp zigzags and wide drifts. Each new kind is called out the first time it comes.</li>
+<li><strong>Endless, the set:</strong> five songs, each faster with a narrower ribbon: Opener, Second Wind, Crosswind, Double Time and the Finale. Clear the Finale for a big bonus and a full glow, then play the <strong>Encore</strong>: bonus songs where the glow also fades on its own, more each song, until it runs out.</li>
+<li><strong>Today's run:</strong> one 90-second song, the same for everyone today. The glow rules get stricter section by section. Ride it to the end for a big bonus.</li>
 <li><strong>Always followable:</strong> every ribbon is checked before it plays. It never moves sideways faster than 300 pixels a second (the arrow keys move you at 470), never turns sharper than a smooth corner, and its corners are always at least a quarter second apart.</li>
 <li>Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause. Your best score is saved on this device only.</li>
 </ul>
@@ -212,10 +214,10 @@ P.paintBest();})();</script>
 </div>
 <span class="footer-signature" aria-hidden="true">TINY ARCADE</span>
 </footer>
-<script src="../js/arcade.js?v=20261225-2"></script>
-<script src="../js/kit.js?v=20261226-1"></script>
-<script src="../js/ribbon-beat.js?v=20261226-fx"></script>
-<script src="../js/games-data.js?v=20261225-6" defer></script>
+<script src="../js/arcade.js?v=20261226-12"></script>
+<script src="../js/kit.js?v=20261226-11"></script>
+<script src="../js/ribbon-beat.js?v=20261226-12"></script>
+<script src="../js/games-data.js?v=20261226-12" defer></script>
 <script src="../js/motion.js?v=20261225-5" defer></script>
 <script src="../js/achievements.js?v=20261225-6" defer></script>
 </body>

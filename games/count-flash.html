@@ -22,8 +22,8 @@
 <meta name="twitter:description" content="Count Flash: a quick-count brain game. A scatter of glowing shapes flashes for a moment, then you answer one question: how many, which had the most, more of which, or what was missing. Flashes get shorter and scenes get busier. Free in your browser.">
 <meta name="twitter:image" content="https://arcade.manasonroads.cv/img/share/count-flash.png">
 <script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<link rel="stylesheet" href="../styles.css?v=20261212-6">
-<link rel="stylesheet" href="../css/game.css?v=20261226-1">
+<link rel="stylesheet" href="../styles.css?v=20261226-11">
+<link rel="stylesheet" href="../css/game.css?v=20261226-11">
 <!-- gp:ld -->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://arcade.manasonroads.cv/"},{"@type":"ListItem","position":2,"name":"Explore games","item":"https://arcade.manasonroads.cv/#explore"},{"@type":"ListItem","position":3,"name":"Count Flash","item":"https://arcade.manasonroads.cv/games/count-flash.html"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Count Flash","url":"https://arcade.manasonroads.cv/games/count-flash.html","description":"Count Flash: a quick-count brain game. A scatter of glowing shapes flashes for a moment, then you answer one question: how many, which had the most, more of which, or what was missing. Flashes get shorter and scenes get busier. Free in your browser.","genre":["Brain","Casual"],"gamePlatform":"Web browser","applicationCategory":"Game","isAccessibleForFree":true,"image":"https://arcade.manasonroads.cv/img/share/count-flash.png"}</script>
@@ -101,7 +101,7 @@
 <div class="overlay-card">
 <p class="gp-ov-kicker">Ready to play</p>
 <h2>Count Flash</h2>
-<p>A scatter of glowing shapes <strong>flashes for a moment</strong>, then vanishes. Then comes one question, like <strong>how many pink circles?</strong> or <strong>which colour had the most?</strong> Tap the right answer before the bar runs out. Three misses ends the run.</p>
+<p>A scatter of glowing shapes <strong>flashes for a moment</strong>, then vanishes. Then comes one question, like <strong>how many pink circles?</strong> or <strong>which colour had the most?</strong> Tap the right answer before the bar runs out. The first 5 questions are a warm-up; after that, three misses ends the run.</p>
 <div class="chips mode-row" id="modeRow" role="group" aria-label="Game mode"></div>
 <p class="mode-hint" id="modeHint"></p>
 <button class="btn btn-primary btn-lg" id="startBtn" type="button">▶ Start Game</button>
@@ -141,7 +141,7 @@
 <li><strong>Watch</strong> the gold bar: that is how long the shapes stay up. Then they vanish and the question appears.</li>
 <li><strong>Questions:</strong> how many of a colour or shape, how many of a colour <em>and</em> shape, which colour or shape had the most, more of one or the other (or the same), how many in all, and which colour or shape was not there at all.</li>
 <li><strong>Fair every time:</strong> each question is checked when it is made. Exactly one answer is right, and a "most" question never has a tie at the top.</li>
-<li><strong>Answer</strong> before the cyan bar runs out. A wrong answer or running out of time costs one of 3 hearts.</li>
+<li><strong>Answer</strong> before the cyan bar runs out. A wrong answer or running out of time costs one of 3 hearts (not during the 5 warm-up questions). Up to question 25, five right in a row win a lost heart back.</li>
 <li><strong>Multiplier:</strong> every 3 right in a row raise it by one, up to x5. Busier scenes and quicker answers score more.</li>
 <li><strong>It gets harder:</strong> the first questions show before the flash. Then the question comes after, flashes shrink from over 2 seconds to 0.7, more colours and shapes join in, and later the shapes wobble.</li>
 <li><strong>Learn as you play:</strong> after every answer the scene comes back and the shapes that matter are counted out one by one.</li>
@@ -214,10 +214,10 @@ P.paintBest();})();</script>
 </div>
 <span class="footer-signature" aria-hidden="true">TINY ARCADE</span>
 </footer>
-<script src="../js/arcade.js?v=20261225-2"></script>
-<script src="../js/kit.js?v=20261226-1"></script>
-<script src="../js/count-flash.js?v=20261226-fx"></script>
-<script src="../js/games-data.js?v=20261225-6" defer></script>
+<script src="../js/arcade.js?v=20261226-12"></script>
+<script src="../js/kit.js?v=20261226-11"></script>
+<script src="../js/count-flash.js?v=20261226-12"></script>
+<script src="../js/games-data.js?v=20261226-12" defer></script>
 <script src="../js/motion.js?v=20261225-5" defer></script>
 <script src="../js/achievements.js?v=20261225-6" defer></script>
 </body>

@@ -38,6 +38,11 @@
   var DAILY_N = 6;
   var DAILY_LV = [1, 2, 4, 6, 8, 10];
   var BG_STEPS = 500;                 // proof steps per frame for the next station
+  /* Extra fuel on the first three stations of a run, so a new pilot has room
+     to learn. The extra is burned first and earns no fuel points, so scores
+     match a run without it. Stations are still proven on their own fuel. */
+  var EASY_FUEL = [1.75, 1.45, 1.2];
+  function capOf(st) { return st.capA || st.A; }
 
   function wrap(a) { a = (a + M.PI) % TAU; if (a < 0) a += TAU; return a - M.PI; }
   function portAng(st, t) { return st.phi0 + st.w * t; }
@@ -228,11 +233,11 @@
       list.push({ off: offs[a], d1: d1s[b], skip: skips[c], vc: 48, va: 20 });
     return list;
   })();
-  function spawnState(st) { return { x: st.spawn.x, y: st.spawn.y, vx: 0, vy: 0, a: -M.PI / 2, w: 0, fuel: st.A, inv: 0, beam: false }; }
+  function spawnState(st) { return { x: st.spawn.x, y: st.spawn.y, vx: 0, vy: 0, a: -M.PI / 2, w: 0, fuel: st.sim ? st.A : capOf(st), inv: 0, beam: false }; }
   /* Fly one variant, resumable: flyBegin, then flyRun(f, steps) until it
      returns a result {ok, time, used, why}. */
   function flyBegin(st, v) {
-    return { st: st, v: v, s: spawnState(st), P: makePilot(st, v), out: { L: false, R: false }, t: 0, steps: 0, cap: st.A * MARGIN, maxT: 48 };
+    return { st: st, v: v, s: { x: st.spawn.x, y: st.spawn.y, vx: 0, vy: 0, a: -M.PI / 2, w: 0, fuel: st.A, inv: 0, beam: false }, P: makePilot(st, v), out: { L: false, R: false }, t: 0, steps: 0, cap: st.A * MARGIN, maxT: 48 };
   }
   function flyRun(f, n) {
     var st = f.st, s = f.s, out = f.out, end = f.steps + n;
@@ -369,7 +374,15 @@
   }
   function enterStation(g, st, first) {
     S.st = st; st.t = 0;
+    st.capA = st.A * (EASY_FUEL[S.docks] || 1);
     S.s = spawnState(st);
+    /* first time debris (or the small inner ring) shows up: say so, and hold
+       the warp a little longer so there is time to read it */
+    var outer = st.rings.some(function (rg) { return rg.idx !== 9; }), inner = st.rings.some(function (rg) { return rg.idx === 9; });
+    S.callout = null;
+    if (outer && !S.seenDebris) { S.seenDebris = true; S.callout = { t: 5, title: 'NEW: DEBRIS RING', sub: 'Rocks circle it. Wait for the green gap, then go.' }; }
+    else if (inner && !S.seenInner) { S.seenInner = true; S.callout = { t: 5, title: 'NEW: INNER ROCKS', sub: 'A small ring turns close to the hull. Time it.' }; }
+    if (S.callout && !first) S.warpHold = 0.8; else S.warpHold = 0;
     S.acc = 0; S.dry = 0; S.trail = [];
     S.phase = first ? 'fly' : 'warp'; S.phT = 0;
     S.banner = (S.daily ? 'STATION ' + (S.docks + 1) + ' OF ' + DAILY_N : 'STATION ' + (S.docks + 1));
@@ -389,8 +402,11 @@
     S.phT += dt;
     if (S.bannerT > 0) S.bannerT -= dt;
     if (S.whyT > 0) S.whyT -= dt;
+    if (S.callout && S.callout.t > 0 && S.phase === 'fly') S.callout.t -= dt;
+    if (S.callout && !S.callout.sounded) { S.callout.sounded = true; g.sfx('power'); TA.tone({ f: 660, f2: 880, d: 0.18, type: 'triangle', v: 0.08, at: 0.2 }); }
     if (S.phase === 'warp') {
-      if (S.phT > 0.9) { S.phase = 'fly'; S.phT = 0; g.sfx('whoosh'); }
+      if (S.phT > 0.9 + (S.warpHold || 0)) { S.phase = 'fly'; S.phT = 0; g.sfx('whoosh'); }
+      if (S.callout && S.callout.t > 0) S.callout.t -= dt * 0.5;
       return;
     }
     if (S.phase === 'docked') { updateDocked(g, dt); return; }
@@ -423,7 +439,7 @@
     /* trail */
     S.trail.push({ x: s2.x, y: s2.y }); if (S.trail.length > 26) S.trail.shift();
     /* low fuel */
-    var frac = s2.fuel / S.st.A;
+    var frac = s2.fuel / capOf(S.st);
     if (frac < 0.25 && s2.fuel > 0) { S.lowT -= dt; if (S.lowT <= 0) { S.lowT = 0.6 + frac * 2; g.sfx('tick'); } }
     if (s2.fuel <= 0) {
       if (S.dry === 0) { g.fx.text(s2.x, s2.y - 24, 'OUT OF FUEL', COL.pink, 16); g.sfx('miss'); }
@@ -471,7 +487,7 @@
     S.dockSpot = { off: wrap(ev.psi - portAng(st, st.t)), a: wrap(s.a - ev.psi) };
     S.docks++;
     var fuelLeft = s.fuel, tUsed = st.t;
-    var fuelPts = M.round(fuelLeft * 2), timePts = M.max(0, M.round((S.par - tUsed) * 4));
+    var fuelPts = M.round(M.max(0, fuelLeft - (capOf(st) - st.A)) * 2), timePts = M.max(0, M.round((S.par - tUsed) * 4));
     var soft = ev.rel < st.vmax * 0.5 ? 40 : 0;
     var base = 50 + 10 * st.L;
     var pts = base + fuelPts + timePts + soft;
@@ -737,9 +753,10 @@
     /* HUD strip */
     ctx.fillStyle = 'rgba(8,10,18,0.78)'; ctx.fillRect(0, 0, W, TOP);
     ctx.fillStyle = 'rgba(139,92,246,0.35)'; ctx.fillRect(0, TOP - 1, W, 1);
-    var frac = S.phase === 'docked' ? TA.lerp(S.refill / st.A, 1, TA.ease(S.phT / 1.2)) : s.fuel / st.A;
+    var cap = capOf(st);
+    var frac = S.phase === 'docked' ? TA.lerp(S.refill / cap, 1, TA.ease(S.phT / 1.2)) : s.fuel / cap;
     var fc = frac < 0.25 ? (M.sin(g.t * 10) > 0 ? COL.pink : '#ff9fcf') : frac < 0.5 ? COL.gold : COL.cyan;
-    bar(ctx, 12, 26, 150, 9, frac, null, fc, 'FUEL', M.ceil(frac * st.A) + '');
+    bar(ctx, 12, 26, 150, 9, frac, null, fc, 'FUEL', M.ceil(frac * cap) + '');
     /* hull pips */
     TA.text(ctx, 'HULL', 180, 19, 9.5, '#9aa3c7', 'left', '700');
     for (var i = 0; i < 3; i++) {
@@ -775,11 +792,33 @@
       padGlyph(ctx, W - 34, y0, 1, pressed[1] || S.ctl.R && !S.ctl.L, S.shownPads > 0);
       padGlyph(ctx, W / 2, y0 + 26, 2, pressed[2] || S.ctl.L && S.ctl.R, S.shownPads > 0);
     }
+    if (S.callout && S.callout.t > 0 && S.phase !== 'dead' && g.state() === 'play') {
+      var ca = C(S.callout.t / 0.5, 0, 1) * C((5 - S.callout.t) / 0.3, 0, 1);
+      ctx.save(); ctx.globalAlpha = ca;
+      /* mark each ring's gap with a pulsing green arc */
+      var pt = st.t, pul = 0.5 + 0.5 * M.sin(g.t * 6);
+      for (var ri = 0; ri < st.rings.length; ri++) {
+        var rg = st.rings[ri];
+        for (var kk = 0; kk < rg.n; kk++) {
+          if (rg.ks.indexOf(kk) >= 0) continue;
+          var ga = rg.ph + rg.wd * pt + TAU * kk / rg.n, span = M.PI / rg.n * 0.55;
+          ctx.strokeStyle = COL.green; ctx.lineWidth = 4 + pul * 3; ctx.globalAlpha = ca * (0.45 + 0.4 * pul);
+          ctx.beginPath(); ctx.arc(st.cx, st.cy, rg.rad, ga - span, ga + span); ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = ca;
+      var cy0 = H - 140;
+      ctx.fillStyle = 'rgba(8,10,18,0.84)'; TA.rrect(ctx, 18, cy0, W - 36, 56, 12); ctx.fill();
+      ctx.strokeStyle = 'rgba(244,114,182,0.75)'; ctx.lineWidth = 1.5; ctx.stroke();
+      TA.text(ctx, S.callout.title, W / 2, cy0 + 18, 15, COL.pink, 'center', '900');
+      TA.text(ctx, S.callout.sub, W / 2, cy0 + 39, 12, '#dfe6ff', 'center', '700');
+      ctx.restore();
+    }
     if (S.bannerT > 0 && S.phase !== 'dead' && g.state() === 'play') {
       var ba = C(S.bannerT / 0.4, 0, 1);
       ctx.save(); ctx.globalAlpha = ba;
       TA.text(ctx, S.banner, W / 2, H * 0.72, 24, '#ffffff', 'center', '900');
-      var sub = S.docks === 0 ? 'Fly in gently through the lit port, nose first' : 'Fuel ' + M.round(st.A) + (st.rings.length ? ' · watch the debris' : '') ;
+      var sub = S.docks === 0 ? 'Fly in gently through the lit port, nose first' : 'Fuel ' + M.round(capOf(st)) + (capOf(st) > st.A ? ' (extra while you learn)' : '') + (st.rings.length ? ' · watch the debris' : '');
       TA.text(ctx, sub, W / 2, H * 0.72 + 24, 12, COL.cyan, 'center', '700');
       ctx.restore();
     }

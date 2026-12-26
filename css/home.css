@@ -118,6 +118,11 @@
 .home .quick-item:hover .quick-art, .home .quick-item:focus-visible .quick-art { transform: translate3d(0, -4px, 0); border-color: rgba(139, 92, 246, 0.6); box-shadow: 0 16px 32px -10px var(--glow-violet); }
 .home .quick-item:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 @media (hover: none) { .home .quick-item:hover .quick-art { transform: none; box-shadow: var(--shadow-1); border-color: var(--border); } }
+/* last tile: "All games", opens the explorer */
+.home .quick-all-art { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--cyan); background: radial-gradient(120% 120% at 0% 0%, rgba(139, 92, 246, 0.24), transparent 60%), var(--surface); }
+.home .quick-all-art::after { display: none; }
+.home .quick-all-art svg { width: 28px; height: 28px; }
+.home .quick-all-art b { font: 700 1.05rem/1 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* =========================== 3. Today's challenge =========================== */
 .home .challenge-section { padding-top: clamp(32px, 5vw, 56px); }
@@ -171,7 +176,7 @@
 
 /* =========================== 4. Featured classics =========================== */
 .feat-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-auto-rows: auto; gap: 16px; }
-.feat-grid .card-hero { grid-row: 1 / span 3; }
+.feat-grid .card-hero { grid-row: 1 / span 2; } /* hero + two row cards (js/arcade.js) */
 .card-hero .card-art { aspect-ratio: auto; flex: 1 1 auto; min-height: 280px; }
 .card-hero .card-art svg { position: absolute; inset: 0; }
 .card-hero .card-body { padding: 20px 24px 24px; }
@@ -196,6 +201,16 @@
 
 /* =========================== Cards on this page =========================== */
 .home .card-art { position: relative; }
+/* Artwork copies drawn as one <img> (js/arcade.js putArt): same box and motion as the inline SVG */
+.home .art-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.home .card-art .art-img { transition: transform 0.5s var(--ease-out); transform-origin: 50% 50%; }
+.card-hero .card-art .art-img, .card-row .card-art .art-img, .card-compact .card-art .art-img { position: absolute; inset: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .home .card:hover .card-art .art-img { transform: scale(1.06) translate3d(calc((var(--mx) - 50%) * -0.04), calc((var(--my) - 50%) * -0.04), 0); }
+}
+/* The explorer holds all the games: let the browser skip drawing the cards
+   that are far off screen (their size is kept, so the page does not jump). */
+.home .explore-grid > .card { content-visibility: auto; contain-intrinsic-size: auto 330px; }
 .home .card-body h3 a { text-decoration: none; }
 .home .card-body h3 a:hover { color: var(--cyan); text-decoration: none; }
 .home .card-foot .btn { min-width: 76px; }
@@ -337,6 +352,7 @@
   .hs-par { transform: none !important; transition: none; }
   .home .quick-art, .mini-item { transition: none; }
   .home .quick-item:hover .quick-art { transform: none; }
+  .home .card:hover .card-art .art-img { transform: none; }
 }
 html.reduce-motion .hero-bg, html.reduce-motion .hero-eyebrow, html.reduce-motion .hero-title .hl, html.reduce-motion .hero-lead,
 html.reduce-motion .hero-actions, html.reduce-motion .hero-strip, html.reduce-motion .hs-main, html.reduce-motion .hs-tile, html.reduce-motion .hs-shape,
@@ -344,3 +360,4 @@ html.reduce-motion .ring-fill, html.reduce-motion .ch-confetti i, html.reduce-mo
 html.reduce-motion .ch-confetti i { opacity: 0; }
 html.reduce-motion .hs-par { transform: none !important; transition: none; }
 html.reduce-motion .home .quick-item:hover .quick-art { transform: none; }
+html.reduce-motion .home .card:hover .card-art .art-img { transform: none; }

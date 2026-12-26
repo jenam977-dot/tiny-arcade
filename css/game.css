@@ -296,3 +296,15 @@ html.reduce-motion .gp .ta-ready { animation: none; }
 /* kit option coachIn: 'pill': the controls tip rides inside the ready pill */
 .gp .ta-ready.has-sub { border-radius: 16px; animation: none; }
 .gp .ta-ready-sub { display: block; margin-top: 4px; color: var(--ink-soft, #c9cee0); font: 600 0.8rem/1.35 var(--font-text); letter-spacing: 0; }
+/* "Play next" on the game-over card (js/kit.js): two small tiles under the
+   buttons, never in their way; dropped by the kit when the card is too tall */
+.overlay-card .ta-next { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--border, rgba(255, 255, 255, 0.09)); text-align: left; }
+.overlay-card .ta-next-h { margin: 0 0 8px !important; color: var(--muted); font: 600 0.7rem/1.2 var(--font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; }
+.overlay-card .ta-next-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.overlay-card .ta-next-item { display: flex; align-items: center; gap: 8px; min-height: 48px; min-width: 0; padding: 5px 8px 5px 5px; border-radius: 12px; border: 1px solid var(--border, rgba(255, 255, 255, 0.09)); background: rgba(255, 255, 255, 0.04); color: var(--ink); text-decoration: none; transition: border-color 0.15s ease, background-color 0.15s ease; }
+.overlay-card .ta-next-item:hover { border-color: var(--border-strong, rgba(255, 255, 255, 0.16)); background: rgba(255, 255, 255, 0.08); }
+.overlay-card .ta-next-item:focus-visible { outline: 2px solid var(--game-accent, #8b5cf6); outline-offset: 2px; }
+.overlay-card .ta-next-item img { flex: none; display: block; width: 64px; height: 36px; border-radius: 8px; object-fit: cover; object-position: left center; background: var(--surface-2, #171c2b); }
+.overlay-card .ta-next-name { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: break-word; font: 600 0.84rem/1.2 var(--font-display, inherit); }
+@media (max-width: 360px) { .overlay-card .ta-next-item img { width: 48px; height: 27px; } }
+html.reduce-motion .overlay-card .ta-next-item { transition: none; }

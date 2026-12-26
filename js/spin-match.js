@@ -12,6 +12,31 @@
   var VIOLET = '#8B5CF6', BLUE = '#4D8DFF', CYAN = '#35D9F2', PINK = '#F472B6', GREEN = '#A3E635', GOLD = '#FFD166', RED = '#ff4d6d';
   var PANEL = { x: 20, y: 92, w: 360, h: 196 };
   var DAILY_ROUNDS = 20, LIVES = 3, GRACE = 0.35, OK_T = 0.95, MISS_T = 1.7;
+  /* Endless: misses in the first WARMUP rounds cost no heart; every HEAL_STREAK matches in a row win a lost heart back */
+  var WARMUP = 6, HEAL_STREAK = 5;
+  /* the game's own sounds */
+  var SND = {
+    match: function (streak) {
+      var b = TA.note(Math.min(10, 1 + streak), 330);
+      TA.tone({ f: b, d: 0.12, type: 'triangle', v: 0.14 });
+      TA.tone({ f: b * 1.26, d: 0.12, type: 'triangle', v: 0.12, at: 0.06 });
+      TA.tone({ f: b * 1.5, d: 0.22, type: 'sine', v: 0.12, at: 0.12 });
+    },
+    wrong: function () {
+      TA.tone({ f: 300, f2: 140, d: 0.22, type: 'sawtooth', v: 0.1 });
+      TA.tone({ f: 212, f2: 100, d: 0.26, type: 'square', v: 0.06, at: 0.04 });
+    },
+    slow: function () { TA.tone({ f: 520, f2: 180, d: 0.4, type: 'triangle', v: 0.14 }); },
+    free: function () { TA.tone({ f: 440, f2: 520, d: 0.14, type: 'sine', v: 0.1 }); TA.tone({ f: 392, d: 0.16, type: 'sine', v: 0.08, at: 0.1 }); },
+    heal: function () { [0, 2, 4, 7].forEach(function (k, i) { TA.tone({ f: TA.note(k, 523), d: 0.14, type: 'triangle', v: 0.12, at: i * 0.06 }); }); },
+    deal: function (n) {
+      TA.tone({ noise: true, f: 900, f2: 3600, d: 0.16, v: 0.06, hp: true });
+      for (var i = 0; i < n; i++) TA.tone({ f: 660 + i * 90, d: 0.04, type: 'square', v: 0.04, at: 0.05 + i * 0.045 });
+    },
+    note: function () { TA.tone({ f: 784, d: 0.1, type: 'sine', v: 0.12 }); TA.tone({ f: 1175, d: 0.2, type: 'sine', v: 0.1, at: 0.09 }); },
+    tick: function (hot) { TA.tone({ f: hot ? 1400 : 1000, d: 0.03, type: 'square', v: 0.06 }); TA.tone({ noise: true, f: 4000, d: 0.02, v: 0.04, hp: true }); },
+    sel: function () { TA.tone({ f: 880, d: 0.025, type: 'triangle', v: 0.06 }); }
+  };
   var KIND_LABEL = { mirror: 'MIRROR IMAGE', off: 'ONE BLOCK OFF', mirrorOff: 'MIRROR + ONE OFF' };
 
   /* ---------- polyomino maths (cells are [x, y] integer pairs) ---------- */
@@ -196,7 +221,7 @@
     S = {
       r: 0, rd: null, phase: 'play', time: 0, rt: 0, pt: 0, anim: S ? S.anim : 0,
       misses: 0, streak: 0, bestStreak: 0, solved: 0, quick: 0, biggest: 4, result: '', picked: -1,
-      sel: 0, kbd: false, banner: '', bannerT: 0, bannerC: GOLD, tickT: 0, lastPts: 0, heartT: [0, 0, 0],
+      sel: 0, kbd: false, banner: '', bannerT: 0, bannerC: GOLD, tickT: 0, lastPts: 0, heartT: [0, 0, 0], healT: [0, 0, 0], freeMiss: false,
       daily: g.mode === 'daily', rounds: null, seen: {}, overSent: false,
       deco: []
     };
@@ -236,9 +261,10 @@
     if (rd.opts.some(function (o) { return o.kind === 'mirrorOff'; })) S.seen.mOff = 1;
     if (rd.tgtA !== 0) S.seen.tgt = 1;
     if (rd.spin) S.seen.spin = 1;
-    if (note && !first) { S.banner = note[0]; S.bannerC = note[1]; S.bannerT = 2.2; g.sfx('power'); }
-    else if (!first) g.sfx('whoosh');
+    if (note && !first) { S.banner = note[0]; S.bannerC = note[1]; S.bannerT = 2.2; SND.note(); }
+    if (!first) SND.deal(S.rd.opts.length);
     if (first) { S.banner = 'SAME SHAPE, ONLY TURNED'; S.bannerC = CYAN; S.bannerT = 2.4; }
+    else if (!S.daily && r === WARMUP) { S.banner = 'WARM-UP OVER: MISSES COST HEARTS'; S.bannerC = PINK; S.bannerT = 2.4; SND.note(); }
   }
 
   /* ---------- actions ---------- */
@@ -258,8 +284,14 @@
       g.fx.ring(cx, cy, GREEN, 90, 0.45);
       g.fx.text(cx, tr.y + 18, '+' + pts, quick ? GOLD : '#ffffff', 20 + Math.min(10, S.streak));
       if (quick) g.fx.text(cx, tr.y + tr.h - 16, 'QUICK!', GOLD, 15);
-      g.sfx('coin', Math.min(9, S.streak));
-      TA.tone({ f: TA.note(Math.min(13, 1 + S.streak), 392), d: 0.25, type: 'sine', v: 0.12, at: 0.06 });
+      SND.match(S.streak);
+      if (!S.daily && S.misses > 0 && S.streak % HEAL_STREAK === 0) {
+        S.misses--; S.heartT[S.misses] = 0; S.healT[S.misses] = 0.001;
+        var hx2 = W / 2 + (S.misses - 1) * 30;
+        g.fx.burst(hx2, 30, PINK, 16, 180, 2.6); g.fx.ring(hx2, 30, PINK, 26, 0.45);
+        g.fx.text(W / 2, PANEL.y + PANEL.h - 26, 'HEART BACK', PINK, 20);
+        SND.heal();
+      }
       if (mult > before) {
         g.sfx('combo', mult); g.fx.text(W / 2, PANEL.y + PANEL.h / 2, 'x' + mult + ' MULTIPLIER', PINK, 30);
         g.fx.flash(VIOLET, 0.14); g.fx.shake(4, 0.15);
@@ -273,16 +305,23 @@
 
   function miss(g, why, cx, cy) {
     S.result = why; S.revealT = MISS_T; S.streak = 0;
-    if (!S.daily) { S.misses++; S.heartT[S.misses - 1] = 0.001; }
-    g.fx.shake(9, 0.3); g.fx.flash('#ff2e5b', 0.2); g.fx.hitstop(0.06);
+    var free = !S.daily && S.r < WARMUP;
+    if (!S.daily && !free) { S.misses++; S.heartT[S.misses - 1] = 0.001; S.healT[S.misses - 1] = 0; }
+    S.freeMiss = free;
+    if (!S.daily && S.r < WARMUP) { g.fx.shake(4, 0.2); g.fx.flash('#ff2e5b', 0.08); }
+    else { g.fx.shake(9, 0.3); g.fx.flash('#ff2e5b', 0.2); g.fx.hitstop(0.06); }
     g.fx.burst(cx, cy, RED, 14, 200, 2.8);
     if (why === 'slow') g.fx.text(W / 2, PANEL.y + PANEL.h / 2, 'TOO SLOW', RED, 30);
     else g.fx.text(cx, cy - 40, KIND_LABEL[S.rd.opts[S.picked].kind] || 'MISS', '#ff8fa6', 16);
-    if (!S.daily) {
+    if (free) {
+      g.fx.text(W / 2, PANEL.y + PANEL.h - 26, 'WARM-UP: NO HEART LOST', CYAN, 16);
+      SND.free(); g.buzz(20);
+    } else if (!S.daily) {
       var hx = W / 2 + (S.misses - 2) * 30;
       g.fx.burst(hx, 30, PINK, 12, 160, 2.4);
     }
-    g.sfx(why === 'slow' ? 'hurt' : 'hit'); g.sfx('miss'); g.buzz([30, 30, 50]);
+    if (why === 'slow') SND.slow(); else SND.wrong();
+    if (!free) { g.sfx('hit'); g.buzz([30, 30, 50]); }
   }
 
   function finishReveal(g) {
@@ -305,7 +344,7 @@
     if (S.phase !== 'play' && g.coachUp && g.endCoach) g.endCoach(); /* its spot shows the result now */
     S.anim += dt; S.rt += dt;
     if (S.bannerT > 0) S.bannerT -= dt;
-    for (var h = 0; h < 3; h++) if (S.heartT[h] > 0) S.heartT[h] += dt;
+    for (var h = 0; h < 3; h++) { if (S.heartT[h] > 0) S.heartT[h] += dt; if (S.healT[h] > 0) { S.healT[h] += dt; if (S.healT[h] > 0.6) S.healT[h] = 0; } }
     S.deco.forEach(function (o) { o.a += o.w * dt; o.y -= o.v * dt; if (o.y < -40) { o.y = H + 40; o.x = Math.random() * W; } });
     if (S.phase === 'reveal') {
       S.pt += dt;
@@ -318,7 +357,7 @@
     S.time -= dt;
     if (S.time < 2.2 && S.time > 0) {
       S.tickT -= dt;
-      if (S.tickT <= 0) { g.sfx('tick'); S.tickT = S.time < 1 ? 0.18 : 0.36; }
+      if (S.tickT <= 0) { SND.tick(S.time < 1); S.tickT = S.time < 1 ? 0.18 : 0.36; }
     }
     if (S.time <= 0) {
       S.time = 0; S.phase = 'reveal'; S.pt = 0; S.picked = -1;
@@ -398,9 +437,10 @@
       for (var h = 0; h < LIVES; h++) {
         var hx = W / 2 + (h - 1) * 30, lost = h < S.misses, ht = S.heartT[h];
         if (lost) heart(ctx, hx, 30, 1.15, '#252a40', 1);
-        else { glow(ctx, hx, 30, 18, PINK, 0.35); heart(ctx, hx, 30, 1.15 + 0.06 * Math.sin(S.anim * 5 + h), PINK, 1); }
+        else { var hp = S.healT[h] > 0 ? 1 + 0.6 * Math.sin(S.healT[h] / 0.6 * Math.PI) : 1; glow(ctx, hx, 30, 18 * hp, PINK, 0.35); heart(ctx, hx, 30, (1.15 + 0.06 * Math.sin(S.anim * 5 + h)) * hp, PINK, 1); }
         if (lost && ht > 0 && ht < 0.5) heart(ctx, hx, 30 - ht * 30, 1.15 + ht * 1.5, PINK, 1 - ht * 2);
       }
+      if (S.r < WARMUP) TA.text(ctx, 'WARM-UP · ' + (WARMUP - S.r) + ' LEFT', W / 2, 54, 11, CYAN, 'center', '800');
     }
     var mult = multFor(S.streak), toNext = 3 - S.streak % 3;
     TA.text(ctx, 'MULTIPLIER', W - 22, 22, 11, '#8a93b8', 'right', '700');
@@ -549,7 +589,7 @@
     coachDelay: 2.5,
     coachAt: 0.484,
     modes: [
-      { id: 'endless', label: 'Endless', hint: 'Shapes grow, tilt and spin. Three misses ends the run.' },
+      { id: 'endless', label: 'Endless', hint: 'Shapes grow, tilt and spin. The first 6 rounds are warm-up; after that three misses ends the run, and 5 in a row wins a heart back.' },
       { id: 'daily', label: "Today's run", hint: 'The same 20 rounds for everyone today. Misses only cost your streak.' }
     ],
     seedSalt: 61,
@@ -571,7 +611,7 @@
     key: function (g, k) {
       if (/^Arrow/.test(k)) {
         if (!S.kbd) { S.kbd = true; g.sfx('click'); return; }
-        if (S.phase === 'play') { move(k); g.sfx('tick'); }
+        if (S.phase === 'play') { move(k); SND.sel(); }
         return;
       }
       var m = /^(?:Digit|Numpad)([1-4])$/.exec(k);

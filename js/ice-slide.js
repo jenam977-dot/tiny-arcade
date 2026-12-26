@@ -16,6 +16,8 @@
   var BOARD = { x: 10, y: 92, w: 380, h: 466 };
   var BTN_UNDO = { x: 18, y: 574, w: 176, h: 54 }, BTN_RESTART = { x: 206, y: 574, w: 176, h: 54 };
   var DAILY_SET = [3, 5, 8, 11, 14], FALL_PENALTY = 2, PERFECT_BONUS_MOVES = 2;
+  /* Endless levels 1..SAFE_LEVELS never end the run: an empty bank is refilled and the level restarts */
+  var SAFE_LEVELS = 3;
 
   /* ---------- glow sprites ---------- */
   var glowCache = {};
@@ -295,7 +297,8 @@
       phase: 'play', phaseT: 0, anim: null, queued: -1, px: 0, py: 0, trail: [], squash: 0, squashDir: 0,
       streak: 0, perfects: 0, gemsTotal: 0, cleared: 0, falls: 0, totalMoves: 0, totalPar: 0,
       banner: '', bannerSub: '', bannerT: 0, clearInfo: null, stuck: false, shownTips: {}, boardCanvas: null,
-      btnFlash: { undo: 0, restart: 0 }, breakFx: [], ptrStart: null, swiped: false, warnT: 0
+      btnFlash: { undo: 0, restart: 0 }, breakFx: [], ptrStart: null, swiped: false, warnT: 0,
+      refills: 0, refillT: 0, bankPop: 0, sparkT: 0
     };
     loadLevel(g, 1);
   }
@@ -323,7 +326,8 @@
     else if (L.P.cracks && !S.shownTips.crack) { S.shownTips.crack = 1; tip = 'Cracked ice breaks after one pass'; }
     S.banner = S.daily ? 'LEVEL ' + k + ' OF 5' : 'LEVEL ' + k;
     S.bannerSub = tip || ('Par ' + L.par + (L.gems.length ? ' · ' + L.gems.length + (L.gems.length > 1 ? ' gems' : ' gem') : ''));
-    S.bannerT = tip ? 2.6 : 1.5;
+    if (!S.daily && k === 1 && !tip) { S.bannerSub = 'Par ' + L.par + ' · free bank refills to level ' + SAFE_LEVELS; }
+    S.bannerT = tip ? 2.6 : (!S.daily && k === 1 ? 2.2 : 1.5);
   }
 
   function snapshot() { return { pos: S.pos, broken: S.broken, gemMask: S.gemMask }; }
@@ -344,7 +348,7 @@
     if (S.undo.length > 200) S.undo.shift();
     S.moves++; S.totalMoves++;
     if (S.bannerT > 0.35) S.bannerT = 0.35;
-    if (!S.daily) { S.bank--; if (S.bank <= 3) TA.tone({ f: 1500, d: 0.04, type: 'square', v: 0.06, at: 0.05 }); }
+    if (!S.daily) { S.bank--; S.bankPop = 0.25; if (S.bank <= 3) TA.tone({ f: 1500, d: 0.04, type: 'square', v: 0.06, at: 0.05 }); }
     /* animation along the path */
     var pts = r.path.map(function (c) { return { x: cellX(c), y: cellY(c), c: c }; });
     S.anim = { r: r, pts: pts, seg: 0, f: 0, speed: 0, d: d, gotGems: 0, crackDone: {} };
@@ -368,6 +372,8 @@
     var p = A.pts[A.seg], q = A.pts[Math.min(A.pts.length - 1, A.seg + 1)];
     S.px = TA.lerp(p.x, q.x, A.f); S.py = TA.lerp(p.y, q.y, A.f);
     S.trail.push({ x: S.px, y: S.py, life: 0.25 });
+    S.sparkT -= dt;
+    if (S.sparkT <= 0 && A.speed > 500) { S.sparkT = 0.04; g.fx.burst(S.px, S.py, '#e8fbff', 1, 60, 1.6, 0.35); }
     if (A.seg >= A.pts.length - 1) endMove(g);
   }
 
@@ -463,7 +469,7 @@
     var gemPts = gems * 25 + (allGems ? 50 : 0);
     S.gemsTotal += gems; S.cleared++; S.totalPar += L.par;
     g.addScore(pts + gemPts);
-    if (!S.daily && perfect) S.bank += PERFECT_BONUS_MOVES;
+    if (!S.daily && perfect) { S.bank += PERFECT_BONUS_MOVES; S.refillT = 0.6; }
     S.clearInfo = { pts: pts, gemPts: gemPts, gems: gems, of: L.gems.length, all: allGems, perfect: perfect, over: over, moves: S.moves, par: L.par, streak: S.streak };
     S.phase = 'clear'; S.phaseT = 0; S.queued = -1;
     var ex = cellX(L.exit), ey = cellY(L.exit);
@@ -492,7 +498,9 @@
     g.sfx('select');
   }
 
+  /* on the first levels an empty bank refills instead of ending the run */
   function outOfMoves(g) {
+    if (!S.daily && S.n <= SAFE_LEVELS) { refillBank(g); return; }
     S.phase = 'done';
     g.fx.shake(5, 0.25);
     g.over({
@@ -500,6 +508,20 @@
       message: 'The bank ran dry on level ' + S.n + '. Clear levels near par to keep it full.',
       stats: [['Levels', S.cleared], ['Perfect', S.perfects], ['Gems', S.gemsTotal]]
     });
+  }
+
+  function refillBank(g) {
+    S.anim = null; S.queued = -1;
+    S.bank = S.L.par + S.L.P.slack; S.moves = 0; S.refills++;
+    resetLevelState(); S.phase = 'play'; S.refillT = 1.2;
+    S.banner = 'BANK REFILLED';
+    S.bannerSub = 'Free up to level ' + SAFE_LEVELS + ' · try it again';
+    S.bannerT = 2.4;
+    g.sfx('power');
+    TA.tone({ f: 520, f2: 1040, d: 0.28, type: 'triangle', v: 0.14 });
+    g.fx.ring(S.px, S.py, COL.cyan, S.ts * 1.4, 0.5);
+    g.fx.burst(374 - 14, 50, COL.cyan, 14, 160, 2.2, 0.5);
+    g.fx.text(345, 82, '+' + S.bank, COL.cyan, 18);
   }
 
   /* ---------- input ---------- */
@@ -547,6 +569,7 @@
     if (S.bannerT > 0) S.bannerT -= dt;
     S.btnFlash.undo = Math.max(0, S.btnFlash.undo - dt);
     S.btnFlash.restart = Math.max(0, S.btnFlash.restart - dt);
+    S.bankPop = Math.max(0, S.bankPop - dt); S.refillT = Math.max(0, S.refillT - dt);
     if (S.squash > 0) S.squash = Math.max(0, S.squash - dt);
     for (var i = S.trail.length - 1; i >= 0; i--) { S.trail[i].life -= dt; if (S.trail[i].life <= 0) S.trail.splice(i, 1); }
     for (i = S.breakFx.length - 1; i >= 0; i--) { S.breakFx[i].t += dt; if (S.breakFx[i].t > 0.6) S.breakFx.splice(i, 1); }
@@ -814,7 +837,8 @@
     if (!S.daily) {
       var low = S.bank <= 3, bc = low ? COL.red : COL.cyan;
       TA.text(ctx, 'BANK', 374, 30, 12, COL.dim, 'right', '700');
-      var pulse = low ? 1 + Math.sin(g.t * 10) * 0.08 : 1;
+      if (S.refillT > 0) bc = COL.green;
+      var pulse = (low ? 1 + Math.sin(g.t * 10) * 0.08 : 1) + S.bankPop * 0.5 + S.refillT * 0.15;
       ctx.save(); ctx.translate(374, 54); ctx.scale(pulse, pulse);
       TA.text(ctx, String(Math.max(0, S.bank)), 0, 0, 26, bc, 'right', '900'); ctx.restore();
     } else {

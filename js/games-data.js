@@ -5,7 +5,7 @@ window.TA_GAMES = [
   { slug: 'fruit-slice', title: 'Fruit Slice', group: 'classic', cats: ['action', 'classic'], url: 'games/fruit-slice.html', desc: 'Swipe to slice flying fruit. Dodge the bombs, beat your best score.' },
   { slug: 'snake', title: 'Snake', group: 'classic', cats: ['arcade', 'classic'], url: 'games/snake.html', desc: "The classic. Eat, grow, and don't bite yourself. Gets faster as you go." },
   { slug: 'breaker', title: 'Brick Breaker', group: 'classic', cats: ['arcade', 'classic'], url: 'games/breaker.html', desc: 'Bounce the ball, smash every brick, clear the level. Three lives.' },
-  { slug: 'memory', title: 'Memory Match', group: 'classic', cats: ['brain', 'puzzle', 'classic'], url: 'games/memory.html', desc: 'Flip the cards and find all 8 pairs in as few moves as you can.' },
+  { slug: 'memory', title: 'Memory Match', group: 'classic', cats: ['brain', 'puzzle', 'classic'], url: 'games/memory.html', desc: 'Flip cards to find pairs across six growing boards, chain matches for combos and open the Vault.' },
   { slug: 'vice-streets', title: 'Relight Bay', group: 'new', cats: ['action', 'arcade'], url: 'games/vice-streets.html', desc: 'Drive a small electric repair van through a stormy 3D city at night and relight every light tower before the storm reaches the bay.' },
   { slug: 'nova-rush', title: 'Nova Rush', group: 'new', cats: ['action'], url: 'games/nova-rush.html', desc: 'Dash straight through enemies, chain kills to refill your dash, and pick a new power after every wave.' },
   { slug: 'cave-glider', title: 'Cave Glider', group: 'new', cats: ['arcade'], url: 'games/cave-glider.html', desc: 'Hold to rise and let go to fall through an endless glowing cave, skimming the walls for combo points.' },

@@ -3,9 +3,12 @@
    evening plays: customers with visible moods walk up and buy or skip
    depending on your price, the weather and the day's event. Fair prices earn
    reputation, which brings bigger crowds. Upgrades cost cash. Rent is due at
-   the end of every week and rises each week; when you cannot pay, you are
-   evicted. Score is total takings at the counter.
-   Endless: weeks go on until the rent beats you.
+   the end of every week; when you cannot pay, you are evicted. Score is
+   total takings at the counter.
+   Season (the 'endless' mode id): a four-week season with a takings goal by
+   the last Sunday. Day 1 sells noodles only, skewers open on day 2,
+   dumplings and upgrades on day 3. Reach the goal and Encore weeks follow,
+   with rent doubling each week, until the rent beats you.
    Today's run: one seeded week, the same for everyone today.
    Built on js/kit.js. */
 (function () {
@@ -31,7 +34,9 @@
   ];
   var WAGE = 10;
   var DAYN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  function rentFor(w) { return 200 * Math.pow(2, w - 1); }
+  /* Season rent rises gently; after the season (Encore) it doubles weekly. */
+  var SEASON_WEEKS = 4, GOAL = 5000, SEASON_RENT = [120, 180, 240, 300];
+  function rentFor(w) { return w <= SEASON_WEEKS ? SEASON_RENT[w - 1] : Math.round(1800 * Math.pow(2.6, w - SEASON_WEEKS - 1) / 10) * 10; }
   function inflFor(w) { return Math.pow(1.06, w - 1); }
   var EVT = {
     clear: { name: 'Clear night', col: CY, crowd: 1, pref: [1, 1, 1], bud: [1, 1, 1], mood: 0 },
@@ -71,13 +76,17 @@
     this.price = DISH.map(function (d) { return d.fair; });
     this.order = [0, 0, 0]; this.packCost = [0, 0, 0];
     this.up = { lamp: 0, awning: 0, cook: 0, sign: 0 };
-    this.takings = 0; this.evs = [];
+    this.takings = 0; this.evs = []; this.won = false;
     this.stats = { sold: 0, spoiled: 0, spent: 0, wages: 0, rent: 0, upgrades: 0, bestNight: 0, days: 0, missed: 0, served: 0 };
     this.broke = false;
     this.morning();
   }
   var SP = Stall.prototype;
   SP.abs = function () { return (this.week - 1) * 7 + this.day; };
+  /* how many dishes are on the menu: a guided start in the season */
+  SP.unlocked = function () { return !this.endless ? ND : Math.min(ND, this.abs()); };
+  SP.upsOpen = function () { return !this.endless || this.abs() >= 3; };
+  SP.pref = function (E) { var n = this.unlocked(); return E.pref.map(function (p, j) { return j < n ? p : 0; }); };
   SP.genEvents = function (n) {
     var r = this.rEv;
     while (this.evs.length < n) {
@@ -90,6 +99,8 @@
       var u = r() * tot, type = 'clear';
       for (i = 0; i < EV_KEYS.length; i++) { u -= w[EV_KEYS[i]]; if (u < 0) { type = EV_KEYS[i]; break; } }
       var e = { type: type }, jj = r.int(0, ND - 1), pp = r.range(0.72, 0.9);
+      /* in the season, day 2 has two dishes on the menu: keep its event on them */
+      if (this.endless && k === 2 && jj > 1) jj = 1;
       if (type === 'rival' || type === 'glut' || type === 'critic') e.j = jj;
       if (type === 'rival') e.p = Math.max(2, Math.round(DISH[jj].fair * pp));
       this.evs.push(e);
@@ -117,6 +128,7 @@
   SP.left = function () { return this.cash - this.orderCost(); };
   SP.addPack = function (j, n) {
     n = n || 1;
+    if (j >= this.unlocked()) return false;
     if (n > 0) { if (this.left() < this.packCost[j] * n) return false; this.order[j] += n; return true; }
     if (this.order[j] + n < 0) return false;
     this.order[j] += n; return true;
@@ -129,7 +141,7 @@
   SP.minPack = function () { return Math.min(this.packCost[0], this.packCost[1], this.packCost[2]); };
   /* an upgrade may never leave you with nothing to sell and no cash for a pack */
   SP.starves = function (cost) { return this.stockAll() + this.order[0] + this.order[1] + this.order[2] === 0 && this.left() - cost < this.minPack(); };
-  SP.canUp = function (i) { var u = UPS[i]; return !this.up[u.id] && this.left() >= u.cost && !this.starves(u.cost); };
+  SP.canUp = function (i) { var u = UPS[i]; return this.upsOpen() && !this.up[u.id] && this.left() >= u.cost && !this.starves(u.cost); };
   SP.buyUp = function (i) {
     if (!this.canUp(i)) return false;
     var u = UPS[i]; this.up[u.id] = 1; this.cash -= u.cost; this.stats.upgrades += u.cost; return true;
@@ -146,8 +158,8 @@
   };
   /* how many of tonight's crowd would pick each dish first */
   SP.wants = function () {
-    var e = this.ev(), E = EVT[e.type], n = this.crowd(), s = E.pref[0] + E.pref[1] + E.pref[2];
-    return E.pref.map(function (p) { return n * p / s; });
+    var e = this.ev(), E = EVT[e.type], n = this.crowd(), pr = this.pref(E), s = pr[0] + pr[1] + pr[2];
+    return pr.map(function (p) { return n * p / s; });
   };
   SP.priceTag = function (j) {
     var k = this.price[j] / DISH[j].fair;
@@ -174,19 +186,19 @@
       day: this.day, week: this.week, abs: abs, e: e, n: n, cap: cap, custs: [],
       sold: [0, 0, 0], rev: [0, 0, 0], miss: { pricey: 0, soldout: 0, swamped: 0, rival: 0 },
       takings: 0, repBefore: this.rep, startStock: [this.stock(0), this.stock(1), this.stock(2)],
-      prices: this.price.slice(), spent: cost, cashBefore: this.cash + cost, up: Object.assign({}, this.up)
+      prices: this.price.slice(), spent: cost, cashBefore: this.cash + cost, up: Object.assign({}, this.up), unlocked: this.unlocked()
     };
     var lamp = this.up.lamp ? 1 : 0;
     var pHappy = C(0.28 + E.mood + lamp * 0.1 + this.rep / 100 * 0.12, 0.05, 0.85);
     var pGrump = C(0.24 - E.mood * 0.8 - lamp * 0.05, 0.04, 0.6);
-    var ps = E.pref[0] + E.pref[1] + E.pref[2];
+    var PR = this.pref(E), ps = PR[0] + PR[1] + PR[2];
     var criticAt = e.type === 'critic' ? Math.floor(n * (0.3 + r() * 0.4)) : -1;
     for (i = 0; i < n; i++) {
       var uM = r(), uP = r() * ps, z = gauss(r), uA = r(), uA2 = r(), side = r() < 0.5 ? 0 : 1, jit = r();
       var mood = uM < pHappy ? 0 : uM < pHappy + pGrump ? 2 : 1;
-      var want = uP < E.pref[0] ? 0 : uP < E.pref[0] + E.pref[1] ? 1 : 2;
+      var want = uP < PR[0] ? 0 : uP < PR[0] + PR[1] ? 1 : 2;
       var critic = i === criticAt;
-      if (critic) { want = e.j; mood = 1; }
+      if (critic) { want = Math.min(e.j, this.unlocked() - 1); mood = 1; }
       var mm = [1.12, 1, 0.86][mood] * Math.exp(0.22 * z) * (1 + this.rep / 1000);
       var budget = function (k, rivalOK) {
         var b = DISH[k].fair * 1.25 * mm * E.bud[k];
@@ -222,7 +234,7 @@
       }
       if (c.reason) res.miss[c.reason]++;
       if (critic) {
-        c.review = c.got === e.j ? 'good' : 'bad';
+        c.review = c.got === want ? 'good' : 'bad';
         d += c.review === 'good' ? 8 : -5;
         res.review = c.review;
       }
@@ -250,8 +262,12 @@
       res.rent = rentFor(this.week);
       if (this.cash >= res.rent) { this.cash -= res.rent; this.stats.rent += res.rent; res.rentPaid = true; }
       else res.evicted = true;
+      if (this.endless && this.week === SEASON_WEEKS && !res.evicted) {
+        res.seasonEnd = true; res.won = this.takings >= GOAL; this.won = res.won;
+        if (!res.won) res.final = true;
+      }
       if (!this.endless) res.final = true;
-      else if (!res.evicted) { this.week++; this.day = 1; }
+      else if (!res.evicted && !res.final) { this.week++; this.day = 1; }
       if (res.final || res.evicted) this.day = 7;
     }
     res.repAfter = this.rep; res.cashAfter = this.cash;
@@ -357,6 +373,12 @@
     }
     ctx.restore();
   }
+  function lockIcon(ctx, x, y, col) {
+    ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y - 4, 4.5, Math.PI, 0); ctx.stroke();
+    TA.rrect(ctx, x - 6.5, y - 4, 13, 10, 2.5); ctx.fill();
+    ctx.restore();
+  }
   function coinIcon(ctx, x, y, r) {
     ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = GOLD; ctx.fill();
     ctx.lineWidth = 1.5; ctx.strokeStyle = '#a77b1d'; ctx.stroke();
@@ -381,7 +403,7 @@
     ctx.lineWidth = on ? 2 : 1.2; ctx.strokeStyle = on ? col : 'rgba(125,135,178,0.35)'; ctx.stroke();
     if (sub) {
       TA.text(ctx, label, 0, -8, size || 15, on ? '#fff' : DIM, 'center', '800');
-      TA.text(ctx, sub, 0, 11, 11, on ? col : DIM, 'center', '700');
+      TA.text(ctx, sub, 0, 11, 12, on ? col : DIM, 'center', '700');
     } else TA.text(ctx, label, 0, 1, size || 22, on ? '#fff' : DIM, 'center', '900');
     ctx.restore();
   }
@@ -393,15 +415,17 @@
     S = {
       st: st, phase: 'morning', at: 0, sel: 0, press: null, rep: null, res: null,
       banner: '', bannerSub: '', bannerT: 0, bannerCol: GOLD, cashFx: 0, repFx: 0, pulse: [0, 0, 0], hint: '', hintT: 0,
-      ents: [], evT: 0, D: 10, speed: 1, showStock: [0, 0, 0], showTake: 0, showRep: st.rep, made: 0, sumT: 0, rain: [], tut: true, ended: false
+      ents: [], evT: 0, D: 10, speed: 1, unlockFx: 0, showStock: [0, 0, 0], showTake: 0, showRep: st.rep, made: 0, sumT: 0, rain: [], tut: true, ended: false
     };
     sync(g);
     dayBanner();
   }
   function dayBanner() {
-    var st = S.st, e = st.ev();
+    var st = S.st, e = st.ev(), a = st.abs();
     S.banner = 'DAY ' + st.day + ' · ' + DAYN[st.day - 1].toUpperCase() + (st.endless ? '  ·  WEEK ' + st.week : '');
-    S.bannerSub = EVT[e.type].name; S.bannerCol = EVT[e.type].col; S.bannerT = 1.6;
+    S.bannerSub = EVT[e.type].name; S.bannerCol = EVT[e.type].col; S.bannerT = S.bannerMax = 1.6;
+    if (st.endless && a === 2) { S.banner = 'NEW DISH: SKEWERS'; S.bannerSub = 'Day 2 · ' + EVT[e.type].name; S.bannerCol = PINK; S.bannerT = S.bannerMax = 2.2; S.unlockFx = 1; }
+    if (st.endless && a === 3) { S.banner = 'DUMPLINGS + UPGRADES'; S.bannerSub = 'Day 3 · the full menu is open'; S.bannerCol = CY; S.bannerT = S.bannerMax = 2.2; S.unlockFx = 2; }
   }
   function hint(msg) { S.hint = msg; S.hintT = 1.8; }
   function sync(g) {
@@ -412,8 +436,13 @@
   }
 
   /* ---------- morning actions ---------- */
+  function lockedHint(g, j) {
+    hint(DISH[j].name + (j === 1 ? ' open tomorrow' : ' open on day 3') + '. Sell noodles first.');
+    g.sfx('miss');
+  }
   function doPrice(g, j, dir, quiet) {
     var st = S.st;
+    if (j >= st.unlocked()) { if (!quiet) lockedHint(g, j); return false; }
     if (st.setPrice(j, st.price[j] + dir)) {
       S.sel = j; S.pulse[j] = 1;
       if (!quiet) g.sfx('click'); else TA.tone({ f: 700 + st.price[j] * 12, d: 0.025, type: 'square', v: 0.05 });
@@ -424,6 +453,7 @@
   }
   function doPack(g, j, dir, quiet) {
     var st = S.st;
+    if (j >= st.unlocked()) { if (!quiet) lockedHint(g, j); return false; }
     if (st.addPack(j, dir)) {
       S.sel = j; S.pulse[j] = 1; S.cashFx = -1;
       if (dir > 0) { g.sfx('coin', st.order[j]); g.fx.burst(buyPlus(j).x + 25, buyPlus(j).y + 20, DISH[j].col, 6, 120, 2.2, 0.35); }
@@ -436,6 +466,7 @@
   function doUp(g, i) {
     var st = S.st, u = UPS[i], r = upR(i);
     if (st.up[u.id]) { hint(u.name + ' is already yours'); g.sfx('blip'); return false; }
+    if (!st.upsOpen()) { hint('Upgrades open on day 3'); g.sfx('miss'); return false; }
     if (!st.buyUp(i)) { hint(st.left() >= u.cost ? 'Buy some ingredients first, or you will have nothing to sell' : u.name + ' costs $' + u.cost + ' (you have ' + money(st.left()) + ' after the order)'); g.sfx('miss'); return false; }
     g.sfx('power'); g.fx.burst(r.x + r.w / 2, r.y + r.h / 2, GOLD, 22, 220, 3, 0.6); g.fx.ring(r.x + r.w / 2, r.y + r.h / 2, GOLD, 70, 0.4);
     g.fx.text(r.x + r.w / 2, r.y - 8, u.name + '!', GOLD, 18); g.fx.flash(GOLD, 0.12);
@@ -455,7 +486,7 @@
   /* ---------- evening ---------- */
   function startEvening(g, res) {
     S.phase = 'evening'; S.res = res; S.evT = 0; S.speed = 1;
-    S.D = C(res.n * 0.3, 6, 13);
+    S.D = C(res.n * 0.24, 5, 10);
     var r = TA.rng(res.abs * 131 + 7);
     S.ents = res.custs.map(function (c, i) {
       return {
@@ -497,12 +528,12 @@
       en.ph += sdt * 9;
       if (en.st === 'wait') { if (S.evT >= en.spawn) en.st = 'in'; }
       else if (en.st === 'in') {
-        var dx = en.spot - en.x, step = 230 * sdt;
+        var dx = en.spot - en.x, step = 270 * sdt;
         if (Math.abs(dx) <= step) { en.x = en.spot; en.st = 'order'; en.tm = 0; }
         else en.x += Math.sign(dx) * step;
       } else if (en.st === 'order') { en.tm += sdt; if (en.tm > 0.42) { en.st = 'react'; en.tm = 0; resolve(g, en); } }
       else if (en.st === 'react') { en.tm += sdt; if (en.tm > 0.42) en.st = 'out'; }
-      else if (en.st === 'out') { en.x += en.dir * 230 * sdt; if (en.x < -40 || en.x > W + 40) en.st = 'gone'; }
+      else if (en.st === 'out') { en.x += en.dir * 270 * sdt; if (en.x < -40 || en.x > W + 40) en.st = 'gone'; }
     }
     var e = S.res.e;
     if (e.type === 'rain' || e.type === 'cold') {
@@ -527,25 +558,33 @@
       else { g.sfx('hurt'); g.fx.shake(10, 0.4); g.fx.flash(PINK, 0.25); }
     }
     if (res.repAfter > res.repBefore + 2) S.repFx = 1;
+    if (res.seasonEnd && res.won) { g.sfx('win'); g.fx.flash(GOLD, 0.2); g.fx.burst(W / 2, 200, GOLD, 40, 300, 3.5, 0.9); g.fx.burst(W / 2, 200, PINK, 24, 240, 3, 0.8); }
+    else if (res.seasonEnd) g.sfx('lose');
   }
   function nextDay(g) {
     var res = S.res;
     if (res.over) { endRun(g); return; }
     S.phase = 'morning'; S.res = null; S.at = 0;
     sync(g); dayBanner(); g.sfx('select');
-    if (res.rent) { S.banner = 'WEEK ' + S.st.week; S.bannerSub = 'Rent this week: $' + S.st.rentDue(); S.bannerCol = GOLD; S.bannerT = 2; }
+    if (res.rent) {
+      var enc = S.st.week > SEASON_WEEKS;
+      S.banner = enc ? 'ENCORE WEEK ' + (S.st.week - SEASON_WEEKS) : 'WEEK ' + S.st.week + ' OF ' + SEASON_WEEKS;
+      S.bannerSub = 'Rent this week: $' + S.st.rentDue() + (enc ? ' · it climbs fast now' : ''); S.bannerCol = enc ? PINK : GOLD; S.bannerT = S.bannerMax = 2.2;
+    }
   }
   function endRun(g) {
     if (S.ended) return;
     S.ended = true;
     var st = S.st, res = S.res, title, msg;
-    if (res.evicted) { title = 'Evicted!'; msg = 'Rent for week ' + res.week + ' was $' + res.rent + ' and you had ' + money(res.cashAfter) + '.'; }
+    if (res.evicted && st.won) { title = 'Encore over'; msg = 'Season won, then ' + (res.week - SEASON_WEEKS - 1) + ' Encore week' + (res.week - SEASON_WEEKS - 1 === 1 ? '' : 's') + '. Encore rent of $' + fmt(res.rent) + ' was too much for ' + money(res.cashAfter) + '.'; }
+    else if (res.evicted) { title = 'Evicted!'; msg = 'Rent for week ' + res.week + ' was $' + res.rent + ' and you had ' + money(res.cashAfter) + '.'; }
     else if (res.broke) { title = 'Out of cash'; msg = 'No stock left and no money for a pack.'; }
+    else if (res.seasonEnd) { title = 'Season over'; msg = 'You took ' + money(st.takings) + ' of the ' + money(GOAL) + ' goal. Stock more of what the crowd wants and keep prices fair.'; }
     else { title = 'Week done!'; msg = 'Rent paid. You ended the week with ' + money(st.cash) + ' and ' + Math.round(st.rep) + ' reputation.'; }
     var profit = st.cash + st.stats.upgrades - START_CASH;
     g.over({
       title: title, message: msg, delay: 500,
-      stats: [['Days', st.stats.days], ['Weeks', st.endless ? (res.evicted ? res.week : st.week) : 1], ['Dishes sold', st.stats.sold], ['Best night', '$' + st.stats.bestNight], ['Profit', money(profit)], ['Reputation', Math.round(st.rep)]]
+      stats: [['Days', st.stats.days], ['Season', st.endless ? (st.won ? 'Won' : 'Goal ' + Math.round(Math.min(1, st.takings / GOAL) * 100) + '%') : 'One week'], ['Dishes sold', st.stats.sold], ['Best night', '$' + st.stats.bestNight], ['Profit', money(profit)], ['Reputation', Math.round(st.rep)]]
     });
   }
 
@@ -590,7 +629,7 @@
     TA.rrect(ctx, 8, 8, W - 16, 46, 12); ctx.fillStyle = 'rgba(17,21,34,0.92)'; ctx.fill();
     ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(139,92,246,0.35)'; ctx.stroke();
     TA.text(ctx, 'DAY ' + day, 22, 24, 18, '#fff', 'left', '900');
-    TA.text(ctx, DAYN[day - 1] + (st.endless ? ' · week ' + week : ' · today\'s week'), 22, 42, 11, DIM, 'left', '700');
+    TA.text(ctx, DAYN[day - 1] + (st.endless ? (week > SEASON_WEEKS ? ' · encore ' + (week - SEASON_WEEKS) : ' · week ' + week + '/' + SEASON_WEEKS) : ' · today\'s week'), 22, 43, 12.5, DIM, 'left', '700');
     var cs = 1 + Math.abs(S.cashFx) * 0.18;
     ctx.save(); ctx.translate(226, 31); ctx.scale(cs, cs);
     coinIcon(ctx, -14, 0, 10);
@@ -598,7 +637,7 @@
     ctx.restore();
     var rx = W - 116;
     stars(ctx, rx, 25, S.phase === 'evening' ? S.showRep : st.rep, 8);
-    TA.text(ctx, 'REP ' + Math.round(S.phase === 'evening' ? S.showRep : st.rep), rx + 44, 44, 11, S.repFx > 0 ? GOLD : DIM, 'center', '800');
+    TA.text(ctx, 'REP ' + Math.round(S.phase === 'evening' ? S.showRep : st.rep), rx + 44, 44, 12.5, S.repFx > 0 ? GOLD : DIM, 'center', '800');
   }
   function drawMorning(g, ctx) {
     var st = S.st, e = st.ev(), E = EVT[e.type], t = S.at, j;
@@ -610,39 +649,50 @@
     drawTopBar(g, ctx);
     /* rent strip */
     var daysLeft = 7 - st.day, rent = st.rentDue();
-    var rentTxt = daysLeft === 0 ? 'Rent $' + rent + ' due TONIGHT' : 'Rent $' + rent + ' due Sun (' + daysLeft + (daysLeft === 1 ? ' day)' : ' days)');
+    var rentTxt = daysLeft === 0 ? 'Rent $' + fmt(rent) + ' due TONIGHT' : 'Rent $' + fmt(rent) + ' due Sun (' + daysLeft + (daysLeft === 1 ? ' day)' : ' days)');
     var warn = daysLeft === 0 && st.left() < rent;
-    TA.text(ctx, rentTxt, 16, 68, 12, daysLeft === 0 ? (warn ? PINK : GOLD) : DIM, 'left', '800');
-    TA.text(ctx, 'Expect ~' + Math.round(st.crowd()) + ' people · cook makes ' + st.cap(), W - 16, 68, 12, DIM, 'right', '700');
+    TA.text(ctx, rentTxt, 16, 68, 13, daysLeft === 0 ? (warn ? PINK : GOLD) : DIM, 'left', '800');
+    if (st.endless && st.week <= SEASON_WEEKS) {
+      var gk = C(st.takings / GOAL, 0, 1), gx = W - 136;
+      TA.text(ctx, 'Goal ' + money(st.takings) + '/' + money(GOAL), W - 16, 64, 12.5, gk >= 1 ? GRN : TXT, 'right', '800');
+      TA.rrect(ctx, gx, 72, 120, 4, 2); ctx.fillStyle = 'rgba(40,46,80,0.9)'; ctx.fill();
+      if (gk > 0.01) { TA.rrect(ctx, gx, 72, 120 * gk, 4, 2); ctx.fillStyle = gk >= 1 ? GRN : GOLD; ctx.fill(); }
+    } else if (st.endless) TA.text(ctx, 'Encore: bank all you can', W - 16, 68, 12.5, PINK, 'right', '800');
+    else TA.text(ctx, 'One week · same for all today', W - 16, 68, 12.5, DIM, 'right', '700');
     /* event card */
     TA.rrect(ctx, 10, 80, W - 20, 66, 12); ctx.fillStyle = rgba(E.col, 0.08); ctx.fill();
     ctx.lineWidth = 1.6; ctx.strokeStyle = rgba(E.col, 0.6); ctx.stroke();
     TA.glow(ctx, 40, 113, 30, E.col, 0.35);
     evIcon(ctx, e.type, 40, 113, 20, t);
-    TA.text(ctx, 'TONIGHT', 72, 96, 10, DIM, 'left', '800');
-    TA.text(ctx, E.name, 72, 113, 18, E.col, 'left', '900');
-    TA.text(ctx, evDesc(e, st), 72, 133, 11.5, TXT, 'left', '600');
+    TA.text(ctx, 'TONIGHT · ~' + Math.round(st.crowd()) + ' PEOPLE · COOK ' + st.cap(), 72, 95, 11, DIM, 'left', '800');
+    TA.text(ctx, E.name, 72, 114, 19, E.col, 'left', '900');
+    TA.text(ctx, evDesc(e, st), 72, 134, 13, TXT, 'left', '600');
     var e2 = st.ev(1);
     if (!(st.day === 7 && !st.endless)) {
-      TA.text(ctx, 'TOMORROW', W - 22, 96, 10, DIM, 'right', '800');
-      ctx.save(); ctx.globalAlpha = 0.85; evIcon(ctx, e2.type, W - 34, 116, 10, t); ctx.restore();
-      TA.text(ctx, EVT[e2.type].name, W - 48, 116, 12, EVT[e2.type].col, 'right', '800');
+      ctx.save(); ctx.globalAlpha = 0.85; evIcon(ctx, e2.type, W - 34, 112, 10, t); ctx.restore();
+      TA.text(ctx, 'NEXT: ' + EVT[e2.type].name, W - 48, 113, 12, EVT[e2.type].col, 'right', '800');
     }
     /* dish rows */
     var wants = st.wants();
     for (j = 0; j < ND; j++) drawRow(g, ctx, j, wants[j], e);
     /* upgrades */
-    for (var i = 0; i < UPS.length; i++) {
+    if (!st.upsOpen()) {
+      TA.rrect(ctx, 10, UP_Y, W - 20, UP_H, 11); ctx.fillStyle = 'rgba(17,21,34,0.7)'; ctx.fill();
+      ctx.setLineDash([5, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(125,135,178,0.35)'; ctx.stroke(); ctx.setLineDash([]);
+      lockIcon(ctx, W / 2 - 98, UP_Y + UP_H / 2 + 1, DIM);
+      TA.text(ctx, 'Upgrades open on day 3', W / 2 + 10, UP_Y + UP_H / 2 + 1, 14, DIM, 'center', '800');
+    } else for (var i = 0; i < UPS.length; i++) {
       var u = UPS[i], own = st.up[u.id], can = st.canUp(i);
       var r = upR(i), pr = S.press && S.press.kind === 'up' && S.press.i === i;
       if (own) {
         TA.rrect(ctx, r.x, r.y, r.w, r.h, 11); ctx.fillStyle = rgba(GRN, 0.1); ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(GRN, 0.55); ctx.stroke();
         TA.text(ctx, '✓ ' + u.name, r.x + r.w / 2, r.y + 19, 14, GRN, 'center', '800');
-        TA.text(ctx, u.sub, r.x + r.w / 2, r.y + 38, 11, rgba(GRN, 0.8), 'center', '700');
+        TA.text(ctx, u.sub, r.x + r.w / 2, r.y + 38, 12, rgba(GRN, 0.8), 'center', '700');
       } else button(ctx, r, u.name, '$' + u.cost + ' · ' + u.sub, can ? VIO : VIO, can, pr, 14);
     }
     /* open */
     var oc = st.orderCost(), left = st.left();
+    var guide = st.endless && st.abs() === 1 && S.tut;
     var pulse = S.tut && st.orderCost() > 0 ? (Math.sin(t * 5) + 1) * 0.5 : 0;
     var opr = S.press && S.press.kind === 'open';
     var ok = st.stockAll() + st.order[0] + st.order[1] + st.order[2] > 0;
@@ -651,33 +701,53 @@
     ctx.restore();
     button(ctx, OPEN_BTN, 'OPEN STALL  ▶', 'Order ' + money(oc) + '  ·  cash left ' + money(left), GRN, ok, opr, 20);
     /* tip */
-    var tip = S.hintT > 0 ? S.hint : S.tut ? 'Tap + to buy packs of 4. Set each price, then open the stall.' : (st.day === 7 ? 'Keep enough cash for the rent tonight.' : 'Leftovers keep one more day, then spoil.');
-    ctx.save(); ctx.globalAlpha = S.hintT > 0 ? C(S.hintT / 0.3, 0, 1) : 0.85;
+    var tip = S.hintT > 0 ? S.hint : guide ? (st.orderCost() > 0 ? 'Step 2: open the stall and watch the crowd.' : 'Step 1: tap the gold + to buy noodle packs.') : S.tut ? 'Tap + to buy packs of 4. Set each price, then open the stall.' : (st.day === 7 ? 'Keep enough cash for the rent tonight.' : 'Leftovers keep one more day, then spoil.');
+    ctx.save(); ctx.globalAlpha = S.hintT > 0 ? C(S.hintT / 0.3, 0, 1) : 0.9;
     /* on a first run the kit's coach tip sits on this line for a few seconds */
-    if (!g.coachUp) TA.text(ctx, tip, W / 2, 688, 12.5, S.hintT > 0 ? GOLD : DIM, 'center', '700');
+    if (!g.coachUp) TA.text(ctx, tip, W / 2, 688, 14, S.hintT > 0 || guide ? GOLD : DIM, 'center', '800');
     ctx.restore();
+    /* day 1 guide: a bouncing arrow on the next thing to press */
+    if (guide && g.state() === 'play' && S.bannerT <= 0) {
+      var target = st.orderCost() > 0 ? { x: W / 2, y: OPEN_BTN.y - 6 } : { x: buyPlus(0).x + 25, y: buyPlus(0).y - 4 };
+      var bob = Math.sin(t * 6) * 4;
+      ctx.save(); ctx.fillStyle = GOLD; ctx.shadowColor = GOLD; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.moveTo(target.x, target.y + bob); ctx.lineTo(target.x - 9, target.y - 13 + bob); ctx.lineTo(target.x + 9, target.y - 13 + bob); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
   }
   function drawRow(g, ctx, j, want, e) {
     var st = S.st, y = rowY(j), D = DISH[j], sel = S.sel === j;
     var p = S.pulse[j];
+    if (j >= st.unlocked()) {
+      /* a dish that is not on the menu yet */
+      TA.rrect(ctx, 10, y, W - 20, ROW_H, 14); ctx.fillStyle = 'rgba(17,21,34,0.6)'; ctx.fill();
+      ctx.setLineDash([6, 6]); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(125,135,178,0.3)'; ctx.stroke(); ctx.setLineDash([]);
+      ctx.save(); ctx.globalAlpha = 0.35; dishIcon(ctx, j, 40, y + 40, 18); ctx.restore();
+      TA.text(ctx, D.name, 70, y + 32, 19, 'rgba(232,236,255,0.45)', 'left', '900');
+      lockIcon(ctx, 77, y + 58, DIM);
+      TA.text(ctx, 'On the menu ' + (j === 1 ? 'tomorrow' : 'on day 3'), 92, y + 58, 14, DIM, 'left', '800');
+      TA.text(ctx, 'Learn the stall with one dish first', 70, y + 82, 13, 'rgba(125,135,178,0.8)', 'left', '700');
+      return;
+    }
+    if (S.unlockFx && S.unlockFx === j && S.bannerT > 0) TA.glow(ctx, W / 2, y + ROW_H / 2, 200, D.col, 0.12 + 0.1 * Math.sin(S.at * 8));
     TA.rrect(ctx, 10, y, W - 20, ROW_H, 14);
     ctx.fillStyle = sel ? 'rgba(28,33,58,0.96)' : 'rgba(17,21,34,0.92)'; ctx.fill();
     ctx.lineWidth = sel ? 2 : 1.2; ctx.strokeStyle = sel ? rgba(D.col, 0.8) : 'rgba(125,135,178,0.22)'; ctx.stroke();
     TA.glow(ctx, 40, y + 34, 28 + p * 8, D.col, 0.25 + p * 0.2);
     dishIcon(ctx, j, 40, y + 34, 18);
-    TA.text(ctx, D.name, 70, y + 26, 18, '#fff', 'left', '900');
+    TA.text(ctx, D.name, 70, y + 25, 19, '#fff', 'left', '900');
     var hot = EVT[e.type].pref[j] > 1.2, coldp = EVT[e.type].pref[j] < 0.85;
-    TA.text(ctx, 'fair $' + D.fair + '  ·  ~' + Math.round(want) + ' want it' + (hot ? ' ▲' : coldp ? ' ▼' : ''), 70, y + 47, 12, hot ? GRN : coldp ? DIM : '#b9c1e6', 'left', '700');
+    TA.text(ctx, 'fair $' + D.fair + ' · ~' + Math.round(want) + ' want it' + (hot ? ' ▲' : coldp ? ' ▼' : ''), 70, y + 47, 13.5, hot ? GRN : coldp ? DIM : '#b9c1e6', 'left', '700');
     /* stock */
     var s = st.stock(j), o = st.old[j], ord = st.order[j] * PACK;
     var sx = 22;
-    TA.text(ctx, 'Stock ' + s, sx, y + 76, 14, s > 0 ? TXT : DIM, 'left', '800');
-    ctx.font = '800 14px ' + FONT;
+    TA.text(ctx, 'Stock ' + s, sx, y + 76, 15, s > 0 ? TXT : DIM, 'left', '800');
+    ctx.font = '800 15px ' + FONT;
     var wx = sx + ctx.measureText('Stock ' + s).width + 6;
-    if (ord > 0) { TA.text(ctx, '+' + ord, wx, y + 76, 14, GRN, 'left', '900'); ctx.font = '900 14px ' + FONT; wx += ctx.measureText('+' + ord).width + 6; }
-    if (o > 0) TA.text(ctx, '(' + o + ' spoil tonight)', wx, y + 76, 11.5, PINK, 'left', '700');
+    if (ord > 0) { TA.text(ctx, '+' + ord, wx, y + 76, 15, GRN, 'left', '900'); ctx.font = '900 15px ' + FONT; wx += ctx.measureText('+' + ord).width + 6; }
+    if (o > 0) TA.text(ctx, '(' + o + ' spoil)', wx, y + 76, 12.5, PINK, 'left', '700');
     var pc = st.packCost[j], glut = e.type === 'glut' && e.j === j;
-    TA.text(ctx, 'Pack of 4: $' + pc + (glut ? ' (cheap!)' : '') + (st.order[j] ? '  →  $' + pc * st.order[j] : ''), sx, y + 98, 12, glut ? GRN : DIM, 'left', '700');
+    TA.text(ctx, '4 for $' + pc + (glut ? ' (cheap!)' : '') + (st.order[j] ? ' → $' + pc * st.order[j] : ''), sx, y + 99, 13.5, glut ? GRN : DIM, 'left', '700');
     /* price control */
     var pm = S.press && S.press.j === j;
     button(ctx, priceMinus(j), '−', '', CY, st.price[j] > 1, pm && S.press.kind === 'pm');
@@ -690,15 +760,15 @@
     var tagTxt = tag.t;
     if (e.type === 'rival' && e.j === j) tagTxt = st.price[j] <= e.p ? 'Beats rival' : 'Rival $' + e.p;
     var tcol = e.type === 'rival' && e.j === j ? (st.price[j] <= e.p ? GRN : PINK) : tag.c;
-    TA.text(ctx, 'PRICE', 380, y + 10, 9, DIM, 'center', '800');
-    TA.text(ctx, tagTxt, 380, y + 50, 11, tcol, 'center', '800');
+    TA.text(ctx, 'PRICE', 380, y + 9, 11, DIM, 'center', '800');
+    TA.text(ctx, tagTxt, 380, y + 51, 12.5, tcol, 'center', '800');
     /* buy control */
     var can = st.left() >= pc;
     if (S.tut && st.orderCost() === 0 && st.stockAll() === 0) TA.glow(ctx, buyPlus(j).x + 25, buyPlus(j).y + 20, 34 + Math.sin(S.at * 5 + j) * 6, GOLD, 0.35);
     button(ctx, buyMinus(j), '−', '', GOLD, st.order[j] > 0, pm && S.press.kind === 'bm');
     button(ctx, buyPlus(j), '+', '', GOLD, can, pm && S.press.kind === 'bp');
     TA.text(ctx, String(st.order[j]), 380, y + 88, 22, st.order[j] ? GOLD : DIM, 'center', '900');
-    TA.text(ctx, st.order[j] === 1 ? 'PACK' : 'PACKS', 380, y + 107, 9, DIM, 'center', '800');
+    TA.text(ctx, st.order[j] === 1 ? 'PACK' : 'PACKS', 380, y + 108, 11, DIM, 'center', '800');
   }
 
   /* --- the street at night --- */
@@ -891,16 +961,16 @@
       dishIcon(ctx, i, cx - 30, by + 20, 11);
       TA.text(ctx, String(n), cx - 14, by + 21, 18, n > 0 ? '#fff' : PINK, 'left', '900');
       ctx.font = '900 18px ' + FONT;
-      TA.text(ctx, n > 0 ? 'left' : 'sold out', cx - 10 + ctx.measureText(String(n)).width, by + 22, 11, n > 0 ? DIM : PINK, 'left', '800');
+      TA.text(ctx, n > 0 ? 'left' : 'sold out', cx - 10 + ctx.measureText(String(n)).width, by + 22, 12.5, n > 0 ? DIM : PINK, 'left', '800');
     }
     var bw = W - 48, k = C(served / res.n, 0, 1), kc = C(S.made / res.cap, 0, 1);
-    TA.text(ctx, 'Customers ' + served + '/' + res.n, 24, by + 42, 11, DIM, 'left', '800');
-    TA.text(ctx, 'Cook ' + S.made + '/' + res.cap + ' dishes', W - 24, by + 42, 11, kc >= 1 ? PINK : DIM, 'right', '800');
+    TA.text(ctx, 'Customers ' + served + '/' + res.n, 24, by + 41, 12.5, DIM, 'left', '800');
+    TA.text(ctx, 'Cook ' + S.made + '/' + res.cap + ' dishes', W - 24, by + 41, 12.5, kc >= 1 ? PINK : DIM, 'right', '800');
     TA.rrect(ctx, 24, by + 51, bw, 7, 3.5); ctx.fillStyle = 'rgba(40,46,80,0.9)'; ctx.fill();
     if (k > 0.01) { TA.rrect(ctx, 24, by + 51, bw * k, 7, 3.5); ctx.fillStyle = CY; ctx.fill(); }
     if (kc > 0.01) { ctx.fillStyle = kc >= 1 ? PINK : GOLD; ctx.fillRect(24 + bw * kc - 1.5, by + 47, 3, 15); }
     var sp = S.speed > 1;
-    TA.text(ctx, sp ? '▶▶ Fast  ·  tap for normal speed' : 'Tap or Space to speed up ▶▶', W / 2, by + 78, 12.5, sp ? GOLD : DIM, 'center', '800');
+    TA.text(ctx, sp ? '▶▶ Fast  ·  tap for normal speed' : 'Tap or Space to speed up ▶▶', W / 2, by + 78, 14, sp ? GOLD : DIM, 'center', '800');
   }
   function line(ctx, y, label, val, col, sub, lx) {
     lx = lx || 72;
@@ -915,10 +985,11 @@
     var top = 112, bot = 636;
     TA.rrect(ctx, 46, top, W - 92, bot - top, 18); ctx.fillStyle = 'rgba(17,21,34,0.97)'; ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = rgba(VIO, 0.7); ctx.stroke();
-    TA.text(ctx, DAYN[res.day - 1].toUpperCase() + ' NIGHT DONE', W / 2, top + 30, 20, '#fff', 'center', '900');
+    var head = res.seasonEnd ? (res.won ? 'SEASON WON!' : 'SEASON OVER') : DAYN[res.day - 1].toUpperCase() + ' NIGHT DONE';
+    TA.text(ctx, head, W / 2, top + 30, res.seasonEnd ? 24 : 20, res.seasonEnd ? (res.won ? GOLD : PINK) : '#fff', 'center', '900');
     TA.text(ctx, EVT[res.e.type].name + '  ·  ' + res.n + ' customers', W / 2, top + 54, 12, EVT[res.e.type].col, 'center', '800');
     var y = top + 88;
-    for (i = 0; i < ND; i++) {
+    for (i = 0; i < (res.unlocked || ND); i++) {
       dishIcon(ctx, i, 84, y, 10);
       line(ctx, y, res.sold[i] + ' ' + DISH[i].name.toLowerCase(), '$' + res.rev[i], res.rev[i] ? '#fff' : DIM, '@ $' + res.prices[i], 104);
       y += 28;
@@ -939,14 +1010,17 @@
     line(ctx, y, 'Reputation', Math.round(res.repBefore) + ' → ' + Math.round(res.repAfter), dr >= 0.5 ? GRN : dr <= -0.5 ? PINK : '#fff'); y += 26;
     if (res.review) { line(ctx, y, 'Critic', res.review === 'good' ? 'Rave review' : 'Bad review', res.review === 'good' ? VIO : PINK); y += 26; }
     if (res.rent) {
-      line(ctx, y, 'Week ' + res.week + ' rent', res.rentPaid ? '-$' + res.rent + ' paid' : 'UNPAID ($' + res.rent + ')', res.rentPaid ? GOLD : PINK); y += 26;
+      var rl = S.st.endless && res.week > SEASON_WEEKS ? 'Encore ' + (res.week - SEASON_WEEKS) + ' rent' : 'Week ' + res.week + ' rent';
+      line(ctx, y, rl, res.rentPaid ? '-$' + fmt(res.rent) + ' paid' : 'UNPAID ($' + fmt(res.rent) + ')', res.rentPaid ? GOLD : PINK); y += 26;
     }
     line(ctx, y, 'Cash', money(res.cashAfter), '#fff'); y += 26;
-    var lab = res.over ? 'See results' : res.rent && res.rentPaid ? 'Start week ' + (res.week + 1) + '  ▶' : 'Next morning  ▶';
-    var sub = res.evicted ? 'You could not pay the rent' : res.final ? 'Your week is complete' : res.broke ? 'No stock and no cash' : 'Week ' + S.st.week + ' rent: $' + S.st.rentDue() + ' due Sunday';
+    if (res.seasonEnd) { line(ctx, y, 'Season goal', money(S.st.takings) + ' / ' + money(GOAL) + (res.won ? ' ✓' : ''), res.won ? GRN : PINK); y += 26; }
+    var enc = res.won || (S.st.endless && res.week > SEASON_WEEKS);
+    var lab = res.over ? 'See results' : res.won ? 'Encore week 1  ▶' : res.rent && res.rentPaid ? (enc ? 'Encore week ' + (res.week - SEASON_WEEKS + 1) : 'Start week ' + (res.week + 1)) + '  ▶' : 'Next morning  ▶';
+    var sub = res.evicted ? 'You could not pay the rent' : res.seasonEnd && !res.won ? 'The goal was ' + money(GOAL) : res.final ? 'Your week is complete' : res.broke ? 'No stock and no cash' : res.won ? 'Encore rent climbs fast. Every sale still scores.' : (enc ? 'Encore' : 'Week ' + S.st.week) + ' rent: $' + fmt(S.st.rentDue()) + ' due Sunday';
     var pulse = S.sumT > 0.6 ? (Math.sin(S.at * 5) + 1) * 0.5 : 0;
     TA.glow(ctx, W / 2, NEXT_BTN.y + 28, 100 + pulse * 14, res.over ? PINK : GRN, 0.15 + pulse * 0.1);
-    button(ctx, NEXT_BTN, lab, sub, res.evicted || res.broke ? PINK : GRN, S.sumT > 0.4, S.press && S.press.kind === 'next', 18);
+    button(ctx, NEXT_BTN, lab, sub, res.evicted || res.broke || (res.seasonEnd && !res.won) ? PINK : res.won ? GOLD : GRN, S.sumT > 0.4, S.press && S.press.kind === 'next', 18);
     ctx.restore();
   }
   function draw(g, ctx) {
@@ -959,11 +1033,12 @@
     if (S.phase === 'evening') drawEveningHud(g, ctx);
     else if (S.phase === 'summary') { drawEveningHud(g, ctx); drawSummary(g, ctx); }
     if (S.phase === 'morning' && S.bannerT > 0 && g.state() === 'play') {
-      var a = C(S.bannerT / 0.4, 0, 1), k = TA.ease((1.6 - S.bannerT) / 0.25);
+      var a = C(S.bannerT / 0.4, 0, 1), k = TA.ease((S.bannerMax - S.bannerT) / 0.25);
       ctx.save(); ctx.globalAlpha = a;
-      ctx.fillStyle = 'rgba(8,10,18,0.82)'; ctx.fillRect(0, 300, W, 92);
-      ctx.strokeStyle = rgba(S.bannerCol, 0.7); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 300); ctx.lineTo(W, 300); ctx.moveTo(0, 392); ctx.lineTo(W, 392); ctx.stroke();
-      ctx.translate(W / 2, 346); ctx.scale(0.8 + 0.2 * k, 0.8 + 0.2 * k);
+      /* over the event card, clear of every button */
+      ctx.fillStyle = 'rgba(8,10,18,0.9)'; ctx.fillRect(0, 58, W, 92);
+      ctx.strokeStyle = rgba(S.bannerCol, 0.7); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 58); ctx.lineTo(W, 58); ctx.moveTo(0, 150); ctx.lineTo(W, 150); ctx.stroke();
+      ctx.translate(W / 2, 104); ctx.scale(0.8 + 0.2 * k, 0.8 + 0.2 * k);
       TA.text(ctx, S.banner, 0, -14, 24, '#fff', 'center', '900');
       TA.text(ctx, S.bannerSub, 0, 18, 16, S.bannerCol, 'center', '800');
       ctx.restore();
@@ -1004,7 +1079,7 @@
   if (/[?&]debug\b/.test(location.search)) {
     window.__marketStall = {
       S: function () { return S; },
-      Stall: Stall, DISH: DISH, UPS: UPS, EVT: EVT, PACK: PACK, rentFor: rentFor, START_CASH: START_CASH, MAX_PRICE_K: MAX_PRICE_K,
+      Stall: Stall, DISH: DISH, UPS: UPS, EVT: EVT, PACK: PACK, rentFor: rentFor, GOAL: GOAL, SEASON_WEEKS: SEASON_WEEKS, START_CASH: START_CASH, MAX_PRICE_K: MAX_PRICE_K,
       geo: { priceMinus: priceMinus, pricePlus: pricePlus, buyMinus: buyMinus, buyPlus: buyPlus, upR: upR, OPEN_BTN: OPEN_BTN, NEXT_BTN: NEXT_BTN, rowY: rowY }
     };
   }
@@ -1014,7 +1089,7 @@
     coach: 'Phone: tap + and − to set prices and buy packs. Mouse: click + and − to set prices and buy packs.',
     coachAt: 0.961,
     modes: [
-      { id: 'endless', label: 'Endless', hint: 'Week after week. Rent doubles every Sunday, so save up and last as long as you can.' },
+      { id: 'endless', label: 'Season', hint: 'Four weeks: take $5,000 at the counter by the last Sunday to win the season, then play Encore weeks.' },
       { id: 'daily', label: "Today's run", hint: 'One seeded week: the same weather, events and market prices for everyone today.' }
     ],
     seedSalt: 83,
