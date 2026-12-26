@@ -4,7 +4,7 @@
 
 **Play now: https://arcade.manasonroads.cv/**
 
-Free mini games that run entirely in the browser — **95 original games**,
+Free mini games that run entirely in the browser — **105 original games**,
 no install, no account needed to play. Plain HTML + CSS + JavaScript for the
 site, with a small Cloudflare Worker + D1 backend for leaderboards and saves.
 
@@ -12,7 +12,7 @@ site, with a small Cloudflare Worker + D1 backend for leaderboards and saves.
 
 ## Highlights
 
-- **95 games** across arcade, puzzle, rhythm, word, driving and strategy —
+- **105 games** across arcade, puzzle, rhythm, word, driving and strategy —
   from Snake, Brick Breaker, Fruit Slice and Memory Match to originals like
   Relight Bay (storm-night driving), Span Craft (bridge building),
   Sigil Climb (card-duel climb) and Bento Belt (sushi belt).
@@ -30,7 +30,7 @@ site, with a small Cloudflare Worker + D1 backend for leaderboards and saves.
 | Path | What it is |
 |---|---|
 | `index.html` | Home page: game grid, search, filters |
-| `games/` | One page per game (85 pages) |
+| `games/` | One page per game (95 pages) |
 | `js/` | Game logic and shared arcade behaviour |
 | `extra/` | "More Games" single-page app (10 games) |
 | `backend/worker/` | Leaderboard/save API (Cloudflare Worker + D1) |
@@ -54,7 +54,7 @@ Tiny Arcade is actively maintained by its primary maintainer,
 [@jenam977-dot](https://github.com/jenam977-dot): new game sets, fixes and
 site improvements land through pull requests, and releases are recorded in
 [CHANGELOG.md](CHANGELOG.md). Recent work includes two 10-game sets
-(75 → 85 → 95 games) and the Relight Bay rework in December 2026.
+(75 → 85 → 95 → 105 games) and the Relight Bay rework in December 2026.
 
 - Report a bug or suggest a game: open an issue (templates provided).
 - Security reports: see [SECURITY.md](SECURITY.md).
