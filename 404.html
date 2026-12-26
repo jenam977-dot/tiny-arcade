@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="This page could not be found on Tiny Arcade. Head back home to play free mini games in your browser.">
+<meta name="theme-color" content="#070812">
+<title>Page not found · Tiny Arcade</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<style>
+  /* Self-contained like offline.html: a 404 can be served at any path depth,
+     so every reference here is absolute and nothing external must load. */
+  @font-face { font-family: "Sora"; src: url("/fonts/sora.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+  :root {
+    --bg: #080a12; --surface: #111522; --border: rgba(255,255,255,.1); --ink: #f5f7ff; --muted: #a3aac0;
+    --violet: #8b5cf6; --blue: #4d8dff; --cyan: #35d9f2;
+    --display: "Sora", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  [data-theme="light"] { --bg: #f3f4fa; --surface: #ffffff; --border: rgba(23,26,51,.14); --ink: #171a33; --muted: #4f5679; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px;
+    background: radial-gradient(60vmax 60vmax at 15% 0%, rgba(139,92,246,.22), transparent 60%), radial-gradient(50vmax 50vmax at 100% 100%, rgba(77,141,255,.16), transparent 60%), var(--bg);
+    color: var(--ink); line-height: 1.65;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { width: 100%; max-width: 34rem; padding: clamp(28px, 6vw, 44px); background: var(--surface); border: 1px solid var(--border); border-radius: 24px; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+  .mark { width: 56px; height: 56px; margin: 0 0 22px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(120deg, var(--violet), var(--blue) 55%, var(--cyan)); box-shadow: 0 10px 30px rgba(139,92,246,.35); }
+  .mark svg { width: 32px; height: 32px; }
+  .eyebrow { margin: 0 0 10px; font: 650 .78rem/1 var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--cyan); }
+  [data-theme="light"] .eyebrow { color: #0e7490; }
+  h1 { margin: 0 0 14px; font-family: var(--display); font-size: clamp(2rem, 7vw, 2.7rem); line-height: 1.05; letter-spacing: -.03em; }
+  p { margin: 0 0 14px; color: var(--muted); max-width: 68ch; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 22px; border-radius: 14px; font: 650 1rem var(--display); text-decoration: none; }
+  .btn-primary { color: #fff; background: linear-gradient(135deg, var(--violet), var(--blue)); }
+  .btn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--border); }
+  .btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7.5v9l8-4.5Z" fill="#fff"/></svg></div>
+  <p class="eyebrow">Tiny Arcade · 404</p>
+  <h1>This page wandered off</h1>
+  <p>The page you're looking for doesn't exist, or it may have moved. The games are all still here, though.</p>
+  <div class="actions">
+    <a class="btn btn-primary" href="/">Back to Tiny Arcade</a>
+    <a class="btn btn-ghost" href="/index.html#explore">Explore games</a>
+  </div>
+</main>
+</body>
+</html>
