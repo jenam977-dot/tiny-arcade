@@ -23,12 +23,16 @@
   var C = TA.clamp, lerp = TA.lerp;
   var CYAN = '#35D9F2', BLUE = '#4D8DFF', VIOLET = '#8B5CF6', PINK = '#F472B6', GREEN = '#A3E635', GOLD = '#FFD166';
   var ZONES = [
-    { m: 0, name: 'Sunless Shelf', col: [53, 217, 242] },
-    { m: 250, name: 'Midnight Trench', col: [77, 141, 255] },
-    { m: 600, name: 'Violet Abyss', col: [139, 92, 246] },
-    { m: 1000, name: 'Ember Rift', col: [255, 209, 102] },
-    { m: 1500, name: 'Hadal Floor', col: [244, 114, 182] }
+    { m: 0, name: 'Sunless Shelf', col: [53, 217, 242], sub: 'Wide water. Learn to ping and steer' },
+    { m: 220, name: 'Midnight Trench', col: [77, 141, 255], sub: 'The cave narrows and the current quickens' },
+    { m: 450, name: 'Violet Abyss', col: [139, 92, 246], sub: 'Silent mines and forked tunnels' },
+    { m: 700, name: 'Ember Rift', col: [255, 209, 102], sub: 'Tight, fast and twisting' },
+    { m: 950, name: 'Hadal Deep', col: [244, 114, 182], sub: 'The last stretch above the sea floor' }
   ];
+  /* the dive ends on the sea floor: the cave opens into a wide chamber and the
+     camera settles on the seabed */
+  var FLOOR_M = 1200, FLOOR_Y = SY0 + FLOOR_M * 10 + 360, STOP_CAM = FLOOR_Y - H + 110;
+  function goalOf(z) { return z + 1 < ZONES.length ? ZONES[z + 1].m : FLOOR_M; }
 
   /* ---------- difficulty by depth (metres; 10 px = 1 m) ---------- */
   function scrollAt(m) { return 48 + 72 * (1 - Math.exp(-m / 700)); }
@@ -52,7 +56,8 @@
       mines: [], pearlList: [], fish: [], patches: [],
       hold: false, holdT: 0, ptrX: W / 2, ptrY: SY0, ptrType: 'touch',
       dead: false, deadT: 0, overSent: false,
-      milestone: 100, zone: 0, banner: '', bannerT: 0, tutT: 6.5,
+      milestone: 100, zone: 0, banner: '', bannerT: 0, bannerSub: '', tutT: 6.5, bonus: 0,
+      seen: {}, call: null, callQ: [], landed: false, landT: 0, vents: null,
       snow: [], bubbles: [], bubT: 0, creakT: 5, beatT: 0, autoT: 0.3,
       lastStat: { d: -1, p: -1 }
     };
@@ -147,7 +152,7 @@
 
   function planSection(r, m, plain) {
     var p = { pillar: null, ledge: null, mines: 0 };
-    if (plain) return p;
+    if (plain || m >= FLOOR_M - 100) return p;
     if (m >= 40) p.mines = r.int(0, Math.min(4, 1 + Math.floor(m / 220)));
     if (m >= 100 && r() < 0.3 + 0.3 * (1 - Math.exp(-m / 800))) {
       var a = r.int(12, 15), len = r.int(12, 18);
@@ -163,6 +168,8 @@
       var i = start + j, y = i * DY, m = mOfY(y);
       var hw = gapAt(m) / 2 * widen;
       if (y < SY0 + 120) hw += 40 * C(1 - (y - 60) / (SY0 + 60), 0, 1);   // wide entrance
+      var fk = C((m - (FLOOR_M - 70)) / 50, 0, 1);                        // the floor chamber opens out
+      if (fk > 0) { hw += (W / 2 - 6 - hw) * fk; G.c += (W / 2 - G.c) * 0.15 * fk; }
       var ph = 0, bulge = 0, p = plan.pillar, need = hw;
       if (p) {
         var tb = (j - (p.a - 12)) / ((p.b + 12) - (p.a - 12));
@@ -180,7 +187,7 @@
       if (lo > hi) { lo = hi = W / 2; }
       if (G.c < lo) { G.c = lo; G.slope = Math.abs(G.slope) * 0.5; }
       if (G.c > hi) { G.c = hi; G.slope = -Math.abs(G.slope) * 0.5; }
-      var jag = jagAt(m);
+      var jag = jagAt(m) * (1 - 0.7 * fk);
       G.jl += (r.range(-1, 1) * jag - G.jl) * 0.4;
       G.jr += (r.range(-1, 1) * jag - G.jr) * 0.4;
       var ledL = 0, ledR = 0, le = plan.ledge;
@@ -243,7 +250,7 @@
     for (var j = 0; j < rows.length; j++) S.rows.push(rows[j]);
     for (j = 0; j < mines.length; j++) S.mines.push(mines[j]);
     G.row += SEC; G.sections++;
-    if (start * DY < SY0 + 40) return;
+    if (start * DY < SY0 + 40 || m0 > FLOOR_M - 60) return;
     // pearls, fish and hull patches go in open space (never needed to pass)
     var freeAt = function (i) { return freeOf(rows[i - start], i * DY, mines); };
     var np = r.int(1, 3);
@@ -439,9 +446,12 @@
       }
       return;
     }
-    var camM = mOfY(S.cam + SY0);
-    S.cam += scrollAt(camM) * dt;
+    var camM = mOfY(S.cam + SY0), spd0 = scrollAt(camM);
+    if (S.cam > STOP_CAM - 420) spd0 *= C((STOP_CAM - S.cam) / 420, 0.12, 1);   // settle onto the seabed
+    S.cam = Math.min(STOP_CAM, S.cam + spd0 * dt);
     ensureCave(1);
+    if (S.landed) { landing(g, dt); return; }
+    if (S.cam >= STOP_CAM - 0.5) { land(g); return; }
 
     /* steering */
     var k = g.keys, ax = 0, ay = 0, tvx = 0, tvy = 0;
@@ -501,23 +511,119 @@
     /* depth, score, zones */
     var dm = mOfY(S.cam + s.sy);
     if (dm > S.depth) S.depth = dm;
-    g.setScore(Math.floor(S.depth) + S.pearlPts);
+    g.setScore(Math.floor(S.depth) + S.pearlPts + S.bonus);
     var di = Math.floor(S.depth);
     if (di !== S.lastStat.d) { S.lastStat.d = di; g.stat('depth', di + ' m'); }
     if (S.pearls !== S.lastStat.p) { S.lastStat.p = S.pearls; g.stat('pearls', S.pearls); }
-    if (S.depth >= S.milestone) {
+    if (S.depth >= S.milestone && S.milestone < FLOOR_M) {
       g.fx.text(W / 2, 120, S.milestone + ' m', '#ffffff', 22);
       g.sfx('combo', Math.min(12, S.milestone / 100));
       S.milestone += 100;
     }
     var z = zoneAt(S.depth);
-    if (z !== S.zone) { S.zone = z; S.banner = ZONES[z].name.toUpperCase(); S.bannerT = 2.4; g.sfx('power'); }
+    if (z !== S.zone) {
+      S.zone = z; S.banner = 'STAGE ' + (z + 1) + ' · ' + ZONES[z].name.toUpperCase();
+      S.bannerSub = 'Reach ' + (z === ZONES.length - 1 ? 'the sea floor at ' : '') + goalOf(z) + ' m · ' + ZONES[z].sub;
+      S.bannerT = 2.6; g.sfx('power');
+      S.bonus += 50;
+      var fix = S.hull < 3; if (fix) { S.hull++; g.fx.burst(s.x, s.sy, GREEN, 16, 160, 2.4); }
+      g.fx.text(s.x, s.sy - 34, fix ? 'STAGE CLEAR +50 · HULL +1' : 'STAGE CLEAR +50', GOLD, 16); g.fx.flash('rgb(' + ZONES[z].col.join(',') + ')', 0.12);
+      TA.tone({ f: 523, f2: 784, d: 0.3, type: 'triangle', v: 0.1, at: 0.1 });
+    }
+    callouts(g, dt);
     if (S.tutT > 0) S.tutT -= dt;
 
     /* sounds of the deep */
     S.creakT -= dt;
     if (S.creakT <= 0) { S.creakT = 6 + Math.random() * 6; TA.tone({ noise: true, f: 260, f2: 90, d: 0.8, v: 0.045 }); TA.tone({ f: 55, f2: 48, d: 1.2, type: 'sine', v: 0.05 }); }
     if (S.hull === 1) { S.beatT -= dt; if (S.beatT <= 0) { S.beatT = 0.95; g.sfx('tick'); } }
+  }
+
+  /* ---------- the sea floor: the ending ---------- */
+  function land(g) {
+    var s = S.sub;
+    S.landed = true; S.landT = 0; s.inv = 0; S.hold = false;
+    var hb = 150 * S.hull, fb = 500 + hb;
+    S.bonus += fb; S.floorBonus = fb;
+    S.banner = 'THE SEA FLOOR'; S.bannerSub = 'You reached the bottom of the cave!'; S.bannerT = 3.4; S.call = null; S.callQ = [];
+    S.pings.push({ x: W / 2, y: S.cam + H - 140, t: S.time, r: 760 });
+    sonarTone(true); g.sfx('win'); g.fx.flash(GOLD, 0.25); g.fx.shake(5, 0.4);
+    [0, 2, 4, 7, 9, 12].forEach(function (n, i) { TA.tone({ f: TA.note(n, 330), d: 0.5, type: 'sine', v: 0.09, at: 0.3 + i * 0.16 }); });
+    g.fx.text(W / 2, H * 0.42, '+' + fb + ' FLOOR BONUS', GOLD, 20);
+    g.setScore(Math.floor(S.depth) + S.pearlPts + S.bonus);
+  }
+  function landing(g, dt) {
+    var s = S.sub;
+    S.landT += dt;
+    s.vx *= Math.exp(-3 * dt); s.x = C(s.x + s.vx * dt, 30, W - 30);
+    s.sy = lerp(s.sy, H - 110 - 26 - 6, 1 - Math.exp(-1.2 * dt));   // settle just above the seabed
+    s.tilt = lerp(s.tilt, 0, 1 - Math.exp(-4 * dt)); s.prop += dt * 3;
+    if (S.landT > 1.2 && S.landT - dt <= 1.2) { g.fx.burst(s.x, s.sy + 14, '#d9c9a0', 26, 120, 2.4, 0.9); g.sfx('land'); }
+    if (S.landT > 1.6 && Math.floor(S.landT * 2) !== Math.floor((S.landT - dt) * 2) && S.landT < 3.5) {
+      var vx = 40 + Math.random() * (W - 80); g.fx.burst(vx, H - 120, [GOLD, CYAN, PINK, GREEN][Math.floor(Math.random() * 4)], 14, 160, 2.6, 0.8);
+    }
+    if (S.landT > 3.6 && !S.overSent) {
+      S.overSent = true;
+      g.over({
+        title: 'Sea floor reached!',
+        message: (g.mode === 'daily' ? "Today's cave beaten" : 'You beat the cave') + ' with ' + S.hull + ' hull left: +' + S.floorBonus + ' floor bonus.',
+        stats: [['Depth', FLOOR_M + ' m'], ['Pearls', S.pearls], ['Blind grabs', S.blind], ['Pings', S.pingsUsed]],
+        delay: 300
+      });
+    }
+  }
+
+  /* ---------- first-time callouts: each new thing gets a ring and a label
+     the first time it shows up below the sub in a dive ---------- */
+  var CALLS = {
+    mine: { title: 'MINE', text: 'Touching one costs hull. Ping to see it.', col: PINK },
+    gold: { title: 'GOLD PEARL', text: '40 points. Grab it in the dark for double.', col: GOLD },
+    fish: { title: 'GLOWING FISH', text: 'Swim into it for a free wide ping.', col: GREEN },
+    patch: { title: 'HULL PATCH', text: 'Repairs one hull point.', col: GREEN },
+    fork: { title: 'FORK', text: 'A rock splits the tunnel. Pick a side early.', col: CYAN },
+    dark: { title: 'SILENT MINES', text: 'Below 400 m mines stop blinking. Ping often.', col: PINK },
+    floor: { title: 'SEA FLOOR AHEAD', text: 'Hold on: the cave opens out below.', col: GOLD }
+  };
+  function callouts(g, dt) {
+    var s = S.sub, wy = S.cam + s.sy, lo = wy + 70, hi = S.cam + H - 60, i, o;
+    function want(kind, obj, x, y) { if (S.seen[kind]) return; S.seen[kind] = 1; S.callQ.push({ kind: kind, obj: obj, x: x, y: y }); }
+    if (!S.seen.mine) for (i = 0; i < S.mines.length; i++) { o = S.mines[i]; if (o.alive && o.y > lo && o.y < hi) { want('mine', o); break; } }
+    if (!S.seen.gold) for (i = 0; i < S.pearlList.length; i++) { o = S.pearlList[i]; if (o.gold && !o.taken && o.y > lo && o.y < hi) { want('gold', o); break; } }
+    if (!S.seen.fish) for (i = 0; i < S.fish.length; i++) { o = S.fish[i]; if (!o.used && o.y > lo && o.y < hi) { want('fish', o); break; } }
+    if (!S.seen.patch) for (i = 0; i < S.patches.length; i++) { o = S.patches[i]; if (!o.taken && o.y > lo && o.y < hi) { want('patch', o); break; } }
+    if (!S.seen.fork) for (var yy = lo; yy < hi; yy += DY * 3) { var w = wallsAt(yy); if (w.ph > 6) { want('fork', null, w.pc, yy + w.ph); break; } }
+    if (!S.seen.dark && S.depth >= 400) want('dark', null);
+    if (!S.seen.floor && S.depth >= FLOOR_M - 120) want('floor', null);
+    if (S.call) { S.call.t += dt; if (S.call.t > S.call.life) S.call = null; }
+    if (!S.call && S.callQ.length) {
+      var c = S.callQ.shift();
+      c.t = 0; c.life = c.obj || c.x != null ? 3 : 3.4; S.call = c;
+      /* a small free glimpse of the new thing, once */
+      if (c.obj || c.x != null) S.pings.push({ x: c.obj ? c.obj.x : c.x, y: c.obj ? c.obj.y : c.y, t: S.time, r: 110 });
+      TA.tone({ f: 880, f2: 1320, d: 0.12, type: 'triangle', v: 0.09 }); TA.tone({ f: 1320, d: 0.1, type: 'triangle', v: 0.06, at: 0.12 });
+    }
+  }
+  function drawCall(g, ctx) {
+    var c = S.call; if (!c) return;
+    var d = CALLS[c.kind], a = C(Math.min(c.t / 0.2, (c.life - c.t) / 0.4), 0, 1), x = null, y = null;
+    if (c.obj) { x = c.obj.x; y = c.obj.y - S.cam; } else if (c.x != null) { x = c.x; y = c.y - S.cam; }
+    ctx.save(); ctx.globalAlpha = a;
+    var bw = 272, bh = 46, bx, by;
+    if (x != null) {
+      var rr = 20 + 3 * Math.sin(S.time * 8);
+      ctx.strokeStyle = d.col; ctx.lineWidth = 2.5; ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+      TA.glow(ctx, x, y, 34, d.col, 0.25);
+      bx = C(x - bw / 2, 10, W - bw - 10); by = y > H * 0.55 ? y - rr - 14 - bh : y + rr + 14;
+      by = C(by, 60, H - 120);
+      ctx.strokeStyle = d.col; ctx.lineWidth = 1.5; ctx.beginPath();
+      ctx.moveTo(x, y + (by > y ? rr : -rr)); ctx.lineTo(C(x, bx + 16, bx + bw - 16), by > y ? by : by + bh); ctx.stroke();
+    } else { bx = (W - bw) / 2; by = 112; }
+    ctx.fillStyle = 'rgba(8,10,18,0.86)'; TA.rrect(ctx, bx, by, bw, bh, 12); ctx.fill();
+    ctx.strokeStyle = d.col; ctx.lineWidth = 1.5; TA.rrect(ctx, bx, by, bw, bh, 12); ctx.stroke();
+    TA.text(ctx, 'NEW  ' + d.title, bx + bw / 2, by + 15, 13, d.col, 'center', '900');
+    TA.text(ctx, d.text, bx + bw / 2, by + 33, 11.5, '#d6ddf7', 'center', '600');
+    ctx.restore();
   }
 
   function idle(g, dt) {
@@ -749,11 +855,48 @@
     ctx.restore();
   }
 
+  /* the seabed: a sandy floor with vents and an old stone arch, faintly glowing
+     on its own so it can be seen coming, and fully lit by the landing ping */
+  function drawFloor(g, ctx) {
+    if (FLOOR_Y > S.cam + H + 60) return;
+    var t = S.time, i, x;
+    if (!S.vents) { S.vents = []; for (i = 0; i < 5; i++) S.vents.push({ x: 40 + i * 80 + (i % 2 ? 12 : -8), h: 26 + (i * 37 % 30), c: [CYAN, PINK, GOLD, GREEN, VIOLET][i] }); }
+    var lift = S.landed ? C(S.landT / 1.2, 0, 1) : 0, base = 0.25 + 0.75 * lift;
+    var gr = ctx.createLinearGradient(0, FLOOR_Y - 20, 0, FLOOR_Y + 160);
+    gr.addColorStop(0, 'rgba(70,58,44,' + (0.55 + 0.45 * lift) + ')'); gr.addColorStop(1, '#07080f');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(-4, FLOOR_Y + 200);
+    for (x = -4; x <= W + 4; x += 16) ctx.lineTo(x, FLOOR_Y + Math.sin(x * 0.031) * 7 + Math.sin(x * 0.11) * 3);
+    ctx.lineTo(W + 4, FLOOR_Y + 200); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,224,170,' + (0.3 + 0.6 * lift) + ')'; ctx.lineWidth = 2; ctx.beginPath();
+    for (x = -4; x <= W + 4; x += 16) { var fy = FLOOR_Y + Math.sin(x * 0.031) * 7 + Math.sin(x * 0.11) * 3; if (x < 0) ctx.moveTo(x, fy); else ctx.lineTo(x, fy); }
+    ctx.stroke();
+    /* the arch */
+    var ax = W / 2, ay = FLOOR_Y - 4;
+    TA.glow(ctx, ax, ay - 40, 90, GOLD, 0.12 + 0.3 * lift);
+    ctx.strokeStyle = 'rgba(255,209,102,' + (0.35 + 0.6 * lift) + ')'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(ax - 46, ay); ctx.lineTo(ax - 46, ay - 44); ctx.arc(ax, ay - 44, 46, Math.PI, 0); ctx.lineTo(ax + 46, ay); ctx.stroke();
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ax - 34, ay); ctx.lineTo(ax - 34, ay - 44); ctx.arc(ax, ay - 44, 34, Math.PI, 0); ctx.lineTo(ax + 34, ay); ctx.stroke();
+    /* vents, puffing bubbles */
+    for (i = 0; i < S.vents.length; i++) {
+      var v = S.vents[i]; if (Math.abs(v.x - ax) < 60) continue;
+      var vy = FLOOR_Y + Math.sin(v.x * 0.031) * 7;
+      TA.glow(ctx, v.x, vy - v.h, 30, v.c, (0.25 + 0.2 * Math.sin(t * 3 + i)) * base + 0.1);
+      ctx.fillStyle = 'rgba(40,34,40,0.95)'; ctx.beginPath(); ctx.moveTo(v.x - 10, vy + 2); ctx.lineTo(v.x - 4, vy - v.h); ctx.lineTo(v.x + 4, vy - v.h); ctx.lineTo(v.x + 10, vy + 2); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = v.c; ctx.globalAlpha = 0.4 + 0.5 * base; ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1;
+      for (var b = 0; b < 3; b++) {
+        var ph = (t * 0.7 + b / 3 + i * 0.37) % 1;
+        ctx.strokeStyle = 'rgba(200,240,255,' + (0.5 * (1 - ph) * (0.4 + 0.6 * base)) + ')'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(v.x + Math.sin(ph * 9 + i) * 4, vy - v.h - ph * 60, 1.5 + ph * 2, 0, 6.283); ctx.stroke();
+      }
+    }
+  }
+
   function draw(g, ctx) {
     if (!S) return;
     drawBg(g, ctx);
     ctx.save(); ctx.translate(0, -S.cam);
     drawCave(g, ctx);
+    drawFloor(g, ctx);
     drawObjects(g, ctx);
     drawPings(ctx);
     drawSub(g, ctx);
@@ -780,9 +923,13 @@
       TA.rrect(ctx, 54 + i * 19, 21, 15, 14, 4); ctx.fill();
       ctx.globalAlpha = 1;
     }
-    TA.text(ctx, Math.floor(S.depth) + ' m', W / 2, 24, 20, '#ffffff');
+    TA.text(ctx, (S.landed ? FLOOR_M : Math.floor(S.depth)) + ' m', W / 2, 22, 20, '#ffffff');
     var z = ZONES[S.zone], zc = 'rgb(' + z.col.join(',') + ')';
-    TA.text(ctx, z.name, W / 2, 40, 9.5, zc, 'center', '700');
+    TA.text(ctx, 'STAGE ' + (S.zone + 1) + '/' + ZONES.length + ' · ' + z.name, W / 2, 37, 10.5, zc, 'center', '800');
+    /* progress through this stage toward its goal depth */
+    var z0 = z.m, z1 = goalOf(S.zone), pf = S.landed ? 1 : C((S.depth - z0) / (z1 - z0), 0, 1);
+    ctx.fillStyle = 'rgba(255,255,255,0.1)'; TA.rrect(ctx, 130, 43, W - 260, 3, 1.5); ctx.fill();
+    ctx.fillStyle = zc; TA.rrect(ctx, 130, 43, (W - 260) * pf, 3, 1.5); ctx.fill();
     TA.text(ctx, String(S.pearls), W - 22, 28, 15, '#f4f0ff', 'right');
     ctx.fillStyle = '#f4f0ff'; ctx.beginPath(); ctx.arc(W - 22 - ctx.measureText(String(S.pearls)).width - 10, 28, 4.5, 0, 6.283); ctx.fill();
     // ping charges
@@ -810,11 +957,12 @@
       TA.text(ctx, 'Hold or arrows: steer. Remember the walls!', W / 2, H - 78, 11.5, '#c9d2f2', 'center', '600');
       ctx.globalAlpha = 1;
     }
+    if (!S.landed) drawCall(g, ctx);
     if (S.bannerT > 0) {
       ctx.globalAlpha = C(S.bannerT / 0.5, 0, 1);
       ctx.fillStyle = 'rgba(8,10,18,0.7)'; TA.rrect(ctx, 40, 56, W - 80, 46, 12); ctx.fill();
-      TA.text(ctx, S.banner, W / 2, 72, 17, zc);
-      TA.text(ctx, 'The cave narrows and the current quickens', W / 2, 90, 10.5, '#c9d2f2', 'center', '600');
+      TA.text(ctx, S.banner, W / 2, 72, 17, S.landed ? GOLD : zc);
+      TA.text(ctx, S.bannerSub, W / 2, 90, 11, '#c9d2f2', 'center', '600');
       ctx.globalAlpha = 1;
     }
   }

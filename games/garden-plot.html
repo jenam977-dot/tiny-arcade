@@ -101,7 +101,7 @@
 <div class="overlay-card">
 <p class="gp-ov-kicker">Ready to play</p>
 <h2>Garden Plot</h2>
-<p>Each turn pick <strong>one of 3 tiles</strong> and plant it. Plants score by their <strong>neighbours</strong>, and every <strong>6 plants</strong> the whole garden <strong>blooms</strong> and scores. When the bed is full it blooms one last time. Beat the <strong>target</strong> to grow the next garden.</p>
+<p>Each turn pick <strong>one of 3 tiles</strong> and plant it. Plants score by their <strong>neighbours</strong>, and every <strong>6 plants</strong> the whole garden <strong>blooms</strong> and scores. When the bed is full it blooms one last time. Beat the <strong>target</strong> to grow the next garden, up to the final Show Garden.</p>
 <div class="chips mode-row" id="modeRow" role="group" aria-label="Game mode"></div>
 <p class="mode-hint" id="modeHint"></p>
 <button class="btn btn-primary btn-lg" id="startBtn" type="button">▶ Start Game</button>
@@ -145,8 +145,8 @@
 <li><strong>Mint</strong> (green): 2 points, but at every bloom each mint <strong>spreads</strong> into an empty square next to it. Dashed rings show where it will grow next. It eats space you wanted and fills the bed sooner, which means fewer blooms.</li>
 <li><strong>Rock</strong> (grey): scores nothing, blocks mint, and counts as open space for sunflowers, so a rock never takes a sunflower's light.</li>
 <li><strong>Blooms:</strong> after every 6 plants the garden blooms: every tile scores its number at once and the total goes to your score. Then mint spreads. When the last square is filled the garden has a final bloom and ends.</li>
-<li><strong>Endless:</strong> reach the garden's target to plant the next one. Each new garden starts with more <strong>weeds</strong> (minus 2 at every bloom), its blooms count for more (x1.25, x1.5 and up) and its target is a bigger share of what is possible. From garden 2 you are sometimes offered the <strong>hoe</strong>, which clears any one square back to soil.</li>
-<li><strong>Fair targets:</strong> your offers never depend on what you plant. Before a garden starts, the game plays it with a simple gardener on those exact offers and never sets the target above what that gardener scored.</li>
+<li><strong>Endless:</strong> grow four gardens: the Seed Bed, the Weedy Patch, Mint Hollow and the final <strong>Show Garden</strong>. Reach each garden's target to plant the next. Each new garden starts with more <strong>weeds</strong> (minus 2 at every bloom), its blooms count for more (x1.25, x1.5 and up) and its target asks a little more. From garden 2 you are sometimes offered the <strong>hoe</strong>, which clears any one square back to soil. Beat the Show Garden for a 300 point bonus, then keep going in Encore gardens, whose targets climb fast.</li>
+<li><strong>Fair targets:</strong> your offers never depend on what you plant. Before a garden starts, the game plays it with a simple gardener on those exact offers and never sets the target above what that gardener scored, up to the Show Garden. Late Encore gardens ask for more than the simple gardener manages.</li>
 <li><strong>Today's run</strong> is one garden with weeds, the hoe and the same offers for everyone today. The goal is 90% of the simple gardener's score. Beat it, then try a better plan.</li>
 <li><strong>Keyboard:</strong> <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> or <kbd>Q</kbd> <kbd>E</kbd> pick a card, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move, <kbd>Space</kbd> plants.</li>
 <li>Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause. Your best score is saved on this device only.</li>
@@ -218,7 +218,7 @@ P.paintBest();})();</script>
 </footer>
 <script src="../js/arcade.js?v=20261226-12"></script>
 <script src="../js/kit.js?v=20261226-11"></script>
-<script src="../js/garden-plot.js?v=20261226-fx"></script>
+<script src="../js/garden-plot.js?v=20261226-13"></script>
 <script src="../js/games-data.js?v=20261226-12" defer></script>
 <script src="../js/motion.js?v=20261225-5" defer></script>
 <script src="../js/achievements.js?v=20261225-6" defer></script>

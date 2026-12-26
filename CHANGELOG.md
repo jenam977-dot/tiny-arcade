@@ -5,6 +5,13 @@ change merged to `main` and went live at https://arcade.manasonroads.cv/.
 
 ## 2026-12-26
 
+- Quality pass, part 2 (PR #26): Sky Hopper (six stages from Dusk to the
+  stars, fireflies catch early falls), Ore Drift (fuel pressure, a close-range
+  beam, the Motherlode boss), Hoop Arc (a rooftop court, seven stages to
+  Rooftop Champion), Beat Stones (an animated river, six songs and a finale),
+  Trap Line (eight waves and the Warden), Sonar Dive (named depths to the sea
+  floor), Garden Plot (a gentler curve and a Show Garden ending), Ring Sort
+  (new rules after level 15 and a final level).
 - Quality pass after an audit of every older game (PR #25):
   - Home page leads with 16 top picks; "Surprise me" favours them; the
     explorer's first sort is "Top picks first", with a new "Newest first".

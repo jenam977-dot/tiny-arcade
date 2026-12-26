@@ -41,6 +41,11 @@
   function used(s) { var u = 0; for (var i = 0; i < s.length; i++) u += sizeOf(code(s, i)); return u; }
   function topCol(s) { return s.length ? colOf(code(s, s.length - 1)) : -1; }
   function topCode(s) { return s.length ? code(s, s.length - 1) : -1; }
+  /* later rules: a tinted peg takes only its own colour; a bolted peg's
+     bottom ring never leaves it. spec marks both kinds, so the solver never
+     treats such a peg as one of the interchangeable plain pegs. */
+  function tintOf(L, i) { return L.tint ? L.tint[i] : -1; }
+  function boltedPeg(L, i) { return L.bolt ? (L.bolt >> i) & 1 : 0; }
   function lockedMask(L, open) { var m = 0; for (var i = 0; i < L.locks.length; i++) if (!(open & (1 << i))) m |= 1 << L.locks[i].peg; return m; }
   function full(L, s, c) { if (!s.length || used(s) !== L.H) return false; for (var i = 0; i < s.length; i++) if (colOf(code(s, i)) !== c) return false; return true; }
   function sortedPeg(L, s) { return s.length > 0 && full(L, s, colOf(code(s, 0))); }
@@ -60,7 +65,9 @@
     if (a === b) return 'same';
     if ((lm & (1 << a)) || (lm & (1 << b))) return 'lock';
     var A = p[a]; if (!A.length) return 'empty';
-    var k = topCode(A), B = p[b];
+    if (A.length === 1 && boltedPeg(L, a)) return 'bolt';
+    var k = topCode(A), B = p[b], tb = tintOf(L, b);
+    if (tb >= 0 && colOf(k) !== tb) return 'tint';
     if (B.length && topCol(B) !== colOf(k)) return 'colour';
     if (used(B) + sizeOf(k) > L.H) return sizeOf(k) === 2 && used(B) + 1 <= L.H ? 'pairroom' : 'full';
     return '';
@@ -73,7 +80,7 @@
     return false;
   }
   function keyOf(L, p, open) {
-    var lm = lockedMask(L, open), a = [], b = '';
+    var lm = lockedMask(L, open) | (L.spec || 0), a = [], b = '';
     for (var i = 0; i < p.length; i++) if (lm & (1 << i)) b += i + ':' + p[i] + ','; else a.push(p[i]);
     a.sort();
     return a.join('|') + '#' + b;
@@ -125,14 +132,14 @@
       }
       if (seen[keyOf(L, p, op)] < g) continue;
       if (++expanded > maxNodes) return null;
-      var lm = lockedMask(L, op);
+      var lm = lockedMask(L, op), spec = L.spec || 0;
       for (var a = 0; a < p.length; a++) {
         if (!p[a].length || (lm & (1 << a))) continue;
         var emptyTried = false;
         for (var b = 0; b < p.length; b++) {
           if (!canMove(L, p, lm, a, b)) continue;
-          /* all open empty pegs are alike; a lone piece to an empty peg changes nothing */
-          if (!p[b].length) { if (emptyTried) continue; emptyTried = true; if (p[a].length === 1) continue; }
+          /* all open plain empty pegs are alike; a lone piece to one changes nothing */
+          if (!p[b].length && !(spec & (1 << b))) { if (emptyTried) continue; emptyTried = true; if (p[a].length === 1 && !(spec & (1 << a))) continue; }
           var A = p[a], np = p.slice();
           np[a] = A.slice(0, -1); np[b] = p[b] + A.charAt(A.length - 1);
           var no = openLocks(L, np, op), key = keyOf(L, np, no), ng = g + 1;
@@ -167,6 +174,16 @@
       }
       for (i = 0; i < P.E; i++) pegs.push('');
       shuffle(pegs);
+      /* tinted and bolted pegs are picked from the sorted layout (P.T / P.B > 0 only,
+         so older levels draw exactly the same numbers as before) */
+      var tint = null, boltM = 0, specM = 0;
+      if (P.T || P.B) {
+        tint = []; for (i = 0; i < n; i++) tint.push(-1);
+        var fullIx = []; for (i = 0; i < n; i++) if (pegs[i].length) fullIx.push(i);
+        shuffle(fullIx);
+        for (i = 0; i < P.T; i++) { tint[fullIx[i]] = colOf(code(pegs[fullIx[i]], 0)); specM |= 1 << fullIx[i]; }
+        for (i = P.T; i < P.T + P.B; i++) { boltM |= 1 << fullIx[i]; specM |= 1 << fullIx[i]; }
+      }
       var ks = []; for (c = 0; c < K; c++) ks.push(c);
       var keys = shuffle(ks).slice(0, P.Lk), locks = [], lockedM = 0, last = null;
       var pegOfKey = function (k) { for (var z = 0; z < n; z++) if (full(L0, pegs[z], k)) return z; return -1; };
@@ -176,8 +193,10 @@
           if ((block & (1 << y)) || !cur[y].length) continue;
           var Y = cur[y], k = topCode(Y), rest = Y.slice(0, -1);
           if (rest.length && topCol(rest) !== colOf(k)) continue;
+          if (!rest.length && (boltM & (1 << y))) continue;
           for (var x = 0; x < n; x++) {
             if (x === y || (block & (1 << x)) || used(cur[x]) + sizeOf(k) > HH) continue;
+            if (tint && tint[x] >= 0 && tint[x] !== colOf(k)) continue;
             out.push([y, x]);
           }
         }
@@ -223,7 +242,7 @@
           var kp2 = pegOfKey(keys[li]);
           if (kp2 < 0) { fail = true; break; }
           var opts = [];
-          for (q = 0; q < n; q++) if (!(lockedM & (1 << q)) && !(unt & (1 << q)) && q !== kp2) opts.push(q);
+          for (q = 0; q < n; q++) if (!(lockedM & (1 << q)) && !(unt & (1 << q)) && !(specM & (1 << q)) && q !== kp2) opts.push(q);
           var stuff = opts.filter(function (z) { return pegs[z].length; });
           var pl = (stuff.length && r() < 0.75) ? stuff[Math.floor(r() * stuff.length)] : opts[Math.floor(r() * opts.length)];
           if (pl === undefined) { fail = true; break; }
@@ -233,6 +252,7 @@
       }
       if (fail || locks.length !== P.Lk) continue;
       var L = { H: HH, K: K, n: n, locks: locks };
+      if (tint) { L.tint = tint; L.bolt = boltM; L.spec = specM; }
       var bad = false;
       for (q = 0; q < n; q++) if (sortedPeg(L, pegs[q])) bad = true;
       if (bad) continue;
@@ -250,17 +270,24 @@
   var TABLE = [null,
     [3, 3, 2, 0, 0, 6], [3, 4, 2, 0, 0, 9], [4, 4, 2, 1, 0, 12], [4, 4, 2, 1, 1, 11], [5, 4, 2, 2, 1, 13],
     [5, 4, 2, 3, 1, 13], [6, 4, 2, 3, 1, 15], [6, 4, 2, 3, 2, 15], [7, 4, 2, 3, 2, 17], [7, 4, 2, 4, 2, 18],
-    [6, 5, 2, 4, 2, 19], [7, 5, 2, 4, 2, 21], [8, 4, 2, 4, 2, 19], [8, 5, 2, 5, 2, 22], [8, 5, 2, 5, 3, 23]
+    [6, 5, 2, 4, 2, 19], [7, 5, 2, 4, 2, 21], [8, 4, 2, 4, 2, 19], [8, 5, 2, 5, 2, 22], [8, 5, 2, 5, 3, 23],
+    /* 16-20: one new rule per level, then the final level uses them all.
+       extra columns: T tinted pegs, B bolted pegs */
+    [7, 5, 2, 4, 2, 21, 1, 0], [7, 5, 2, 4, 2, 21, 0, 1], [6, 4, 1, 2, 1, 14, 0, 0], [7, 6, 2, 4, 2, 23, 0, 0], [8, 5, 2, 5, 2, 23, 1, 1]
   ];
+  var FINAL = 20;
   var DAILY_SET = [2, 5, 8, 11, 14];
   function params(n) {
     var t, extra = 0;
     if (n < TABLE.length) t = TABLE[n];
-    else { t = TABLE[13 + (n - TABLE.length) % 3]; extra = Math.min(4, Math.floor((n - TABLE.length) / 3) + 1); }
-    return { K: t[0], H: t[1], E: t[2], P: t[3], Lk: t[4], minPar: t[5] + extra, steps: t[0] * t[1] * 2, tries: 6 };
+    else { t = TABLE[16 + (n - TABLE.length) % 5]; extra = Math.min(4, Math.floor((n - TABLE.length) / 5) + 1); }
+    return { K: t[0], H: t[1], E: t[2], P: t[3], Lk: t[4], minPar: t[5] + extra, T: t[6] || 0, B: t[7] || 0, steps: t[0] * t[1] * 2, tries: 6 };
   }
   /* slack beyond par before the moves run out shrinks as levels go on */
-  function limitFor(par, n) { return par + Math.max(6, Math.ceil(par * (1.0 - 0.02 * Math.min(n, 16)))); }
+  function limitFor(par, n) {
+    if (n > FINAL) return par + Math.max(1, 5 - Math.floor((n - FINAL - 1) / 2));   /* Encore: the room past par shrinks every 2 levels */
+    return par + Math.max(6, Math.ceil(par * (1.0 - 0.02 * Math.min(n, 16))));
+  }
   function twoStar(par) { return par + Math.max(2, Math.ceil(par * 0.25)); }
   function starsFor(moves, par, hinted) { var s = moves <= par ? 3 : moves <= twoStar(par) ? 2 : 1; return hinted ? Math.min(2, s) : s; }
 
@@ -273,6 +300,7 @@
       hints: 0, levelHint: false, hint: null, cursor: 0, kbd: false, msg: '', msgT: 0, msgWarn: false,
       banner: '', sub: '', bannerT: 0, bannerMax: 1, pulse: [], shakeP: [], done: [], lockFx: [], next: null, seeds: [],
       clock: 0, result: null, totalMoves: 0, totalPar: 0, seenPair: false, seenLock: false, seenTall: false,
+      seenTint: false, seenBolt: false, seenSpare: false, seenTaller: false, focus: null, beatFinal: false,
       press: null, dead: false, motes: [], failed: 0
     };
     for (var m = 0; m < 26; m++) S.motes.push({ x: Math.random() * W, y: Math.random() * H, v: 6 + Math.random() * 14, r: 0.6 + Math.random() * 1.4, c: PAL[m % 6].c });
@@ -298,25 +326,48 @@
     for (var i = 0; i < S.p.length; i++) { S.pulse.push(0); S.shakeP.push(0); S.done.push(false); S.lockFx.push(0); }
     S.cursor = Math.min(S.cursor, S.p.length - 1);
     S.phase = 'enter'; S.phaseT = 0; S.tapGuard = S.cleared || S.failed ? 0.35 : 0;
-    S.banner = S.daily ? 'LEVEL ' + S.n + ' / ' + DAILY_SET.length : 'LEVEL ' + S.n;
+    S.banner = S.daily ? 'LEVEL ' + S.n + ' / ' + DAILY_SET.length : S.n > FINAL ? 'ENCORE ' + (S.n - FINAL) : S.n === FINAL ? 'FINAL LEVEL' : 'LEVEL ' + S.n + ' / ' + FINAL;
     S.sub = 'Par ' + lv.par + ' moves';
     S.bannerT = 1.6;
+    if (!retry) S.focus = null;
     if (retry) { S.sub = 'Try again: par ' + lv.par; }
+    else if (S.n === FINAL && !S.daily) { S.sub = 'Every rule at once. Sort it to win!'; S.bannerT = 2.6; }
     else if (S.n === 1 && !S.daily) { S.sub = 'Sort every peg to one colour'; S.bannerT = 2.2; }
     if (!retry && lv.P.P > 0 && !S.seenPair) { S.seenPair = true; S.sub = 'New: linked pairs move together'; S.bannerT = 2.4; }
     else if (!retry && lv.P.Lk > 0 && !S.seenLock) { S.seenLock = true; S.sub = 'New: locks open when their colour is sorted'; S.bannerT = 2.6; }
     else if (!retry && lv.P.H >= 5 && !S.seenTall) { S.seenTall = true; S.sub = 'New: taller pegs, 5 rings each'; S.bannerT = 2.4; }
+    else if (!retry && lv.P.T > 0 && !S.seenTint) { S.seenTint = true; newRule('New: a tinted peg', 'tint', 'The tinted peg takes only its own colour. Every other colour bounces off it.'); }
+    else if (!retry && lv.P.B > 0 && !S.seenBolt) { S.seenBolt = true; newRule('New: a bolted ring', 'bolt', 'The bottom ring with bolts never moves. Build its colour on top of it.'); }
+    else if (!retry && lv.P.E === 1 && !S.seenSpare) { S.seenSpare = true; newRule('New: one peg fewer', 'none', 'Only one peg more than there are colours: very little room. Plan before you lift.'); }
+    else if (!retry && lv.P.H >= 6 && !S.seenTaller) { S.seenTaller = true; newRule('New: the tallest pegs', 'none', 'Six rings high: more room, and longer stacks to untangle.'); }
+    if (retry && S.focus) { S.focus.t = 0; flashMsg(S.focus.text); S.msgT = 6; }
     S.bannerMax = S.bannerT;
     if (!retry) S.next = null;
     g.stat('level', S.daily ? S.n + '/' + DAILY_SET.length : S.n);
     g.stat('moves', '0/' + S.limit);
   }
 
+  /* a new rule: banner, a glow on the peg it lives on, and the rule spelled
+     out above the buttons until the first move */
+  function newRule(title, kind, text) {
+    var L = S.Lv.L, peg = -1, i;
+    for (i = 0; i < S.p.length && peg < 0; i++) {
+      if (kind === 'tint' && tintOf(L, i) >= 0) peg = i;
+      else if (kind === 'bolt' && boltedPeg(L, i)) peg = i;
+      else if (kind === 'spare' && !S.p[i].length) peg = i;
+    }
+    S.sub = title; S.bannerT = 2.6;
+    S.focus = { peg: peg, kind: kind, text: text, t: 0 };
+    flashMsg(text); S.msgT = 7;
+    TA.tone({ f: 660, f2: 990, d: 0.16, type: 'triangle', v: 0.12, at: 0.2 });
+    TA.tone({ f: 990, f2: 1320, d: 0.2, type: 'triangle', v: 0.1, at: 0.36 });
+  }
+
   /* ================= geometry ================= */
   function layout() {
     var n = S.p.length, Hh = S.Lv.L.H, rows = n <= 5 ? 1 : 2;
     var top = rows === 1 ? Math.ceil(n) : Math.ceil(n / 2);
-    var rh = rows === 1 ? (Hh >= 5 ? 26 : 30) : (Hh >= 5 ? 21 : 25);
+    var rh = rows === 1 ? (Hh >= 6 ? 22 : Hh >= 5 ? 26 : 30) : (Hh >= 6 ? 18 : Hh >= 5 ? 21 : 25);
     var out = [];
     for (var i = 0; i < n; i++) {
       var row = i < top ? 0 : 1, inRow = row === 0 ? top : n - top, col = row === 0 ? i : i - top;
@@ -350,6 +401,7 @@
     if (S.held < 0) {
       if (isLocked(i)) { lockedTap(g, i); return; }
       if (!S.p[i].length) { g.sfx('miss'); S.shakeP[i] = 0.25; return; }
+      if (S.p[i].length === 1 && boltedPeg(L, i)) { illegal(g, i, 'bolt'); return; }
       S.held = i; S.pulse[i] = 0.2;
       var k = topCode(S.p[i]);
       TA.tone({ f: 330 + colOf(k) * 30, f2: 620 + colOf(k) * 40, d: 0.09, type: 'triangle', v: 0.14 });
@@ -372,7 +424,9 @@
     S.shakeP[i] = 0.3; g.sfx('miss'); g.buzz(12);
     var G = geo(i); g.fx.burst(G.x, G.rodTop, COL.red, 6, 90, 2, 0.3);
     if (why === 'lock') { lockedTap(g, i); return; }
-    if (why === 'colour') flashMsg('Only onto the same colour, or onto an empty peg.', true);
+    if (why === 'tint') flashMsg('This tinted peg takes only ' + palOf(tintOf(S.Lv.L, i)).name + ' rings.', true);
+    else if (why === 'bolt') flashMsg('That ring is bolted down. Stack its colour on top of it.', true);
+    else if (why === 'colour') flashMsg('Only onto the same colour, or onto an empty peg.', true);
     else if (why === 'pairroom') flashMsg('A linked pair needs two free spaces.', true);
     else flashMsg('That peg is full.', true);
   }
@@ -385,6 +439,7 @@
     var ga = geo(a), gb = geo(b);
     S.anim = { k: k, b: b, x0: ga.x, y0: ga.liftY - sizeOf(k) * ga.rh / 2, x1: gb.x, y1: pieceY(b, toSlot, sizeOf(k)), lift: gb.liftY, t: 0, dur: 0.2 };
     S.moves++; S.totalMoves++;
+    if (S.focus && byPlayer) S.focus = null;
     g.stat('moves', S.moves + '/' + S.limit);
     var oldOpen = S.open;
     S.open = openLocks(L, S.p, S.open);
@@ -472,13 +527,20 @@
     if (st === 3) { S.perfect++; S.streak++; } else S.streak = 0;
     S.bestStreak = Math.max(S.bestStreak, S.streak);
     var bonus = S.streak > 1 ? 40 * (S.streak - 1) : 0, heal = false;
-    if (!S.daily && st === 3 && S.hearts < HEARTS) { S.hearts++; heal = true; }
-    g.addScore(pts + left + bonus);
-    S.result = { stars: st, pts: pts, left: left, bonus: bonus, heal: heal, moves: S.moves, par: lv.par, t: 0, shown: 0 };
+    if (!S.daily && st === 3 && S.hearts < HEARTS && S.n <= FINAL) { S.hearts++; heal = true; }
+    var fin = !S.daily && S.n === FINAL, finBonus = 0;
+    if (fin) { finBonus = 300 + 100 * S.hearts; S.hearts = HEARTS; S.beatFinal = true; }
+    g.addScore(pts + left + bonus + finBonus);
+    S.result = { stars: st, pts: pts, left: left, bonus: bonus, heal: heal, moves: S.moves, par: lv.par, t: 0, shown: 0, fin: fin, finBonus: finBonus };
     S.phase = 'clear'; S.phaseT = 0; S.held = -1; S.hint = null;
     g.fx.flash('#ffffff', 0.12); g.fx.shake(4, 0.2);
     for (var i = 0; i < LAY.length; i++) if (S.p[i].length) g.fx.burst(LAY[i].x, LAY[i].rodTop, palOf(colOf(code(S.p[i], 0))).c, 14, 240, 2.6, 0.7);
     g.sfx('win'); g.buzz(25);
+    if (fin) {
+      g.fx.flash(COL.gold, 0.3); g.fx.shake(8, 0.4); g.fx.hitstop(0.08);
+      for (var f = 0; f < 6; f++) g.fx.burst(60 + f * 56, 200 + (f % 2) * 60, PAL[f].c, 26, 300, 3.2, 1.1);
+      [0, 2, 4, 7, 9, 12].forEach(function (s2, ix) { TA.tone({ f: TA.note(s2, 392), d: 0.22, type: 'triangle', v: 0.13, at: 0.25 + ix * 0.11 }); });
+    }
   }
   function outOfMoves(g) {
     S.phase = 'fail'; S.phaseT = 0; S.held = -1; S.hint = null; S.failed++;
@@ -493,7 +555,7 @@
       g.over({ title: "Today's pegs sorted", message: 'Stars ' + S.stars + ' of ' + DAILY_SET.length * 3 + '. Same 5 levels for everyone today.',
         stats: [['Stars', S.stars + '/' + DAILY_SET.length * 3], ['Moves', S.totalMoves], ['Total par', S.totalPar], ['Hints', S.hints]] });
     } else {
-      g.over({ title: 'Out of hearts', message: 'You reached level ' + S.n + '. Fewer moves earn more points, and a 3-star level gives a heart back.',
+      g.over({ title: 'Out of hearts', message: S.beatFinal ? 'You beat the final level and reached Encore ' + (S.n - FINAL) + '.' : 'You reached level ' + S.n + ' of ' + FINAL + '. Fewer moves earn more points, and a 3-star level gives a heart back.',
         stats: [['Levels', S.cleared], ['Stars', S.stars], ['3-star', S.perfect], ['Best streak', S.bestStreak]] });
     }
   }
@@ -540,7 +602,7 @@
         R.shown++;
         if (R.shown === 3) g.sfx('combo', 6 + Math.min(6, S.streak));
       }
-      if (S.phaseT > 2.6) nextLevel(g);
+      if (S.phaseT > (R.fin ? 5 : 2.6)) nextLevel(g);
     } else if (S.phase === 'fail') {
       if (S.phaseT > 1.5) {
         if (S.daily) { S.result = null; nextLevel(g); }
@@ -685,12 +747,28 @@
       /* base + rod */
       if (done) TA.glow(ctx, x, (G.base + G.rodTop) / 2, G.rw * 1.1, palOf(colOf(code(S.p[i], 0))).c, 0.28 + pulse * 0.6);
       if (cur) { ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); TA.rrect(ctx, G.hit.x + 4, G.hit.y + 6, G.hit.w - 8, G.hit.h - 10, 12); ctx.stroke(); ctx.setLineDash([]); }
+      var tc = tintOf(L, i), tp = tc >= 0 ? palOf(tc) : null;
+      /* the new rule's peg glows until the first move */
+      if (S.focus && S.focus.peg === i && S.phase !== 'clear') {
+        var fa = 0.55 + 0.35 * Math.sin(t * 5);
+        ctx.save(); ctx.strokeStyle = COL.gold; ctx.globalAlpha = fa; ctx.lineWidth = 2.5; ctx.shadowColor = COL.gold; ctx.shadowBlur = 14;
+        TA.rrect(ctx, G.hit.x + 5, G.rodTop - 10, G.hit.w - 10, G.base - G.rodTop + 30, 12); ctx.stroke(); ctx.restore();
+        TA.text(ctx, 'NEW', x, G.rodTop - 20, 12, COL.gold, 'center', '900');
+      }
+      if (tp) {
+        /* a tinted peg: coloured column and rod, its colour's mark on the base */
+        ctx.save(); ctx.globalAlpha = 0.1 + 0.04 * Math.sin(t * 2 + i); ctx.fillStyle = tp.c;
+        TA.rrect(ctx, x - G.rw / 2 - 3, G.rodTop - 4, G.rw + 6, G.base - G.rodTop + 8, 10); ctx.fill(); ctx.restore();
+        ctx.save(); ctx.strokeStyle = tp.c; ctx.globalAlpha = 0.5; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+        TA.rrect(ctx, x - G.rw / 2 - 3, G.rodTop - 4, G.rw + 6, G.base - G.rodTop + 8, 10); ctx.stroke(); ctx.restore();
+      }
       var rodG = ctx.createLinearGradient(x - 4, 0, x + 4, 0);
-      rodG.addColorStop(0, '#1b2036'); rodG.addColorStop(0.5, locked ? '#3a3f5c' : '#56608f'); rodG.addColorStop(1, '#1b2036');
+      rodG.addColorStop(0, '#1b2036'); rodG.addColorStop(0.5, tp ? tp.c : locked ? '#3a3f5c' : '#56608f'); rodG.addColorStop(1, '#1b2036');
       ctx.fillStyle = rodG; TA.rrect(ctx, x - 4, G.rodTop, 8, G.base - G.rodTop, 4); ctx.fill();
-      ctx.fillStyle = done ? palOf(colOf(code(S.p[i], 0))).c : (locked ? '#2a2f48' : '#323a62');
+      ctx.fillStyle = done ? palOf(colOf(code(S.p[i], 0))).c : tp ? tp.c : (locked ? '#2a2f48' : '#323a62');
       TA.rrect(ctx, x - G.rw / 2 - 6, G.base - 2, G.rw + 12, 9, 4.5); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x - G.rw / 2 - 2, G.base - 1, G.rw + 4, 1.5);
+      if (tp) { ctx.fillStyle = '#0c0f1c'; markPath(ctx, tp.mark, x - G.rw / 2 - 12, G.base + 2.5, 5); ctx.fill(); ctx.fillStyle = tp.c; markPath(ctx, tp.mark, x - G.rw / 2 - 12, G.base + 2.5, 3.6); ctx.fill(); }
       /* number tag for keyboard players */
       TA.text(ctx, String((i + 1) % 10), x, G.base + 16, 11, cur ? '#ffffff' : 'rgba(141,150,194,0.6)', 'center', '700');
       /* rings */
@@ -707,6 +785,7 @@
         var hl = S.hint && S.hint.a === i && j === n - 1 ? 0.35 + 0.3 * Math.sin(S.hint.t * 8) : 0;
         drawPiece(ctx, k, x, y + drop, G, locked ? 0.62 : 1, Math.max(ga, hl));
       }
+      if (boltedPeg(L, i) && s.length && enter > 0.45) drawBolts(ctx, x, pieceY(i, 0, sizeOf(code(s, 0))), G, sizeOf(code(s, 0)));
       if (locked || S.lockFx[i] > 0) drawLock(ctx, i, x, G, locked);
       /* hint target arrow */
       if (S.hint && S.hint.b === i) {
@@ -727,6 +806,18 @@
       var ay2 = u < 0.6 ? TA.lerp(A.y0, peak, Math.sin(u / 0.6 * Math.PI / 2)) : TA.lerp(peak, A.y1, (u - 0.6) / 0.4 * ((u - 0.6) / 0.4));
       drawPiece(ctx, A.k, ax, ay2, Gb, 1, 0.45);
     }
+  }
+  /* a bolted bottom ring: steel brackets and bolt heads on both sides */
+  function drawBolts(ctx, x, y, G, size) {
+    var hh = size * G.rh - 4;
+    for (var sd = -1; sd <= 1; sd += 2) {
+      var bx = x + sd * (G.rw / 2 + 3);
+      ctx.fillStyle = '#3b4468'; TA.rrect(ctx, bx - 4, y - hh / 2, 8, hh, 3); ctx.fill();
+      ctx.strokeStyle = '#c9d2f2'; ctx.lineWidth = 1.2; TA.rrect(ctx, bx - 4, y - hh / 2, 8, hh, 3); ctx.stroke();
+      ctx.fillStyle = '#e6ebff'; ctx.beginPath(); ctx.arc(bx, y, 3.6, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = '#3b4468'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(bx - 2.2, y - 2.2); ctx.lineTo(bx + 2.2, y + 2.2); ctx.stroke();
+    }
+    ctx.fillStyle = '#c9d2f2'; ctx.fillRect(x - G.rw / 2 - 1, G.base - 4 - 1.5, G.rw + 2, 3);
   }
   function drawLock(ctx, i, x, G, locked) {
     var lk = S.Lv.L.locks[lockOf(i)], kc = palOf(lk.key), f = S.lockFx[i];
@@ -772,7 +863,7 @@
   }
   function drawHud(g, ctx) {
     var lv = S.Lv;
-    TA.text(ctx, S.daily ? "TODAY'S RUN " + S.n + '/' + DAILY_SET.length : 'LEVEL ' + S.n, 20, 26, 17, COL.ink, 'left', '900');
+    TA.text(ctx, S.daily ? "TODAY'S RUN " + S.n + '/' + DAILY_SET.length : S.n > FINAL ? 'ENCORE ' + (S.n - FINAL) : S.n === FINAL ? 'FINAL LEVEL' : 'LEVEL ' + S.n + ' / ' + FINAL, 20, 26, 17, S.n >= FINAL && !S.daily ? COL.gold : COL.ink, 'left', '900');
     if (!S.daily) for (var h = 0; h < HEARTS; h++) heart(ctx, W - 28 - h * 26, 26, 9, h < S.hearts ? COL.pink : 'rgba(141,150,194,0.25)');
     else { star(ctx, W - 74, 26, 9, COL.gold); TA.text(ctx, S.stars + '/' + DAILY_SET.length * 3, W - 58, 27, 15, COL.gold, 'left', '800'); }
     /* move meter: 3-star zone up to par, 2-star zone, then 1-star zone up to the limit */
@@ -789,7 +880,7 @@
     for (var s2 = 0; s2 < 2; s2++) star(ctx, (px + tx) / 2 - 6 + s2 * 12, sy, 5, S.moves <= two ? COL.green : 'rgba(163,230,53,0.25)');
     star(ctx, (tx + x1) / 2, sy, 5, S.moves < lim ? COL.blue : 'rgba(77,141,255,0.25)');
     TA.text(ctx, 'Moves ' + S.moves, x0, y - 13, 13, fc, 'left', '800');
-    TA.text(ctx, 'Par ' + par, px, y - 13, 12, COL.gold, 'center', '800');
+    TA.text(ctx, 'Par ' + par, Math.max(x0 + 100, Math.min(px, x1 - 84)), y - 13, 12, COL.gold, 'center', '800');
     TA.text(ctx, 'Limit ' + lim, x1, y - 13, 12, COL.dim, 'right', '700');
   }
   function drawButtons(g, ctx) {
@@ -848,7 +939,7 @@
     ctx.globalAlpha = a;
     ctx.fillStyle = 'rgba(8,10,18,0.86)'; TA.rrect(ctx, 44, 186, 312, 214, 20); ctx.fill();
     ctx.strokeStyle = COL.gold; ctx.lineWidth = 2; TA.rrect(ctx, 44, 186, 312, 214, 20); ctx.stroke();
-    TA.text(ctx, 'SORTED!', W / 2, 220, 26, '#ffffff', 'center', '900');
+    TA.text(ctx, R.fin ? 'ALL RULES MASTERED!' : 'SORTED!', W / 2, 220, R.fin ? 23 : 26, R.fin ? COL.gold : '#ffffff', 'center', '900');
     for (var i = 0; i < 3; i++) {
       var on = i < R.shown, sx = W / 2 + (i - 1) * 66, sy = 268;
       star(ctx, sx, sy, on ? 22 : 18, on ? (i === 2 ? COL.green : COL.gold) : null, on ? null : 'rgba(255,255,255,0.25)', 2);
@@ -856,7 +947,8 @@
     TA.text(ctx, R.moves + ' moves  ·  par ' + R.par, W / 2, 312, 14, COL.ink, 'center', '700');
     var line = '+' + R.pts + ' stars   +' + R.left + ' moves left' + (R.bonus ? '   +' + R.bonus + ' streak' : '');
     TA.text(ctx, line, W / 2, 338, 13, COL.gold, 'center', '800');
-    if (R.heal) TA.text(ctx, '3 stars: a heart comes back', W / 2, 360, 13, COL.pink, 'center', '800');
+    if (R.fin) TA.text(ctx, '+' + R.finBonus + ' final bonus · hearts refilled · Encore next', W / 2, 360, 13, COL.pink, 'center', '800');
+    else if (R.heal) TA.text(ctx, '3 stars: a heart comes back', W / 2, 360, 13, COL.pink, 'center', '800');
     if (S.phaseT > 0.9) TA.text(ctx, 'Tap to continue', W / 2, 384, 12, COL.dim, 'center', '700');
     ctx.globalAlpha = 1;
   }

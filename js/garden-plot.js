@@ -84,7 +84,11 @@
 
   /* garden levels: weeds on the bed, offer weights, target */
   /* the target is this share of what the reference gardener scores on the same garden */
-  var FRAC = [0, 0.42, 0.52, 0.62, 0.7, 0.77, 0.83, 0.88, 0.92, 0.95, 0.97, 1];
+  /* a gentle climb to the final garden (4), then Encore gardens climb faster */
+  var FRAC = [0, 0.40, 0.44, 0.49, 0.55, 0.64, 0.74, 0.84, 0.94, 1.04, 1.12];
+  var BASE = [0, 650, 950, 1130, 1180, 1280];
+  var FINAL_G = 4, GNAMES = ['', 'Seed Bed', 'Weedy Patch', 'Mint Hollow', 'Show Garden'];
+  function gTitle(level) { return level > FINAL_G ? 'Encore ' + (level - FINAL_G) : level === FINAL_G ? 'Final garden' : 'Garden ' + level + ' of ' + FINAL_G; }
   function levelCfg(level) {
     var L = Math.max(1, level);
     return {
@@ -133,7 +137,11 @@
     }
     var gd = { level: level, cfg: cfg, grid: grid, offers: offerList(seedOf(r), cfg, 100), mult: daily ? 1 : cfg.mult };
     gd.ref = simulate(gd, refPick).score;
-    gd.target = Math.max(5, Math.floor(gd.ref * cfg.frac / 5) * 5);
+    /* the target leans halfway (geometric) toward a typical garden of this level,
+       so a lucky or unlucky set of offers moves it less. Up to the final garden it
+       is never above 90% of the reference gardener; late Encore gardens ask more */
+    var typ = BASE[Math.min(level, BASE.length - 1)], tg = cfg.frac * Math.sqrt(gd.ref * typ);
+    gd.target = Math.max(5, Math.floor(Math.min(tg, gd.ref * (level > FINAL_G ? 1.15 : 0.9)) / 5) * 5);
     gd.goal = Math.floor(gd.ref * 0.9 / 5) * 5;
     return gd;
   }
@@ -208,7 +216,7 @@
   }
 
   function newRun(g) {
-    S = { level: 1, total: 0, blooms: 0, bestBloom: 0, maxPatch: 0, gardens: 0, mode: g.mode, seedR: TA.rng(seedOf(g.rng)), t: 0 };
+    S = { level: 1, total: 0, blooms: 0, bestBloom: 0, maxPatch: 0, gardens: 0, mode: g.mode, seedR: TA.rng(seedOf(g.rng)), t: 0, won: false, fireT: 0 };
     startGarden(g, 1);
   }
   function startGarden(g, level) {
@@ -223,7 +231,7 @@
     pickValidSel();
     g.stat('garden', g.mode === 'daily' ? 'Today' : level);
     g.stat('target', S.target);
-    S.banner = { start: true, text: g.mode === 'daily' ? "Today's garden" : 'Garden ' + level, sub: (g.mode === 'daily' ? 'Goal ' + S.target : 'Target ' + S.target) + (gd.cfg.weeds ? ' · ' + gd.cfg.weeds + ' weeds' : '') + (gd.mult > 1 ? ' · blooms x' + gd.mult : ''), t: 0, life: 1.8, col: GRN };
+    S.banner = { start: true, text: g.mode === 'daily' ? "Today's garden" : level > FINAL_G ? 'Encore ' + (level - FINAL_G) : level === FINAL_G ? 'Final garden: ' + GNAMES[level] : 'Garden ' + level + ': ' + GNAMES[level], sub: (g.mode === 'daily' ? 'Goal ' + S.target : 'Target ' + S.target) + (gd.cfg.weeds ? ' · ' + gd.cfg.weeds + ' weeds' : '') + (gd.mult > 1 ? ' · blooms x' + gd.mult : ''), t: 0, life: 1.8, col: GRN };
   }
   /* start each turn on the card that can add the most right now */
   function pickValidSel() {
@@ -370,20 +378,29 @@
     if (!reached) {
       S.phase = 'done';
       g.sfx('hurt');
-      return g.over({ title: 'Target missed', message: 'Garden ' + S.level + ' scored ' + S.gScore + ' of ' + S.target + '.', stats: overStats(), delay: 900 });
+      return g.over({ title: 'Target missed', message: (S.won ? 'You grew the Show Garden. ' : '') + gTitle(S.level) + ' scored ' + S.gScore + ' of ' + S.target + '.', stats: overStats(), delay: 900 });
     }
     S.phase = 'cleared'; S.clearT = 0;
     g.sfx('power'); g.fx.flash(GRN, 0.2);
     for (var i = 0; i < 6; i++) g.fx.burst(GX + Math.random() * 408, GY + Math.random() * 408, [GOLD, PINK, GRN, CY][i % 4], 16, 220, 3, 0.9);
     var nc = levelCfg(S.level + 1);
-    S.banner = { text: 'Garden ' + S.level + ' blooms! ' + S.gScore + ' / ' + S.target, sub: 'Next: ' + nc.weeds + ' weeds' + (S.level === 1 ? ', the hoe' : '') + ', blooms x' + nc.mult + '. Tap to go on', t: 0, life: 99, col: GRN, y: CARD_Y + CARD_H / 2 - 4 };
+    if (S.level === FINAL_G) {
+      /* the ending: all five gardens grown */
+      var bonus = 300;
+      S.won = true; S.fireT = 0; S.total += bonus; g.addScore(bonus);
+      g.fx.flash(GOLD, 0.3); g.fx.shake(6, 0.35); g.sfx('win');
+      [0, 2, 4, 7, 9, 12, 14].forEach(function (s2, ix) { TA.tone({ f: TA.note(s2, 392), d: 0.24, type: 'triangle', v: 0.12, at: 0.2 + ix * 0.12 }); });
+      S.banner = { text: 'Show Garden complete!', sub: 'All ' + FINAL_G + ' gardens grown · +' + bonus + ' bonus. Encore gardens next. Tap to go on', t: 0, life: 99, col: GOLD, y: CARD_Y + CARD_H / 2 - 4, big: true };
+      return;
+    }
+    S.banner = { text: gTitle(S.level) + ' blooms! ' + S.gScore + ' / ' + S.target, sub: 'Next: ' + (S.level + 1 === FINAL_G ? 'the final garden, ' : '') + nc.weeds + ' weeds' + (S.level === 1 ? ', the hoe' : '') + ', blooms x' + nc.mult + '. Tap to go on', t: 0, life: 99, col: GRN, y: CARD_Y + CARD_H / 2 - 4 };
   }
   function overStats() {
-    var first = S.mode === 'daily' ? ['Goal', S.target] : ['Gardens cleared', S.gardens - (S.gScore >= S.target ? 0 : 1)];
+    var first = S.mode === 'daily' ? ['Goal', S.target] : ['Gardens cleared', (S.gardens - (S.gScore >= S.target ? 0 : 1)) + (S.won ? ' (Show Garden won)' : '')];
     return [first, ['Blooms', S.blooms], ['Best bloom', S.bestBloom], ['Biggest patch', S.maxPatch]];
   }
   function nextGarden(g) {
-    if (S.phase !== 'cleared' || S.clearT < 0.6) return;
+    if (S.phase !== 'cleared' || S.clearT < (S.level === FINAL_G ? 1.4 : 0.6)) return;
     g.sfx('select');
     startGarden(g, S.level + 1);
   }
@@ -515,6 +532,11 @@
   function draw(g, ctx) {
     var t = g.t + S.t, i;
     background(ctx);
+    if (S.mode !== 'daily' && S.level >= FINAL_G) {
+      /* the final garden and Encore beds wear a gold frame */
+      ctx.save(); ctx.strokeStyle = S.level === FINAL_G ? GOLD : VIO; ctx.globalAlpha = 0.55 + 0.25 * Math.sin(t * 2); ctx.lineWidth = 3; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 16;
+      TA.rrect(ctx, GX - 12, GY - 12, N * CS + 24, N * CS + 24, 19); ctx.stroke(); ctx.restore();
+    }
     /* pollen motes */
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (i = 0; i < motes.length; i++) { var m = motes[i]; ctx.globalAlpha = 0.25 + 0.2 * Math.sin(t * 2 + i); ctx.fillStyle = m.c; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 6.2832); ctx.fill(); }
@@ -604,8 +626,9 @@
 
   function drawHud(g, ctx) {
     var t = g.t + S.t;
-    var title = S.mode === 'daily' ? "TODAY'S GARDEN" : 'GARDEN ' + S.level;
-    TA.text(ctx, title, 24, 26, 18, TXT, 'left', '900');
+    var title = S.mode === 'daily' ? "TODAY'S GARDEN" : S.level > FINAL_G ? 'ENCORE ' + (S.level - FINAL_G) : 'GARDEN ' + S.level + '/' + FINAL_G;
+    TA.text(ctx, title, 24, 26, 18, S.level >= FINAL_G && S.mode !== 'daily' ? GOLD : TXT, 'left', '900');
+    if (S.mode !== 'daily' && S.level <= FINAL_G) { ctx.font = '900 18px ' + FONT; TA.text(ctx, GNAMES[S.level], 24 + ctx.measureText(title).width + 10, 27, 13, S.level === FINAL_G ? GOLD : GRN, 'left', '700'); }
     TA.text(ctx, 'Total ' + S.total, W - 24, 26, 15, DIM, 'right', '800');
     /* progress to target */
     var bx = 24, bw = W - 48, by = 44, f = C(S.gScore / S.target, 0, 1);
@@ -639,7 +662,9 @@
     var t = g.t + S.t;
     /* rule line + offers */
     var k = S.offers[S.sel], ry = GY + N * CS + 26;
-    if (S.phase === 'place' && g.coachUp) {
+    if (S.phase === 'cleared' && S.level === FINAL_G) {
+      TA.text(ctx, 'You grew all four gardens!', W / 2, ry + 6, 18, GOLD, 'center', '900');
+    } else if (S.phase === 'place' && g.coachUp) {
       /* on a first run the kit's coach tip sits on these two lines for a few seconds */
     } else if (S.phase === 'place') {
       var line = KIND[k].name + ': ' + KIND[k].rule;
@@ -749,7 +774,14 @@
       if (S.banner) { S.banner.t += dt; if (S.banner.t > S.banner.life) S.banner = null; }
       if (S.phase === 'bloom' && S.bloom) updateBloom(g, dt);
       else if (S.phase === 'spread' && S.spread) { S.spread.t += dt; if (S.spread.t > 0.6) afterSpread(g); }
-      else if (S.phase === 'cleared') { S.clearT += dt; if (S.clearT > 4) nextGarden(g); }
+      else if (S.phase === 'cleared') {
+        S.clearT += dt;
+        if (S.level === FINAL_G) {
+          S.fireT -= dt;
+          if (S.fireT <= 0 && S.clearT < 6) { S.fireT = 0.35; var fx2 = 70 + Math.random() * 340, fy2 = GY + 40 + Math.random() * 300, fc = [GOLD, PINK, GRN, CY, VIO][Math.floor(Math.random() * 5)]; g.fx.burst(fx2, fy2, fc, 26, 260, 3, 1); g.fx.ring(fx2, fy2, fc, 60, 0.5); TA.tone({ f: TA.note(Math.floor(Math.random() * 10), 523), d: 0.12, type: 'triangle', v: 0.07 }); }
+          if (S.clearT > 7) nextGarden(g);
+        } else if (S.clearT > 4) nextGarden(g);
+      }
     },
     idle: function (g, dt) {
       S.t += dt;
@@ -801,5 +833,5 @@
     onMode: function (g) { newRun(g); S.banner = null; }
   });
 
-  if (/[?&]debug\b/.test(location.search)) window.__gardenPlot = { S: function () { return S; }, rules: RULES, geo: { GX: GX, GY: GY, CS: CS, cellX: cellX, cellY: cellY, cardX: cardX, CARD_Y: CARD_Y, CARD_W: CARD_W, CARD_H: CARD_H } };
+  if (/[?&]debug\b/.test(location.search)) window.__gardenPlot = { S: function () { return S; }, jump: function (lv) { startGarden(TA.current, lv); }, finish: function () { S.gScore = S.target; endGarden(TA.current); }, rules: RULES, geo: { GX: GX, GY: GY, CS: CS, cellX: cellX, cellY: cellY, cardX: cardX, CARD_Y: CARD_Y, CARD_W: CARD_W, CARD_H: CARD_H } };
 })();
