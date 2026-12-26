@@ -3,6 +3,42 @@
    Game progress state stays in the visitor's browser; the anonymous
    all-time best helper and the anonymous visit counter at the bottom
    are the only network calls the site makes. */
+
+/* ===================================================================
+   TOP PICKS: the one list that decides which games a new player sees
+   first. Edit it here and nowhere else.
+     top   - about 16 slugs (as in js/games-data.js), best first, mixed
+             across categories. They lead the "Tap a game and play" row,
+             the explorer's "Featured order", "Surprise me" and the
+             "Play next" row on the game-over card (js/kit.js). The first
+             one is the home page's big "Play now" button for newcomers.
+     fresh - the game named in "Fresh from the arcade" (its big card).
+     good  - other well-built games: "Surprise me" and "Play next" also
+             pick from these once the top picks are used up.
+   A slug that is missing or misspelt is skipped, so a typo never breaks
+   the page; every game stays in the explorer and search either way.
+   =================================================================== */
+window.TA_PICKS = {
+  top: [
+    'nova-rush', 'fruit-slice', 'chain-pop', 'putt-planet',
+    'cave-glider', 'tile-tactics', 'star-pinball', 'drum-ring',
+    'snake', 'ricochet', 'flip-cakes', 'rally-volley',
+    'parry-blade', 'pixel-logic', 'breaker', 'pin-curve'
+  ],
+  fresh: 'star-pinball',
+  good: [
+    /* best scores in the Dec 26 audit (24-25 of 30) */
+    'tower-pulse', 'hurdle-dash', 'tide-fill',
+    /* the newest games (built on the full kit) */
+    'wave-ride', 'skip-rope', 'shadow-fit', 'code-crack', 'isle-tiles', 'wisp-herd',
+    'spark-show', 'span-craft', 'topple-path', 'rune-deck', 'lander-hop', 'wall-climb',
+    'puck-duel', 'word-ladder', 'hive-run', 'baton-beat', 'belt-bento', 'clue-sweep',
+    'juggle-act', 'orb-shot', 'cue-break', 'sneak-steps', 'lane-siege', 'scoop-stack',
+    'boomerang-arc', 'tilt-maze', 'mortar-lob', 'peak-cards', 'word-wheel', 'pair-pile',
+    'drop-four', 'snow-roll', 'tangram-fit', 'junction-lights', 'trick-bike', 'twin-scenes'
+  ]
+};
+
 (function () {
   'use strict';
   var favKey = 'tinyarcade_favs';
@@ -194,7 +230,7 @@
 
   /* ===================================================================
      Homepage. Everything below runs only where its elements exist.
-     The explorer (#gameGrid) holds the one static set of all 24 cards;
+     The explorer (#gameGrid) holds the one static set of all the game cards;
      the featured, new and more sections, the quick rail and the
      recent / favourite lists are built from it, so they never drift.
      =================================================================== */
@@ -246,6 +282,53 @@
   var allCards = grid ? Array.prototype.slice.call(grid.querySelectorAll('.card[data-slug]')) : [];
   var bySlug = {};
   allCards.forEach(function (c) { bySlug[c.getAttribute('data-slug')] = c; });
+  var PICKS = window.TA_PICKS || {};
+  function known(list) {
+    var seen = {};
+    return (Array.isArray(list) ? list : []).filter(function (s) {
+      if (!bySlug[s] || seen[s]) return false;
+      seen[s] = 1;
+      return true;
+    });
+  }
+  var topPicks = known(PICKS.top);
+  var goodGames = known(PICKS.good).filter(function (s) { return topPicks.indexOf(s) < 0; });
+
+  /* Copies of a card's artwork (the rail, the sections below, the recent and
+     favourite rows) are drawn as one <img> made from that card's own inline
+     SVG, instead of a second copy of the whole SVG tree: the page keeps one
+     set of artwork (index.html, which tools/make-share-images.js also reads)
+     and each copy costs one element, decoded off the main thread. */
+  var artSrcs = {};
+  function artSrc(slug) {
+    if (Object.prototype.hasOwnProperty.call(artSrcs, slug)) return artSrcs[slug];
+    var src = '';
+    var svg = bySlug[slug] && bySlug[slug].querySelector('.card-art svg');
+    if (svg && typeof XMLSerializer !== 'undefined') {
+      try {
+        var xml = new XMLSerializer().serializeToString(svg);
+        if (!/\sxmlns=/.test(xml.slice(0, xml.indexOf('>')))) xml = xml.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+        if (window.Blob && window.URL && typeof URL.createObjectURL === 'function') src = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml' }));
+        else src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+      } catch (e) { src = ''; }
+    }
+    artSrcs[slug] = src;
+    return src;
+  }
+  /* Fill a box with a game's artwork: an <img> when the SVG could be turned
+     into one, else a copy of the SVG itself. */
+  function putArt(box, slug, eager) {
+    var src = artSrc(slug);
+    if (!src) { box.innerHTML = artHTML(bySlug[slug]); return; }
+    var img = document.createElement('img');
+    img.className = 'art-img';
+    img.alt = '';
+    img.width = 400; img.height = 225;
+    img.decoding = 'async';
+    if (!eager) img.setAttribute('loading', 'lazy');
+    img.src = src;
+    box.appendChild(img);
+  }
   function playHref(slug) {
     var c = bySlug[slug];
     var a = c && c.querySelector('.card-foot a[href], h3 a[href]');
@@ -268,7 +351,17 @@
   function cloneCard(slug, extraClass) {
     var src = bySlug[slug];
     if (!src) return null;
-    var el = fromHTML(reid(src.outerHTML));
+    var el;
+    var svg = src.querySelector('.card-art svg');
+    if (svg && artSrc(slug)) {
+      el = src.cloneNode(true);
+      var copy = el.querySelector('.card-art svg');
+      var box = document.createElement('span');
+      putArt(box, slug);
+      copy.parentNode.replaceChild(box.firstChild, copy);
+    } else {
+      el = fromHTML(reid(src.outerHTML));
+    }
     el.classList.remove('hidden');
     el.removeAttribute('style');
     if (extraClass) el.classList.add(extraClass);
@@ -286,11 +379,31 @@
     return allCards.filter(function (c) { return c.getAttribute('data-group') === name; })
       .map(function (c) { return c.getAttribute('data-slug'); });
   }
+  function orderOf(slug) { return +(bySlug[slug] && bySlug[slug].getAttribute('data-order')) || 0; }
   if (grid) {
-    fill('featGrid', group('classic'), function (i) { return i === 0 ? 'card-hero' : 'card-row'; });
+    /* the classics that were rebuilt in depth; Memory Match keeps its card
+       in the explorer and under the Classic filter */
+    var classics = group('classic').filter(function (s) { return s !== 'memory'; });
+    fill('featGrid', classics, function (i) { return i === 0 ? 'card-hero' : 'card-row'; });
+    /* "Fresh from the arcade": one featured pick, then the newest games, not
+       all hundred (the explorer has them all, "Newest first"). */
     var news = group('new');
-    fill('flagshipSlot', news.slice(0, 1), 'card-feature');
-    fill('newGrid', news.slice(1));
+    var lead = bySlug[PICKS.fresh] ? PICKS.fresh : (topPicks.filter(function (s) { return news.indexOf(s) > -1; })[0] || news[0]);
+    fill('flagshipSlot', lead ? [lead] : [], 'card-feature');
+    var flagArt = document.querySelector('#flagshipSlot .card-art');
+    if (flagArt && !flagArt.querySelector('.flag-badge')) {
+      var fb = document.createElement('span');
+      fb.className = 'flag-badge';
+      fb.textContent = '★ Top pick · NEW';
+      flagArt.appendChild(fb);
+    }
+    var newest = news.filter(function (s) { return s !== lead; })
+      .sort(function (a, b) { return orderOf(b) - orderOf(a); }).slice(0, 8);
+    fill('newGrid', newest);
+    var leadName = document.getElementById('freshLead');
+    if (leadName && lead) leadName.textContent = bySlug[lead].getAttribute('data-title') || lead;
+    var newCount = document.getElementById('newCount');
+    if (newCount) newCount.textContent = String(news.length);
     fill('moreGrid', group('more'), 'card-compact');
   }
 
@@ -308,7 +421,7 @@
     art.href = href;
     art.tabIndex = -1;
     art.setAttribute('aria-hidden', 'true');
-    art.innerHTML = artHTML(c);
+    putArt(art, slug);
     var body = document.createElement('div');
     body.className = 'mini-body';
     var h = document.createElement('h3');
@@ -373,34 +486,35 @@
     if (focusEl && focusEl.focus) focusEl.focus();
   });
 
-  /* "Tap a game and play" rail, one tap from the first screen to any game. */
+  /* "Tap a game and play" rail, one tap from the first screen to a good game:
+     the last game played first (Continue), then what this player plays most,
+     then the top picks (TA_PICKS at the top of this file), then a tile that
+     opens the explorer with every game. */
   var rail = document.getElementById('quickRail');
+  var recentList = read(recentKey, []);
+  var last = Array.isArray(recentList) && recentList.length && bySlug[recentList[0]] && playHref(recentList[0]) ? recentList[0] : null;
   if (rail && allCards.length) {
-    var order = allCards.map(function (c) { return c.getAttribute('data-slug'); });
-    var recentList = read(recentKey, []);
-    var last = Array.isArray(recentList) && recentList.length && bySlug[recentList[0]] ? recentList[0] : null;
-    /* the flagship first for newcomers, the last game played first for regulars,
-       then whatever this player plays most, then the page order */
-    var ranked = order.slice().sort(function (x, y) {
-      var px = plays(x), py = plays(y);
-      if (px !== py) return py - px;
-      return order.indexOf(x) - order.indexOf(y);
-    });
-    var lead = last || 'vice-streets';
-    ranked = [lead].concat(ranked.filter(function (x) { return x !== lead; })).filter(function (x) { return bySlug[x]; });
-    ranked.forEach(function (slug) {
+    var mostPlayed = allCards.map(function (c) { return c.getAttribute('data-slug'); })
+      .filter(function (s) { return s !== last && plays(s) > 0; })
+      .sort(function (x, y) { return plays(y) - plays(x); })
+      .slice(0, 3);
+    var railList = [];
+    [last].concat(mostPlayed, topPicks.length ? topPicks : allCards.slice(0, 16).map(function (c) { return c.getAttribute('data-slug'); }))
+      .forEach(function (s) { if (s && bySlug[s] && railList.indexOf(s) < 0) railList.push(s); });
+    railList.forEach(function (slug, i) {
       var card = bySlug[slug];
       var href = playHref(slug);
       if (!href) return;
       var a = document.createElement('a');
       a.className = 'quick-item';
       a.setAttribute('role', 'listitem');
+      a.setAttribute('data-slug', slug);
       a.href = href;
       var title = card.getAttribute('data-title') || slug;
       a.setAttribute('aria-label', (slug === last ? 'Continue ' : 'Play ') + title);
       var artBox = document.createElement('span');
       artBox.className = 'quick-art';
-      artBox.innerHTML = artHTML(card);
+      putArt(artBox, slug, i < 3);
       a.appendChild(artBox);
       if (slug === last) {
         var badge = document.createElement('span');
@@ -414,25 +528,41 @@
       a.appendChild(name);
       rail.appendChild(a);
     });
-    /* Returning players: the big button picks up where they left off. */
-    var hero = document.getElementById('heroPlay');
-    if (hero && last && playHref(last)) {
-      hero.href = playHref(last);
-      var t = bySlug[last].getAttribute('data-title') || last;
-      for (var n = hero.lastChild; n; n = n.previousSibling) {
-        if (n.nodeType === 3 && n.nodeValue.trim()) { n.nodeValue = 'Continue ' + t; break; }
-      }
-      hero.setAttribute('data-continue', last);
-    }
-    var surprise = document.getElementById('surpriseBtn');
-    if (surprise) surprise.addEventListener('click', function () {
-      var items = Array.prototype.slice.call(rail.querySelectorAll('.quick-item'));
-      if (last && items.length > 1) items = items.slice(1); /* not the one you just played */
-      if (!items.length) return;
-      var pick = items[Math.floor(Math.random() * items.length)];
-      window.location.href = pick.getAttribute('href');
-    });
+    /* last tile: every game, in the explorer */
+    var all = document.createElement('a');
+    all.className = 'quick-item quick-all';
+    all.setAttribute('role', 'listitem');
+    all.href = '#explore';
+    all.setAttribute('aria-label', 'See all ' + allCards.length + ' games');
+    all.innerHTML = '<span class="quick-art quick-all-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" focusable="false"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><b></b></span><span class="quick-name">All games <span aria-hidden="true">→</span></span>';
+    all.querySelector('b').textContent = String(allCards.length);
+    rail.appendChild(all);
   }
+  /* The big "Play now" button: the last game for regulars, the first top
+     pick for newcomers (index.html carries the same link for no-JS). */
+  var hero = document.getElementById('heroPlay');
+  if (hero && grid) {
+    var heroSlug = last || topPicks[0];
+    if (heroSlug && playHref(heroSlug)) {
+      hero.href = playHref(heroSlug);
+      if (last) {
+        var t = bySlug[last].getAttribute('data-title') || last;
+        for (var n = hero.lastChild; n; n = n.previousSibling) {
+          if (n.nodeType === 3 && n.nodeValue.trim()) { n.nodeValue = 'Continue ' + t; break; }
+        }
+        hero.setAttribute('data-continue', last);
+      }
+    }
+  }
+  /* "Surprise me": a random well-built game, never the one just played.
+     Top picks come up twice as often as the other good games. */
+  var surprise = document.getElementById('surpriseBtn');
+  if (surprise && grid) surprise.addEventListener('click', function () {
+    var pool = topPicks.concat(topPicks, goodGames).filter(function (s) { return s !== last && playHref(s); });
+    if (!pool.length) pool = allCards.map(function (c) { return c.getAttribute('data-slug'); }).filter(function (s) { return s !== last && playHref(s); });
+    if (!pool.length) return;
+    window.location.href = playHref(pool[Math.floor(Math.random() * pool.length)]);
+  });
 
   /* Explorer: search, categories (a game can be in several), sort, FLIP motion
      and the state kept in the address (#explore?cat=puzzle&q=pipe&sort=az). */
@@ -447,7 +577,12 @@
     var chips = Array.prototype.slice.call(document.querySelectorAll('#catChips [data-filter]'));
     var labels = {};
     chips.forEach(function (ch) { labels[ch.getAttribute('data-filter')] = ch.textContent.trim(); });
-    var SORTS = { featured: 1, az: 1, plays: 1, recent: 1 };
+    var SORTS = { featured: 1, az: 1, plays: 1, recent: 1, 'new': 1 };
+    /* "Featured order": the top picks first, then the other well-built
+       games, then the rest in catalogue order */
+    var pickRank = {};
+    topPicks.forEach(function (s, i) { pickRank[s] = i + 1; });
+    goodGames.forEach(function (s, i) { pickRank[s] = 100 + i; });
     var state = { cat: 'all', q: '', sort: 'featured' };
     var info = allCards.map(function (c) {
       var cats = (c.getAttribute('data-cats') || c.getAttribute('data-category') || '').split(/\s+/).filter(Boolean);
@@ -480,7 +615,13 @@
     }
     function sorted() {
       var list = info.slice();
-      if (state.sort === 'az') list.sort(function (a, b) { return a.title.localeCompare(b.title, 'en') || a.order - b.order; });
+      if (state.sort === 'featured') list.sort(function (a, b) { return ((pickRank[a.slug] || 1e4) - (pickRank[b.slug] || 1e4)) || a.order - b.order; });
+      else if (state.sort === 'new') {
+        /* newest originals first; the classics and the older extras last */
+        var isNew = function (g) { return g.el.getAttribute('data-group') === 'new' ? 0 : 1; };
+        list.sort(function (a, b) { return (isNew(a) - isNew(b)) || b.order - a.order; });
+      }
+      else if (state.sort === 'az') list.sort(function (a, b) { return a.title.localeCompare(b.title, 'en') || a.order - b.order; });
       else if (state.sort === 'plays') {
         var p = {}; list.forEach(function (g) { p[g.slug] = plays(g.slug); });
         list.sort(function (a, b) { return (p[b.slug] - p[a.slug]) || a.order - b.order; });
@@ -494,8 +635,8 @@
     function sortHint(list) {
       if (!hintEl) return;
       var msg = '';
-      if (state.sort === 'plays' && !list.some(function (g) { return plays(g.slug) > 0; })) msg = 'No plays counted on this device yet, so the games are in featured order.';
-      if (state.sort === 'recent') { var r = read(recentKey, []); if (!Array.isArray(r) || !r.some(function (s) { return bySlug[s]; })) msg = 'Nothing played on this device yet, so the games are in featured order.'; }
+      if (state.sort === 'plays' && !list.some(function (g) { return plays(g.slug) > 0; })) msg = 'No plays counted on this device yet, so the top picks come first.';
+      if (state.sort === 'recent') { var r = read(recentKey, []); if (!Array.isArray(r) || !r.some(function (s) { return bySlug[s]; })) msg = 'Nothing played on this device yet, so the top picks come first.'; }
       hintEl.textContent = msg;
       hintEl.classList.toggle('hidden', !msg);
     }
@@ -590,7 +731,24 @@
       change(true);
       if (searchInput) searchInput.focus();
     });
-    window.addEventListener('hashchange', function () { if (readURL()) { paintControls(); apply(true); } });
+    function toExplorer() {
+      var ex = document.getElementById('explore');
+      if (ex && ex.scrollIntoView) try { ex.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }); } catch (e) { ex.scrollIntoView(); }
+    }
+    window.addEventListener('hashchange', function () { if (readURL()) { paintControls(); apply(true); toExplorer(); } });
+    /* in-page links such as "#explore?sort=new" set the explorer and scroll
+       to it (the browser finds no element with that id, so it would not) */
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest ? e.target.closest('a[href^="#explore?"]') : null;
+      if (!a || e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      var h = a.getAttribute('href');
+      if (location.hash !== h) {
+        try { history.replaceState(history.state, '', location.pathname + location.search + h); } catch (err) {}
+      }
+      if (readURL()) { paintControls(); apply(false); }
+      toExplorer();
+    });
 
     var restored = readURL();
     paintControls();

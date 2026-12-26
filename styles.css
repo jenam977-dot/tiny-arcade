@@ -1096,3 +1096,10 @@ html.reduce-motion .card, html.reduce-motion .card:hover { transform: none; }
 html.reduce-motion.js-motion [data-reveal] { opacity: 1; transform: none; transition: none; }
 .card.is-pressed { transform: scale(0.985); transition-duration: 90ms; }
 .footer-bottom { align-items: center; flex-wrap: wrap; gap: 12px; }
+
+/* ---------- Touch: footer links and share buttons big enough to tap ---------- */
+@media (pointer: coarse) {
+  .footer-col ul { gap: 0; }
+  .footer-col a { display: inline-flex; align-items: center; min-height: 40px; }
+  .share-row a { display: inline-flex; align-items: center; min-height: 40px; }
+}

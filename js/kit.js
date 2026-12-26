@@ -62,6 +62,83 @@
     } catch (e) {}
   }
 
+  /* ---------- "Play next" on the game-over card ---------- */
+  /* Two other good games, same category first: the top picks, then the other
+     well-built games (both lists: window.TA_PICKS at the top of js/arcade.js),
+     with titles and links from js/games-data.js. No lists, no row. */
+  var KIT_SRC = (document.currentScript && document.currentScript.src) || '';
+  function siteUrl(path) {
+    try { if (KIT_SRC) return new URL('../' + path, KIT_SRC).href; } catch (e) {}
+    return '../' + path;
+  }
+  TA.nextGames = function (slug, n) {
+    var P = window.TA_PICKS, G = window.TA_GAMES;
+    if (!P || !Array.isArray(G)) return [];
+    var info = {};
+    G.forEach(function (g) { if (g && g.slug && g.url) info[g.slug] = g; });
+    var me = info[slug], myCats = me && me.cats ? me.cats : [];
+    var pool = [].concat(P.top || [], P.good || []).filter(function (s, i, a) { return a.indexOf(s) === i && s !== slug && info[s]; });
+    var shuffle = function (arr) {
+      for (var i = arr.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+      return arr;
+    };
+    var isTop = function (s) { return (P.top || []).indexOf(s) > -1; };
+    var same = function (s) { return (info[s].cats || []).some(function (c) { return c !== 'classic' && myCats.indexOf(c) > -1; }); };
+    var order = [].concat(
+      shuffle(pool.filter(function (s) { return same(s) && isTop(s); })),
+      shuffle(pool.filter(function (s) { return same(s) && !isTop(s); })),
+      shuffle(pool.filter(function (s) { return !same(s) && isTop(s); })),
+      shuffle(pool.filter(function (s) { return !same(s) && !isTop(s); }))
+    );
+    return order.slice(0, n || 2).map(function (s) {
+      return { slug: s, title: info[s].title || s, url: siteUrl(info[s].url), thumb: siteUrl('img/thumb/' + s + '.jpg') };
+    });
+  };
+  function paintNext(overEl, slug) {
+    var card = overEl && overEl.querySelector ? overEl.querySelector('.overlay-card') : null;
+    if (!card) return null;
+    var old = card.querySelector('.ta-next');
+    if (old) old.parentNode.removeChild(old);
+    var list = [];
+    try { list = TA.nextGames(slug, 2); } catch (e) { list = []; }
+    if (list.length < 2) return null;
+    var box = document.createElement('nav');
+    box.className = 'ta-next';
+    box.setAttribute('aria-label', 'Play next');
+    var h = document.createElement('p');
+    h.className = 'ta-next-h';
+    h.textContent = 'Play next';
+    box.appendChild(h);
+    var row = document.createElement('div');
+    row.className = 'ta-next-row';
+    list.forEach(function (o) {
+      var a = document.createElement('a');
+      a.className = 'ta-next-item';
+      a.href = o.url;
+      var img = document.createElement('img');
+      img.src = o.thumb; img.alt = ''; img.width = 320; img.height = 168;
+      img.decoding = 'async';
+      img.onerror = function () { img.style.visibility = 'hidden'; };
+      var t = document.createElement('span');
+      t.className = 'ta-next-name';
+      t.textContent = o.title;
+      a.appendChild(img); a.appendChild(t);
+      row.appendChild(a);
+    });
+    box.appendChild(row);
+    card.appendChild(box);
+    return box;
+  }
+  /* the row is a bonus: drop it when the card would not fit the stage */
+  function fitNext(overEl, box) {
+    if (!box || !box.parentNode) return;
+    try {
+      var card = box.parentNode;
+      var room = overEl.clientHeight;
+      if (room > 0 && card.getBoundingClientRect().height > room - 24) box.parentNode.removeChild(box);
+    } catch (e) {}
+  }
+
   /* ---------- sound: tiny synth, no files ---------- */
   var AC = null, master = null, noise = null;
   var muted = TA.store.get('tinyarcade_muted', false) === true;
@@ -493,16 +570,21 @@
       var prevBest = g.best;
       var isBest = g.score > g.best && g.score > 0;
       if (isBest) { g.best = g.score; TA.store.set(bestKey(), g.best); }
+      /* the very first score is saved as the best, but beating nothing is
+         not a "New best!": that is kept for beating a real earlier best */
+      var isFirst = isBest && !(prevBest > 0);
+      var realBest = isBest && !isFirst;
       paintHud();
       if (els.finalScore) els.finalScore.textContent = g.score;
       if (els.finalBest) els.finalBest.textContent = g.best;
-      if (els.overTitle) els.overTitle.textContent = isBest ? 'New best!' : (opts.title || 'Game Over');
+      if (els.overTitle) els.overTitle.textContent = realBest ? 'New best!' : isFirst ? (mode === 'daily' ? 'First run today' : 'First score saved') : (opts.title || 'Game Over');
       var msg = opts.message || '';
       /* say how close the run was: the "one more try" moment */
       if (!opts.message && g.score > 0 && !isBest && g.best > 0) {
         var gap = g.best - g.score;
         msg = gap <= Math.max(1, g.best * 0.15) ? 'So close: ' + gap + ' short of your best.' : 'Your best is ' + g.best + '. Go again?';
-      } else if (isBest && prevBest > 0) msg = msg || 'Beat your old best by ' + (g.score - prevBest) + '.';
+      } else if (realBest) msg = msg || 'Beat your old best by ' + (g.score - prevBest) + '.';
+      else if (isFirst) msg = msg || 'That is the score to beat. Go again?';
       if (els.overMsg) els.overMsg.textContent = msg;
       if (els.overStats) {
         els.overStats.innerHTML = '';
@@ -513,16 +595,18 @@
           els.overStats.appendChild(sp);
         });
       }
-      TA.sfx(isBest ? 'win' : 'lose');
+      TA.sfx(realBest ? 'win' : 'lose');
       if (coachEl) { coachEl.remove(); coachEl = null; }
       clearTimeout(coachTimer); coachPending = null;
       g.coachUp = false;
       if (promptEl) { promptEl.remove(); promptEl = null; }
-      try { window.dispatchEvent(new CustomEvent('ta:gameover', { detail: { slug: slug, score: g.score, mode: mode, isBest: isBest, card: ov.over } })); } catch (e) {}
+      var nextBox = paintNext(ov.over, slug);
+      try { window.dispatchEvent(new CustomEvent('ta:gameover', { detail: { slug: slug, score: g.score, mode: mode, isBest: isBest, isFirst: isFirst, card: ov.over } })); } catch (e) {}
       setTimeout(function () {
         show(ov.over, true);
         /* presentation only: count-up + "new best" glow on the card (game pages) */
-        if (window.TAGamePage) try { window.TAGamePage.over(ov.over, isBest); } catch (e) {}
+        if (window.TAGamePage) try { window.TAGamePage.over(ov.over, realBest); } catch (e) {}
+        fitNext(ov.over, nextBox);
         var rb = $('restartBtn'); if (rb) try { rb.focus({ preventScroll: true }); } catch (e) {}
       }, opts.delay == null ? 650 : opts.delay);
     }
@@ -603,6 +687,7 @@
         e.preventDefault();
         return;
       }
+      if (k === 'Enter' && e.target && e.target.tagName === 'A' && state !== 'play') return; /* a focused link (More Games, Play next) opens */
       if ((state === 'ready' || state === 'over') && (k === 'Enter' || (k === 'Space' && !(e.target && e.target.tagName === 'BUTTON')))) {
         if (state === 'ready' || !ov.over.classList.contains('hidden')) { start(); e.preventDefault(); }
         return;

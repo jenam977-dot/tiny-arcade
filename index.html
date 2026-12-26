@@ -22,8 +22,8 @@
 <meta name="twitter:description" content="Tiny Arcade: free mini games you can play instantly in your browser. Slice fruit, play Snake, break bricks and match cards. No downloads, no sign-up.">
 <meta name="twitter:image" content="https://arcade.manasonroads.cv/img/share/home.png">
 <script>(function(){try{var t=localStorage.getItem('tinyarcade_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<link rel="stylesheet" href="styles.css?v=20261213-1">
-<link rel="stylesheet" href="css/home.css?v=20261213-1">
+<link rel="stylesheet" href="styles.css?v=20261226-q1">
+<link rel="stylesheet" href="css/home.css?v=20261226-q1">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3175371468463396"
        crossorigin="anonymous"></script>
 <!-- ta-head -->
@@ -69,7 +69,7 @@
 <h1 class="hero-title" id="heroTitle"><span class="hl hl-1">Play more.</span> <span class="hl hl-2">Think less.</span> <span class="hl hl-3"><span class="grad-text">Have fun.</span></span></h1>
 <p class="hero-lead">Your next favourite game is one click away. Discover 115 original mini games, challenge yourself and beat your best.</p>
 <div class="hero-actions">
-<a class="btn btn-primary btn-lg" id="heroPlay" href="games/vice-streets.html"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z" fill="currentColor"/></svg>Play now</a>
+<a class="btn btn-primary btn-lg" id="heroPlay" href="games/nova-rush.html"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z" fill="currentColor"/></svg>Play now</a>
 <a class="btn btn-ghost btn-lg" href="#explore">Explore games</a>
 </div>
 <ul class="hero-strip" aria-label="Tiny Arcade in short">
@@ -127,7 +127,7 @@
 <div class="wrap">
 <div class="quick-head">
 <div>
-<p class="eyebrow">One tap to start</p>
+<p class="eyebrow">Top picks · one tap to start</p>
 <h2 id="quickTitle">Tap a game and play</h2>
 </div>
 <div class="quick-actions">
@@ -136,7 +136,7 @@
 </div>
 </div>
 <p class="install-tip hidden" id="installTip">To install on iPhone or iPad: tap Share, then Add to Home Screen.</p>
-<div class="quick-rail" id="quickRail" role="list" aria-label="All games"></div>
+<div class="quick-rail" id="quickRail" role="list" aria-label="Top picks"></div>
 </div>
 </section>
 
@@ -175,8 +175,8 @@
 <div class="wrap">
 <div class="section-head" data-reveal>
 <p class="eyebrow">Featured classics</p>
-<h2 id="classicsTitle">The four that started it all</h2>
-<p>Fruit Slice, Snake, Brick Breaker and Memory Match: quick to learn, hard to put down.</p>
+<h2 id="classicsTitle">The classics, rebuilt</h2>
+<p>Fruit Slice, Snake and Brick Breaker, rebuilt in depth: quick to learn, hard to put down.</p>
 </div>
 <div class="feat-grid" id="featGrid" data-reveal style="--stagger:1"></div>
 </div>
@@ -187,10 +187,11 @@
 <div class="section-head" data-reveal>
 <p class="eyebrow">New games</p>
 <h2 id="newTitle">Fresh from the arcade</h2>
-<p>One hundred and one new originals with sound, combos and a reason to play one more round. Start with Relight Bay.</p>
+<p><span id="newCount">101</span> new originals with sound, combos and a reason to play one more round. Start with <span id="freshLead">Nova Gate</span>, then try the newest below.</p>
 </div>
 <div class="flagship-slot" id="flagshipSlot" data-reveal="scale"></div>
 <div class="grid new-grid" id="newGrid" data-reveal style="--stagger:1"></div>
+<p class="more-link"><a href="#explore?sort=new">See every new game, newest first <span aria-hidden="true">→</span></a></p>
 </div>
 </section>
 
@@ -210,7 +211,8 @@
 </div>
 <label class="sort-box"><span>Sort</span>
 <select id="sortSelect" aria-controls="gameGrid">
-<option value="featured">Featured order</option>
+<option value="featured">Top picks first</option>
+<option value="new">Newest first</option>
 <option value="az">A–Z</option>
 <option value="plays">Most played by you</option>
 <option value="recent">Recently played by you</option>
@@ -356,7 +358,7 @@
 </svg>
 <a class="art-link" href="games/vice-streets.html" aria-label="Play Relight Bay"></a>
 <button class="fav-btn" type="button" data-fav="vice-streets" aria-pressed="false" aria-label="Add to favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8Z"/></svg></button>
-<span class="flag-badge">★ Featured · NEW</span>
+<span class="flag-badge">★ 3D · NEW</span>
 </div>
 <div class="card-body">
 <h3><a href="games/vice-streets.html">Relight Bay</a></h3>
@@ -4632,7 +4634,7 @@
 </div>
 <span class="footer-signature" aria-hidden="true">TINY ARCADE</span>
 </footer>
-<script src="js/arcade.js?v=20261225-2"></script>
+<script src="js/arcade.js?v=20261226-q1"></script>
 <script src="js/games-data.js?v=20261225-6" defer></script>
 <script src="js/motion.js?v=20261225-5" defer></script>
 <script src="js/achievements.js?v=20261225-6" defer></script>
