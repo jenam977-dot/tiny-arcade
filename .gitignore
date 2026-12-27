@@ -1,0 +1,7 @@
+# Local and tool files that should not be committed
+.DS_Store
+Thumbs.db
+node_modules/
+.wrangler/
+.dev.vars
+*.log

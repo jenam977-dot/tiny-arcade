@@ -5,6 +5,9 @@ change merged to `main` and went live at https://arcade.manasonroads.cv/.
 
 ## 2026-12-27
 
+- Repo tidy (PR #29): the home page share image says 115 games (it said
+  24), the README shows it and matches the current setup (previews fixed,
+  issue #17 closed, games-data.js step, recent work), and a `.gitignore`.
 - Privacy page and About page now say the site uses Google AdSense, with
   the disclosures Google asks for, and the score, leaderboard and storage
   lines match what the site does (PR #28).
