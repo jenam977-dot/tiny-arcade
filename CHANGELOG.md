@@ -3,6 +3,12 @@
 All notable changes to Tiny Arcade are recorded here. Dates are when the
 change merged to `main` and went live at https://arcade.manasonroads.cv/.
 
+## 2026-12-27
+
+- Privacy page and About page now say the site uses Google AdSense, with
+  the disclosures Google asks for, and the score, leaderboard and storage
+  lines match what the site does (PR #28).
+
 ## 2026-12-26
 
 - Memory Match's leaderboard ranks fewest moves on the Classic 16 board again
