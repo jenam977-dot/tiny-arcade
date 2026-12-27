@@ -8,7 +8,7 @@ Free mini games that run entirely in the browser — **115 original games**,
 no install, no account needed to play. Plain HTML + CSS + JavaScript for the
 site, with a small Cloudflare Worker + D1 backend for leaderboards and saves.
 
-![Tiny Arcade](og-image.png)
+![Tiny Arcade](img/share/home.png)
 
 ## Highlights
 
@@ -34,7 +34,7 @@ site, with a small Cloudflare Worker + D1 backend for leaderboards and saves.
 | `js/` | Game logic and shared arcade behaviour |
 | `extra/` | "More Games" single-page app (10 games) |
 | `backend/worker/` | Leaderboard/save API (Cloudflare Worker + D1) |
-| `wrangler.toml` | Root Worker config mirroring `backend/worker/` (preview issue: #17) |
+| `wrangler.toml` | Root Worker config mirroring `backend/worker/`, used by Cloudflare Workers Builds previews |
 | `tools/` | Page/share-image/check scripts used by the maintainer |
 | `about.html`, `privacy.html`, `terms.html`, `contact.html` | Site pages |
 
@@ -53,8 +53,9 @@ visitor's own browser (`localStorage`) when it is unreachable.
 Tiny Arcade is actively maintained by its primary maintainer,
 [@jenam977-dot](https://github.com/jenam977-dot): new game sets, fixes and
 site improvements land through pull requests, and releases are recorded in
-[CHANGELOG.md](CHANGELOG.md). Recent work includes two 10-game sets
-(75 → 85 → 95 → 105 → 115 games) and the Relight Bay rework in December 2026.
+[CHANGELOG.md](CHANGELOG.md). December 2026 brought four 10-game sets
+(75 → 85 → 95 → 105 → 115 games), the Relight Bay rework, two quality passes
+over the weakest games (PRs #25 and #26) and an updated privacy page (PR #28).
 
 - Report a bug or suggest a game: open an issue (templates provided).
 - Security reports: see [SECURITY.md](SECURITY.md).
@@ -68,7 +69,8 @@ site improvements land through pull requests, and releases are recorded in
 2. Write `games/<game>.html` following the existing shells (same nav, HUD,
    overlays, footer; unique `<title>` and meta description;
    `data-game="<slug>"` on `<main>`).
-3. Add a card to `index.html` and a URL to `sitemap.xml`.
+3. Add an entry to `js/games-data.js`, a card to `index.html` and a URL to
+   `sitemap.xml`.
 4. Syntax-check with `node --check js/<game>.js`, then play-test in a
    browser at phone and desktop sizes before opening a pull request.
 
@@ -78,10 +80,10 @@ GitHub Pages from `main` (root folder) with custom domain
 `arcade.manasonroads.cv` (`CNAME` file). The leaderboard Worker deploys from
 `backend/worker/`; the root `wrangler.toml` mirrors that config for
 Cloudflare Workers Builds previews, which run from the repo root — keep the
-two files in sync. Note: previews still fail even with the root config
-(PR #15 and #16, 26 Dec 2026); the Cloudflare dashboard root directory /
-preview deploy command still needs checking. Tracked in issue #17. The live
-site and `/api/health` are unaffected.
+two files in sync. Previews pass since the dashboard preview-command fix
+(PR #20, issue #17 closed). Note: previews use the same D1 database as the
+live site, so a preview Worker can write to the live leaderboard; a separate
+preview database would need to be created in Cloudflare first.
 
 ## License
 
